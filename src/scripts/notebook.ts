@@ -284,8 +284,18 @@ function init(root: HTMLElement) {
   // ---------------- events ----------------
   function openBook(toPage = 1) {
     if (cur === 0 && !calm() && !reduce.matches && root.classList.contains('is-closed')) {
-      root.classList.add('lifting'); // the photo rises toward you, then the journal opens
-      setTimeout(() => go(curFor(toPage)), 420);
+      // the journal in the photo starts opening right where it lies (same size, same tilt), then straightens on screen
+      const ph = $('[data-open-photo]').getBoundingClientRect(), desk = $('.nbk-desk');
+      root.classList.add('lifting'); root.classList.remove('is-closed');
+      const cr = leaves[0].getBoundingClientRect();
+      const tx = ph.left + ph.width * 0.485, ty = ph.top + ph.height * 0.47, tw = ph.width * 0.7;
+      const dx = tx - (cr.left + cr.width / 2), dy = ty - (cr.top + cr.height / 2), k = tw / Math.max(1, cr.width);
+      desk.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${k}) rotate(-5deg)`, offset: 0 },
+        { transform: `translate(${dx * 0.85}px, ${dy * 0.85}px) scale(${k + (1 - k) * 0.15}) rotate(-4deg)`, offset: 0.35 },
+        { transform: 'none', offset: 1 },
+      ], { duration: 1500, easing: 'cubic-bezier(.45,0,.2,1)' });
+      go(curFor(toPage));
     } else go(curFor(toPage));
     const top = stage.getBoundingClientRect().top;
     if (top < 60 || top > innerHeight * 0.35) stage.scrollIntoView({ behavior: calm() || reduce.matches ? 'auto' : 'smooth', block: 'start' });

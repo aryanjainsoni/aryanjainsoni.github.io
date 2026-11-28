@@ -168,6 +168,9 @@ decisions that are truly mine.
   compass.webp) swings open. Pages: cream aged paper (paper.jpg lightened), sepia graph grid, faint contour lines,
   brown-black ink; stitched leather spine replaces the spiral. Theme CSS = the "FIELD JOURNAL THEME" block at the
   end of Notebook.astro's <style>.
+  Cover colours are SAMPLED from the photo: olive suede rgb(76,72,59) (CSS mottling + grain + dust specks), tan
+  spine rgb(126,101,78). Opening animates the book from where it lies in the photo (same size + tilt) to straight
+  on screen while the cover opens (notebook.ts openBook). Backdrop = slate cut from the photo (slate.webp).
 - Bucket list (/bucket/, noindex): header icon = small burgundy book next to Search. PRIVATE: wishes live ONLY in the
   encrypted Gym vault (key "fit:bucket") — never in the repo/HTML. fit-app.ts shows its lock inside [data-fit="bucket"]
   (styled as a brass plate) and, once unlocked, hands src/scripts/bucket.ts a get/set bridge via the 'ascent:vault'
@@ -250,6 +253,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-29 Notebook cover matches the real photo (olive suede, tan spine), opens from the photo, slate backdrop.
 - 2026-11-29 Notebook redesigned as a real explorer's field journal (photo cover, leather, graph paper, stitched spine).
 - 2026-11-29 Basecamp GYM tab: Mon–Sat V-shape plan with form photos; music button moved to the header.
 - 2026-11-28 Projects section (/projects/): document folders — Ascent (SRS, design, stack, security, tests, roadmap) + Parkinson's Disease Detection (overview + planned docs); Home card now live.
