@@ -78,7 +78,11 @@ import { WEEK, SUNDAY, CARDIO, RULES } from '../data/workout';
       root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== k));
     };
     chips.forEach((c) => c.addEventListener('click', () => show(c.dataset.day!)));
-    show(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date().getDay()]);
+    const today = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date().getDay()];
+    chips.find((c) => c.dataset.day === today)?.classList.add('is-today');
+    show(today);
+    // the glow follows the cursor inside a chip
+    chips.forEach((c) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`); c.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`); }));
     // tap a photo on phones = hold the end position
     root.addEventListener('click', (e) => { const f = (e.target as HTMLElement).closest('.wo-ph'); if (f) f.classList.toggle('hold'); });
   }
@@ -89,13 +93,26 @@ import { WEEK, SUNDAY, CARDIO, RULES } from '../data/workout';
   .wo-head h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 6px 0 8px; }
   .wo-head h2 em { color: var(--accent); }
   .wo-head .lead { color: var(--muted); max-width: 640px; margin: 0; }
-  .wo-days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-  .wo-chip { flex: 1 0 auto; min-width: 84px; display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; transition: border-color .2s, transform .2s; }
-  .wo-chip b { font: 600 15px 'Inter', sans-serif; }
-  .wo-chip span { font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
-  .wo-chip[aria-selected='true'] { border-color: var(--accent); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); transform: translateY(-1px); }
+  /* day chips: room for the lift/glow (no clipping), live hover, today badge, animated underline */
+  .wo-days { display: flex; gap: 10px; overflow-x: auto; padding: 10px 6px 12px; margin: -10px -6px -8px; scrollbar-width: none; }
+  .wo-days::-webkit-scrollbar { display: none; }
+  .wo-chip { position: relative; flex: 1 0 auto; min-width: 92px; display: grid; gap: 3px; padding: 12px 14px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; overflow: hidden;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1.3), border-color .25s, box-shadow .3s, background .3s; }
+  .wo-chip::before { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 26%, transparent), transparent 60%); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .wo-chip::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 7px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transform: scaleX(0); transform-origin: left; transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+  .wo-chip b { position: relative; font: 650 16px 'Inter', sans-serif; letter-spacing: -.01em; }
+  .wo-chip span { position: relative; font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; transition: color .25s; }
+  .wo-chip:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 14px 26px -16px color-mix(in srgb, var(--accent) 80%, transparent); }
+  .wo-chip:hover::before { opacity: 1; }
+  .wo-chip:hover span { color: var(--ink); }
+  .wo-chip:active { transform: translateY(-1px) scale(.98); }
+  .wo-chip[aria-selected='true'] { border-color: var(--accent); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 20%, var(--surface)), var(--surface)); transform: translateY(-3px); box-shadow: 0 16px 30px -18px var(--accent); }
+  .wo-chip[aria-selected='true']::after { transform: scaleX(1); }
+  .wo-chip[aria-selected='true'] span { color: var(--accent); }
+  .wo-chip.is-today b::after { content: 'today'; margin-left: 8px; padding: 1px 6px 2px; border-radius: 999px; font: 600 9px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; vertical-align: 3px; color: #fff; background: var(--accent); }
   .wo-chip.rest b { color: var(--muted); }
   .wo-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .wo-chip, .wo-chip::after { transition: none; } .wo-chip:hover { transform: none; } }
   .wo-day { display: grid; gap: 14px; padding: 0; }
   .wo-day[hidden] { display: none; }
   .wo-title { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
