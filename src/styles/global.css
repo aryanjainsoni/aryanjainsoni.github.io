@@ -40,6 +40,10 @@ body {
   overflow-x: hidden;
 }
 ::selection { background: var(--accent-2); color: #fff; }
+/* inside the two books: old-world highlight instead of the site pink */
+.bq ::selection { background: rgba(176, 132, 58, .55); color: #fff4dc; text-shadow: none; }
+.bq .pp ::selection, .bq .pp::selection { background: rgba(150, 104, 38, .38); color: inherit; }
+.nbk ::selection { background: rgba(138, 104, 52, .38); color: inherit; text-shadow: none; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; font-weight: 500; line-height: 1.08; letter-spacing: -0.02em; }

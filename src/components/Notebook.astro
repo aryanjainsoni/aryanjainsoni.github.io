@@ -320,7 +320,7 @@ const mark = (id: string) => `<svg viewBox="0 0 100 100" aria-hidden="true"><def
   /* ============ Tools: tabs, sticky note, arrows, bar ============ */
   .nbk-tabs { position: absolute; top: 6px; right: max(0px, calc(50% - var(--W) + 22px)); display: flex; gap: 8px; z-index: 6000; }
   .nbk.single .nbk-tabs { right: 18px; }
-  .nbk.is-closed:not(.single) .nbk-tabs { right: calc(50% - var(--W) / 2 + 26px); }
+  .nbk.is-closed:not(.single) .nbk-tabs { right: calc(50% - var(--W) / 2 - 104px); top: 14%; flex-direction: column; } /* beside the closed 3D book, not on its cover */
   .nbk.is-closed:not(.single) .nbk-note { right: calc(50% - var(--W) / 2 + 10px); }
   .nbk-tab { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px 4px; border: 0; border-radius: 6px 6px 0 0; font: 700 17px/1 'Caveat', cursive; cursor: pointer; box-shadow: 0 -2px 6px rgba(0,0,0,.18) inset, 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; transform: translateY(4px); }
   .nbk-tab:hover, .nbk-tab[aria-expanded='true'] { transform: translateY(0); }
@@ -479,4 +479,44 @@ const mark = (id: string) => `<svg viewBox="0 0 100 100" aria-hidden="true"><def
   .nbk-note input:focus { border-bottom-color: #8a3324; }
   .nbk-res b { color: #8a3324; }
   .nbk-cont { background: #7a3a1c; border-color: #7a3a1c; }
+
+  /* ================= REAL 3D CLOSED JOURNAL (Aryan's Gemini photos, straightened) =================
+     nb-front / nb-back / nb-spine / nb-edge.webp. Closed = a solid you can tilt (hover) and turn (press + drag);
+     it stays closed on screen until you tap it (the old flat photo is no longer used). */
+  .nbk-photo { display: none !important; }
+  .nbk.is-closed .nbk-book { opacity: 1; pointer-events: auto; }
+  .nbk.is-closed .nbk-desk::after { opacity: 1; }
+  .nbk-stage::before { opacity: 1 !important; }
+  .nbk-book { --T: calc(var(--H) * .15); --rx: 0deg; --ry: 0deg; }
+  .nbk-book.closed { transform: rotateX(calc(7deg + var(--rx))) rotateY(var(--ry)) rotateZ(-1deg) translateX(calc(var(--W) / -2)) translateZ(calc(var(--T) / 2));
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+  .nbk.single .nbk-book.closed { transform: rotateX(calc(6deg + var(--rx))) rotateY(var(--ry)) rotateZ(-1deg) translateZ(calc(var(--T) / 2)); }
+  .nbk-book.closed.tilt { transition: transform .45s cubic-bezier(.2,.7,.3,1), opacity .5s; }
+  .nbk-book.closed.spin { transition: none; cursor: grabbing; }
+  .nbk-book.closed .leaf ~ .leaf, .nbk-book.closed .nbk-spiral, .nbk-book.closed .nbk-edge { visibility: hidden; }
+  /* the cover faces ARE the photos (title, compass, buckle, brass corners all real) */
+  .cv { background: url('/images/notebook/nb-front.webp') center / 100% 100% no-repeat, #4c4838 !important; border-radius: 3px 5px 5px 3px !important; padding: 0 !important; box-shadow: inset 0 0 0 1px rgba(0,0,0,.45) !important; }
+  .cv.cv-back { background: url('/images/notebook/nb-back.webp') center / 100% 100% no-repeat, #4c4838 !important; border-radius: 5px 3px 3px 5px !important; }
+  .cv > :not(.cv-open) { display: none !important; }
+  .cv::before { display: none !important; }
+  .cv::after { left: 0 !important; top: 0 !important; bottom: 0 !important; width: auto !important; right: 0 !important; mix-blend-mode: soft-light; animation: none !important;
+    background: radial-gradient(40% 30% at var(--gx, 30%) var(--gy, 22%), rgba(255,240,205,.5), transparent 70%) !important; }
+  .nbk-solid { position: absolute; top: 0; left: var(--W); width: var(--W); height: var(--H); transform-style: preserve-3d; pointer-events: none; visibility: hidden; }
+  .nbk.single .nbk-solid { left: 0; }
+  .nbk-book.closed .nbk-solid { visibility: visible; }
+  .nbk-solid i { position: absolute; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .nbk-solid .s-back { inset: 0; transform: translateZ(calc(var(--T) * -1)) rotateY(180deg); border-radius: 5px 3px 3px 5px; background: url('/images/notebook/nb-back.webp') center / 100% 100%, #4c4838; }
+  .nbk-solid .s-spine { left: 0; top: 0; width: var(--T); height: 100%; transform-origin: left center; transform: translateZ(calc(var(--T) * -1)) rotateY(-90deg); border-radius: 8px;
+    background: linear-gradient(90deg, rgba(0,0,0,.4), transparent 25%, rgba(255,220,170,.12) 50%, transparent 75%, rgba(0,0,0,.45)), url('/images/notebook/nb-spine.webp') center / 100% 100%, #7a5232; }
+  .nbk-solid .s-edge { right: 0; top: 0; width: var(--T); height: 100%; transform-origin: right center; transform: translateZ(calc(var(--T) * -1)) rotateY(90deg);
+    background: url('/images/notebook/nb-edge.webp') center / 100% 100%, #8a7656; }
+  .nbk-solid .s-top, .nbk-solid .s-bot { left: 0; width: 100%; height: var(--T);
+    background: linear-gradient(90deg, #6e4a2c 0 9%, transparent 9% 95%, #3f3b2c 95%), linear-gradient(0deg, #4c4838 0 6%, transparent 6% 94%, #4c4838 94%), repeating-linear-gradient(0deg, #cdb894 0 1px, #9c8763 1px 2px, #bba57e 2px 3px), #b39d76; }
+  .nbk-solid .s-top { top: 0; transform-origin: center top; transform: translateZ(calc(var(--T) * -1)) rotateX(90deg); }
+  .nbk-solid .s-bot { bottom: 0; transform-origin: center bottom; transform: translateZ(calc(var(--T) * -1)) rotateX(-90deg); filter: brightness(.6); }
+  /* the frayed red ribbon bookmark hanging out of the bottom, near the spine */
+  .nbk-solid .s-rib { left: 13%; bottom: calc(var(--H) * -.09); width: calc(var(--W) * .035); height: calc(var(--H) * .11); backface-visibility: visible; -webkit-backface-visibility: visible;
+    transform: translateZ(calc(var(--T) * -.45)) rotate(4deg); transform-origin: top center;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), linear-gradient(90deg, #5e1a1a, #8e2e2a 45%, #6a1e1e);
+    clip-path: polygon(0 0, 100% 0, 100% 92%, 85% 100%, 70% 93%, 55% 100%, 40% 94%, 22% 100%, 0 93%); }
 </style>

@@ -164,6 +164,11 @@ decisions that are truly mine.
   swipe, page corners, Index/Search tabs (sticky-note search → jumps + yellow highlighter), chart tap = zoom.
   Deep links #guide/p-5 and #nb-<chapter-file>; last page remembered (nb:last) → "Continue · p. N" on the cover.
   Paper-flip sound only when Gym sound is on. Calm mode / reduced motion = no 3D turn.
+  3D CLOSED JOURNAL (29 Nov, later): the closed state is no longer the flat journal-scene photo. It is a real CSS-3D
+  book like Rahasya: nb-front / nb-back / nb-edge.webp are perspective-straightened from Aryan's Gemini 4-angle render
+  (homography warp, corners hand-measured), nb-spine.webp = the leather strip of the front. .nbk-solid in notebook.ts
+  adds back, spine, fore-edge, top, bottom + a frayed red ribbon. Hover tilts, press + drag turns it, tap opens; when
+  closed again it stays a 3D book. .nbk-photo is hidden (kept in the markup only as a no-JS fallback).
   THEME (29 Nov): "Explorer's field journal". Closed = a REAL photo of the journal on slate (Aryan's Gemini image,
   public/images/notebook/journal-scene*.webp, slow breathing + brass glint); tap → photo lifts, the flat cover
   (leather texture tinted olive, leather spine strip, strap + buckle, brass corners, compass cut from the photo:
@@ -190,6 +195,10 @@ decisions that are truly mine.
   (one WebGL shader: lake ripples + glints, breathing sunbeam + dust motes, wall caustics wobble, lantern
   flicker, gold specular glints, slow push-in, parallax). Masks + book hotspot are polygons in image space
   (SCENES in cove-gl.ts) — if the photo changes, redraw those numbers. Calm mode / no WebGL = still photo.
+  COVE BOOK (29 Nov): the closed cove photos (cove-wide, cove-wide-1000, cove-tall) have the Rahasya book PAINTED IN
+  (its cover / page edge / strap warped onto the photo book's three visible faces, photo light & shade carried over).
+  The book moves with the shader for free. The *-open photos still show the original open book (only seen glowing
+  after unlock). Text selection inside both books = old gold / sepia (global.css), not the site pink.
   BOOK COVER (29 Nov) = Aryan's Gemini photos, not CSS: cover-front.webp (front), cover-inside.webp (inside board,
   "Ex Libris" bookplate), cover-spine.webp + cover-edge.webp (cropped from his 3-angle render), cover-back.webp (plain
   leather built from the inside photo). Closed book = a real CSS-3D solid (.bk-solid in bucket.ts: back, spine,
@@ -265,6 +274,7 @@ decisions that are truly mine.
 
 ## CHANGELOG (newest first — add one line per change)
 - 2026-11-29 Rahasya: real photo book (Gemini front/inside/spine/edge), closed book is a 3D solid you can tilt + drag-rotate; header icon = the real book popping out of its ring on hover.
+- 2026-11-29 Notebook closed = real 3D Altitude journal (tilt + drag, stays closed); cove photos now show the real Rahasya book; old-gold text selection in both books.
 - 2026-11-29 Gemini ✦ corner mark removed from every Gemini photo on the site: Rahasya cover (front/inside/back/icon), all 6 cove photos, journal-scene (+600). Method: reverse its 30% white overlay (real pixels come back). sw.js → v4 so phones fetch the clean files.
 - 2026-11-29 Notebook (phone): prev/next arrows were covered by the bottom bar (same grid cell) so taps never reached them — arrows now sit above it (z-index) and the bar passes taps through.
 - 2026-11-29 Rahasya cover: dark grimy magical burgundy, visible page-block thickness when closed, red wax seal on a leather strap, tarnished raised 3D gold lettering.
