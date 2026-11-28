@@ -198,6 +198,9 @@ import { BOOK } from '../data/bucket';
 
   /* ================= book stage ================= */
   html.bq-open header.top { opacity: 0; pointer-events: none; transition: opacity .4s; }
+  /* the stage lives inside <main> (z-index 1); lift <main> over the footer (also z-index 1) while the book is open,
+     otherwise a scrolled page lets the footer cover the bottom buttons and eat their clicks */
+  html.bq-open main { z-index: 400; }
   .bk-stage { position: fixed; inset: 0; z-index: 300; display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; justify-content: center; align-content: center; align-items: center; column-gap: 18px; padding: 70px 10px 10px;
     background: radial-gradient(70% 60% at 50% 50%, rgba(20,10,4,.55), rgba(4,2,1,.92)); backdrop-filter: blur(3px); animation: bk-in .5s ease-out; }
   .bk-stage[hidden] { display: none; }

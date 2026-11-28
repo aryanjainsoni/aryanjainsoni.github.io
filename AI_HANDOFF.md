@@ -274,6 +274,7 @@ decisions that are truly mine.
 
 ## CHANGELOG (newest first — add one line per change)
 - 2026-11-29 Rahasya: real photo book (Gemini front/inside/spine/edge), closed book is a 3D solid you can tilt + drag-rotate; header icon = the real book popping out of its ring on hover.
+- 2026-11-29 Rahasya: bottom buttons (Back / Lock) were covered by the site footer on a scrolled page (both <main> and <footer> are z-index 1) — html.bq-open now lifts <main> to z-index 400.
 - 2026-11-29 Notebook closed = real 3D Altitude journal (tilt + drag, stays closed); cove photos now show the real Rahasya book; old-gold text selection in both books.
 - 2026-11-29 Gemini ✦ corner mark removed from every Gemini photo on the site: Rahasya cover (front/inside/back/icon), all 6 cove photos, journal-scene (+600). Method: reverse its 30% white overlay (real pixels come back). sw.js → v4 so phones fetch the clean files.
 - 2026-11-29 Notebook (phone): prev/next arrows were covered by the bottom bar (same grid cell) so taps never reached them — arrows now sit above it (z-index) and the bar passes taps through.
