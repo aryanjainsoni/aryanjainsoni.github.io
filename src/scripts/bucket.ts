@@ -375,6 +375,7 @@ function init(root: HTMLElement) {
       pages.forEach((p, i) => addLeaf(side(p, 'right', i), side(blank(true), 'left', i + 500)));
     }
     book.append(el('<div class="bk-spine" aria-hidden="true"></div>'));
+    book.append(el('<div class="bk-solid" aria-hidden="true"><i class="s-back"></i><i class="s-spine"></i><i class="s-edge"></i><i class="s-top"></i><i class="s-bot"></i></div>'));
     if (mode === 'spread') book.prepend(el('<div class="bk-edge r"></div>'), el('<div class="bk-edge l"></div>'));
     // back cover can't be opened
     book.querySelectorAll('.bk-cover.back .bkc-open').forEach((b) => b.remove());
@@ -401,6 +402,7 @@ function init(root: HTMLElement) {
     target = Math.max(0, Math.min(maxCur(), target));
     if (target === cur && !o.instant) return;
     const from = cur; cur = target;
+    if (target) { book.style.setProperty('--rx', '0deg'); book.style.setProperty('--ry', '0deg'); book.classList.remove('tilt', 'spin'); }
     if (o.instant || calm() || from === target) { restack(); after(); return; }
     const fwd = target > from, idx: number[] = [];
     if (fwd) for (let i = from; i < target; i++) idx.push(i); else for (let i = from - 1; i >= target; i--) idx.push(i);
@@ -484,7 +486,43 @@ function init(root: HTMLElement) {
   });
   let sx = 0, sy = 0, st0 = 0;
   book.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; st0 = Date.now(); });
-  book.addEventListener('pointerup', (e) => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Date.now() - st0 < 700 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) (dx < 0 ? next : prev)(); });
+  book.addEventListener('pointerup', (e) => { if (cur === 0) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Date.now() - st0 < 700 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) (dx < 0 ? next : prev)(); });
+  // ---- the closed book is a real 3D object: hover tilts it (mouse), press + drag turns it round (mouse or finger) ----
+  let rx = 0, ry = 0, spinning = false, moved = false, px0 = 0, py0 = 0, rx0 = 0, ry0 = 0, eatClick = false, settle = 0;
+  const setRot = (x: number, y: number) => { rx = x; ry = y; book.style.setProperty('--rx', x.toFixed(2) + 'deg'); book.style.setProperty('--ry', y.toFixed(2) + 'deg'); };
+  const glare = (gx: number, gy: number) => { const c = leaves[0]?.querySelector<HTMLElement>('.bk-cover'); c?.style.setProperty('--gx', gx + '%'); c?.style.setProperty('--gy', gy + '%'); };
+  const still = () => calm() || reduce.matches;
+  const rest = () => {
+    clearTimeout(settle); book.classList.remove('spin'); book.classList.add('tilt');
+    const home = 360 * Math.round(ry / 360); setRot(0, home); glare(30, 22);
+    if (home) settle = window.setTimeout(() => { book.classList.add('spin'); setRot(0, 0); requestAnimationFrame(() => book.classList.remove('spin')); }, 480);
+  };
+  book.addEventListener('pointerdown', (e) => {
+    if (cur !== 0 || e.button > 0) return;
+    clearTimeout(settle); spinning = true; moved = false; px0 = e.clientX; py0 = e.clientY; rx0 = rx; ry0 = ry;
+    book.classList.add('spin');
+  });
+  book.addEventListener('pointermove', (e) => {
+    if (cur !== 0) return;
+    if (spinning) {
+      const dx = e.clientX - px0, dy = e.clientY - py0;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      if (!moved) { try { book.setPointerCapture(e.pointerId); } catch { /* fine */ } }
+      moved = true; setRot(Math.max(-55, Math.min(55, rx0 - dy * 0.35)), ry0 + dx * 0.5);
+      glare(30 - dx * 0.08, 22 + dy * 0.05); return;
+    }
+    if (e.pointerType !== 'mouse' || still()) return;
+    const r = (leaves[0] ?? book).getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1)), ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    book.classList.add('tilt'); setRot(-ny * 12, nx * 20); glare(50 - nx * 35, 40 - ny * 30);
+  });
+  const release = () => { if (!spinning) return; spinning = false; if (moved) eatClick = true; rest(); };
+  book.addEventListener('pointerup', release); book.addEventListener('pointercancel', release);
+  book.addEventListener('pointerleave', () => { if (!spinning && cur === 0) rest(); });
+  book.addEventListener('lostpointercapture', release);
+  book.addEventListener('click', (e) => { if (eatClick) { eatClick = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  book.addEventListener('contextmenu', (e) => { if (cur === 0) e.preventDefault(); });
+
   addEventListener('keydown', (e) => {
     if (stage.hidden || editor.open || e.altKey || e.ctrlKey || e.metaKey) return;
     const t = e.target as HTMLElement;

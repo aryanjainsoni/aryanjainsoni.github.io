@@ -93,7 +93,7 @@ const last = [...'Jain'];
           </a>
           <!-- Private bucket list book (locked with the Gym passcode) -->
           <a class="toggle bucketbtn" href="/bucket/" aria-label="Bucket list — private, locked" title="Bucket list (private)" aria-current={path === '/bucket/' ? 'page' : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="bk" d="M5.5 4.2c0-.9.7-1.6 1.6-1.6h10.4c.6 0 1 .4 1 1v16.8c0 .6-.4 1-1 1H7.1c-.9 0-1.6-.7-1.6-1.6V4.2Z" /><path class="sp" d="M8.2 2.8v18.4" /><path class="cl" d="M18.5 10.2h1.6c.5 0 .9.4.9.9v1.8c0 .5-.4.9-.9.9h-1.6" /><circle class="cl" cx="13.4" cy="10.4" r="2.1" /></svg>
+            <span class="bkimg" aria-hidden="true"></span>
           </a>
           <!-- ONE sound switch for the whole site: Basecamp music, the notebook page-flip, the bucket cove ambience -->
           <button type="button" class="toggle sound" id="gym-sound" aria-pressed="false" aria-label="Sound off — turn on" title="Site sound (music &amp; effects)">
@@ -352,13 +352,17 @@ const last = [...'Jain'];
   .sound.on::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid var(--accent); animation: snd-ping 2.4s ease-out infinite; }
   @keyframes snd-ping { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .sound.on::after { animation: none; } }
-  .bucketbtn { display: grid; place-items: center; transition: transform .3s, border-color .3s, box-shadow .3s; }
-  .bucketbtn svg { width: 19px; height: 19px; overflow: visible; }
-  .bucketbtn .bk { fill: #6b1b2a; stroke: #b98a4a; stroke-width: 1.1; }
-  .bucketbtn .sp { stroke: rgba(0,0,0,.35); stroke-width: 1.2; }
-  .bucketbtn .cl { fill: none; stroke: #e0b25e; stroke-width: 1.5; }
-  .bucketbtn:hover, .bucketbtn[aria-current='page'] { transform: translateY(-1px) scale(1.06); border-color: #c9a24f; box-shadow: 0 0 0 3px rgba(224,178,94,.14), 0 0 18px rgba(224,178,94,.45); }
-  .bucketbtn:hover .cl { stroke: #ffd98a; }
+  /* bucket list: a tiny real photo of the Rahasya book; on hover ONLY the book pops out of the ring in 3D (the ring keeps its size) */
+  .bucketbtn { display: grid; place-items: center; position: relative; perspective: 260px; transition: border-color .3s, box-shadow .3s; }
+  .bucketbtn:hover, .bucketbtn:focus-visible { transform: none; }
+  .bucketbtn .bkimg { width: 15px; height: 23px; display: block; position: relative; z-index: 5; border-radius: 1px 2px 2px 1px; pointer-events: none;
+    background: url('/images/bucket/cover-icon.webp') center / 100% 100%, #3e0d17;
+    box-shadow: 1px 1px 0 #cbb084, 2px 2px 0 #6e5029, -1px 0 0 #2a0a10, 0 3px 5px rgba(0,0,0,.55);
+    transform: rotateY(-16deg) rotateX(4deg); transform-origin: 50% 40%; transition: transform .5s cubic-bezier(.2,.9,.25,1.25), box-shadow .5s, filter .5s; }
+  .bucketbtn:hover .bkimg, .bucketbtn:focus-visible .bkimg { transform: translateY(30px) translateZ(20px) scale(3.5) rotateY(-14deg) rotateX(6deg);
+    box-shadow: .4px .4px 0 #cbb084, .8px .8px 0 #a58a5c, 1.2px 1.2px 0 #6e5029, -.5px 0 0 #2a0a10, 2px 6px 7px rgba(0,0,0,.7); filter: brightness(1.08) contrast(1.05); }
+  .bucketbtn:hover, .bucketbtn[aria-current='page'] { border-color: #c9a24f; box-shadow: 0 0 0 3px rgba(224,178,94,.14), 0 0 18px rgba(224,178,94,.45); }
+  @media (prefers-reduced-motion: reduce) { .bucketbtn .bkimg { transition: none; } }
   .toggle .moon { display: none; }
   :global(:root[data-theme='dark']) .toggle .sunicon { display: none; }
   :global(:root[data-theme='dark']) .toggle .moon { display: inline; }

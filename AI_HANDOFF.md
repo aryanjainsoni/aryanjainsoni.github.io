@@ -190,6 +190,13 @@ decisions that are truly mine.
   (one WebGL shader: lake ripples + glints, breathing sunbeam + dust motes, wall caustics wobble, lantern
   flicker, gold specular glints, slow push-in, parallax). Masks + book hotspot are polygons in image space
   (SCENES in cove-gl.ts) — if the photo changes, redraw those numbers. Calm mode / no WebGL = still photo.
+  BOOK COVER (29 Nov) = Aryan's Gemini photos, not CSS: cover-front.webp (front), cover-inside.webp (inside board,
+  "Ex Libris" bookplate), cover-spine.webp + cover-edge.webp (cropped from his 3-angle render), cover-back.webp (plain
+  leather built from the inside photo). Closed book = a real CSS-3D solid (.bk-solid in bucket.ts: back, spine,
+  fore-edge, top, bottom at depth --T): mouse hover tilts it, press + drag (mouse or finger) turns it all the way
+  round, release springs it home; a plain click/tap still opens it. The old CSS text/seal layers stay in the DOM but
+  are hidden (.bk-cover > :not(.bkc-open)). Header bucket icon = cover-icon.webp; on hover only the book pops out of
+  the ring in 3D (ring size unchanged).
   Second photo set = same scene with the book OPEN & glowing (cove-*-open.webp). Locked = the plain photo + an
   antique cast-brass PADLOCK (shackle, keyhole escutcheon, rivets, verdigris) that wraps the vault form: engraved
   passcode slot, wax-seal fingerprint button, plate shakes + slot flashes red on a wrong passcode (watches .f-err).
@@ -255,6 +262,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-29 Rahasya: real photo book (Gemini front/inside/spine/edge), closed book is a 3D solid you can tilt + drag-rotate; header icon = the real book popping out of its ring on hover.
 - 2026-11-29 Notebook (phone): prev/next arrows were covered by the bottom bar (same grid cell) so taps never reached them — arrows now sit above it (z-index) and the bar passes taps through.
 - 2026-11-29 Rahasya cover: dark grimy magical burgundy, visible page-block thickness when closed, red wax seal on a leather strap, tarnished raised 3D gold lettering.
 - 2026-11-29 Gym orb = Aryan's chosen B&W physique photo split into 2 layers (gym-bg / gym-fg via Apple Vision cut-out) for real parallax depth + rim light on hover. NOTE: photo source/licence unknown (he supplied it) — swap for a licensed one if ever asked.
