@@ -376,9 +376,10 @@ const mark = (id: string) => `<svg viewBox="0 0 100 100" aria-hidden="true"><def
   /* ============ Phone: one page at a time, controls under the book ============ */
   .nbk.single .nbk-stage { grid-template-columns: auto; padding-top: 38px; }
   .nbk.single .nbk-desk { grid-column: 1; }
-  .nbk.single .nbk-nav { grid-row: 2; width: 46px; height: 46px; margin-top: 22px; }
+  .nbk.single .nbk-nav { grid-row: 2; width: 46px; height: 46px; margin-top: 22px; position: relative; z-index: 3; touch-action: manipulation; }
   .nbk.single .nbk-nav.prev { grid-column: 1; justify-self: start; } .nbk.single .nbk-nav.next { grid-column: 1; justify-self: end; }
   .nbk.single .nbk-bar { grid-row: 2; grid-column: 1; margin-top: 22px; padding: 0 56px; gap: 8px; }
+  .nbk.single .nbk-bar { pointer-events: none; } .nbk.single .nbk-bar > * { pointer-events: auto; }
   .nbk.single .nbk-close span { display: none; }
   .nbk.single .nbk-close { width: 36px; padding: 0; justify-content: center; }
 

@@ -255,6 +255,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-29 Notebook (phone): prev/next arrows were covered by the bottom bar (same grid cell) so taps never reached them — arrows now sit above it (z-index) and the bar passes taps through.
 - 2026-11-29 Rahasya cover: dark grimy magical burgundy, visible page-block thickness when closed, red wax seal on a leather strap, tarnished raised 3D gold lettering.
 - 2026-11-29 Gym orb = Aryan's chosen B&W physique photo split into 2 layers (gym-bg / gym-fg via Apple Vision cut-out) for real parallax depth + rim light on hover. NOTE: photo source/licence unknown (he supplied it) — swap for a licensed one if ever asked.
 - 2026-11-29 Header: Home is back; one site-wide sound button on every page.
