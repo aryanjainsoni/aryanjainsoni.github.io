@@ -253,6 +253,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-29 Basecamp: modern biometric-vault lock (glass, scan ring, AES badge); Today habits hidden until unlocked; BMI orb = Gemini hologram with live scan/heart-pulse + 3D pointer tilt on all orbs.
 - 2026-11-29 Basecamp lock = real antique padlock on a cast-brass plate (fit.css, .panel.fit only); Gym day chips no longer clip, live hover glow + today badge.
 - 2026-11-29 Notebook cover matches the real photo (olive suede, tan spine), opens from the photo, slate backdrop.
 - 2026-11-29 Notebook redesigned as a real explorer's field journal (photo cover, leather, graph paper, stitched spine).

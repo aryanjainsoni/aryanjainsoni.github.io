@@ -413,52 +413,62 @@ details.f-secrow[open] summary span::after { content: ' −'; }
 [data-sd-gym] .btn { cursor: pointer; font-family: inherit; }
 [data-sd-gym] .sd-lockrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); }
 
-
-/* ===== Basecamp lock: real antique padlock photo + cast-brass plate (matches the Rahasya lock) =====
+/* ===== Basecamp lock: modern "biometric vault" (glass, live scan ring, AES badge) =====
    Only the full-page gates inside the Basecamp tabs (.panel.fit); the Settings drawer keeps the compact card. */
+@property --bc-a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 .panel.fit form.f-vault:is([data-form='unlock'], [data-form='owner'], [data-form='recover']) {
-  position: relative; overflow: visible !important; margin-top: 96px; max-width: 460px; border-radius: 22px 22px 30px 30px !important; border: 1px solid #3d2a0c !important; color: #2a1904;
-  padding: 92px clamp(22px, 4vw, 34px) 24px !important; text-align: center;
+  --bc-glow: #f0794c; position: relative; isolation: isolate; overflow: hidden !important; max-width: 480px; margin-top: 10px; text-align: center;
+  padding: 34px clamp(22px, 4vw, 38px) 26px !important; border-radius: 28px !important; border: 1px solid transparent !important;
   background:
-    radial-gradient(60% 40% at 8% 92%, rgba(60,110,90,.4), transparent 70%),
-    radial-gradient(40% 30% at 96% 6%, rgba(60,110,90,.3), transparent 70%),
-    radial-gradient(90% 60% at 30% 18%, rgba(255,236,180,.55), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25  0 0 0 0 .16  0 0 0 0 .04  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(160deg, #8a6424 0%, #c9a04a 26%, #a37a30 50%, #d8b766 70%, #6d4d18 100%) !important;
-  box-shadow: inset 0 2px 0 rgba(255,240,196,.75), inset 0 -3px 6px rgba(30,18,2,.55), inset 0 0 26px rgba(50,30,4,.55), 0 34px 70px -24px rgba(0,0,0,.9) !important;
-  animation: bc-lock-in .7s cubic-bezier(.2,.8,.2,1.15) both; }
-@keyframes bc-lock-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+    linear-gradient(rgba(16,11,11,.86), rgba(12,9,9,.9)) padding-box,
+    conic-gradient(from var(--bc-a), rgba(240,121,76,.0) 0deg, #f0794c 60deg, #ef5b84 120deg, rgba(239,91,132,0) 180deg, rgba(240,121,76,0) 360deg) border-box !important;
+  box-shadow: 0 40px 80px -30px rgba(0,0,0,.9), 0 0 60px -20px rgba(240,121,76,.35) !important;
+  backdrop-filter: blur(14px); animation: bc-border 6s linear infinite, bc-in .6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes bc-border { to { --bc-a: 360deg; } }
+@keyframes bc-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+/* faint tech grid + a slow scan line */
 .panel.fit form.f-vault:is([data-form='unlock'], [data-form='owner'], [data-form='recover'])::before {
-  content: ''; position: absolute; left: 50%; top: -86px; width: 112px; height: 168px; transform: translateX(-50%); z-index: 2; pointer-events: none;
-  background: url('/images/bucket/lock-closed.webp') center / contain no-repeat; filter: drop-shadow(0 16px 16px rgba(0,0,0,.75)); animation: bc-sway 6s ease-in-out infinite; transform-origin: 50% 10%; }
-@keyframes bc-sway { 0%, 100% { transform: translateX(-50%) rotate(-1.2deg); } 50% { transform: translateX(-50%) rotate(1.2deg); } }
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 100% 22px, linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 22px 100%;
+  -webkit-mask: radial-gradient(80% 70% at 50% 30%, #000, transparent 75%); mask: radial-gradient(80% 70% at 50% 30%, #000, transparent 75%); }
 .panel.fit form.f-vault:is([data-form='unlock'], [data-form='owner'], [data-form='recover'])::after {
-  content: ''; position: absolute; inset: 10px; width: auto; aspect-ratio: auto; border-radius: 16px 16px 24px 24px; filter: none; opacity: 1; pointer-events: none; border: 1px solid rgba(50,30,6,.55);
-  background:
-    radial-gradient(circle at 12px 12px, #241504 2px, #f0d48c 2.6px, #8a6420 5px, rgba(0,0,0,.35) 6px, transparent 6.5px) 0 0 / 100% 100% no-repeat,
-    radial-gradient(circle at calc(100% - 12px) 12px, #241504 2px, #f0d48c 2.6px, #8a6420 5px, rgba(0,0,0,.35) 6px, transparent 6.5px) 0 0 / 100% 100% no-repeat,
-    radial-gradient(circle at 12px calc(100% - 12px), #241504 2px, #f0d48c 2.6px, #8a6420 5px, rgba(0,0,0,.35) 6px, transparent 6.5px) 0 0 / 100% 100% no-repeat,
-    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #241504 2px, #f0d48c 2.6px, #8a6420 5px, rgba(0,0,0,.35) 6px, transparent 6.5px) 0 0 / 100% 100% no-repeat; }
-.panel.fit form.f-vault[data-form] .f-lk { display: none !important; }
-.panel.fit form.f-vault[data-form] .label { display: block !important; margin: 0 0 4px !important; font: 400 12px 'IM Fell English SC', Georgia, serif !important; letter-spacing: .3em; color: #4a3008 !important; text-shadow: 0 1px 0 rgba(255,236,180,.6); }
-.panel.fit form.f-vault[data-form] h2 { font: 400 clamp(1.9rem, 4vw, 2.4rem)/1.05 'IM Fell English SC', Georgia, serif !important; letter-spacing: .14em; color: #3a2406 !important; text-shadow: 0 1px 0 rgba(255,238,190,.7), 0 -1px 0 rgba(30,16,0,.6); margin: 2px 0 6px !important; }
-.panel.fit form.f-vault[data-form] h2 em { color: #6b3a0e; }
-.panel.fit form.f-vault[data-form] :is(.lead, .fine, p) { color: #2e1c05 !important; text-shadow: 0 1px 0 rgba(255,236,180,.5); }
-.panel.fit form.f-vault[data-form] .lead { font-style: italic; }
-.panel.fit form.f-vault[data-form] .f-or span { color: #3a2406 !important; }
-.panel.fit form.f-vault[data-form] .f-or::before, .panel.fit form.f-vault[data-form] .f-or::after { background: linear-gradient(rgba(40,22,2,.55), rgba(255,236,180,.45)) !important; height: 2px !important; }
-.panel.fit form.f-vault[data-form] input { background: linear-gradient(#140c02, #2a1a07) !important; color: #e9c46a !important; caret-color: #f5d68a; border: 0 !important; border-radius: 10px !important; letter-spacing: .3em; text-shadow: 0 1px 0 #6b4a12;
-  box-shadow: inset 0 3px 7px rgba(0,0,0,.85), inset 0 -1px 0 rgba(255,220,150,.15), 0 1px 0 rgba(255,238,190,.6) !important; }
-.panel.fit form.f-vault[data-form] input::placeholder { color: rgba(233,196,106,.3); }
-.panel.fit form.f-vault[data-form] button[type='submit'] { border-radius: 12px !important; border: 1px solid #2c1b05 !important; color: #2a1904 !important; background: radial-gradient(80% 70% at 35% 25%, #ffeab0, #c99c45 55%, #7a5418) !important; box-shadow: inset 0 1px 0 rgba(255,246,214,.8), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 0 #2c1b05 !important; }
-.panel.fit form.f-vault[data-form] .f-finger { display: flex !important; align-items: center; justify-content: center; gap: 12px; width: 100%; background: none !important; border: 0 !important; box-shadow: none !important; color: #2e1c05 !important; font-style: italic; }
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 90px; width: auto; aspect-ratio: auto; inset: auto 0 auto 0; border-radius: 0; filter: none; opacity: 1; z-index: -1; pointer-events: none;
+  background: linear-gradient(transparent, rgba(240,121,76,.10) 70%, rgba(240,121,76,.32) 98%, transparent); animation: bc-scan 4.2s cubic-bezier(.5,0,.5,1) infinite; }
+@keyframes bc-scan { 0% { transform: translateY(-100px); } 100% { transform: translateY(620px); } }
+/* the biometric core: rotating arc + shield lock */
+.panel.fit form.f-vault[data-form] .f-lk { display: grid !important; place-items: center; width: 84px; height: 84px; margin: 0 auto 14px !important; font-size: 0 !important; border-radius: 50%; position: relative;
+  background: radial-gradient(circle, rgba(240,121,76,.18), transparent 62%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd7c2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6z'/%3E%3Crect x='9' y='11' width='6' height='5' rx='1'/%3E%3Cpath d='M10 11V9.5a2 2 0 0 1 4 0V11'/%3E%3C/svg%3E") center / 40% no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 0 30px -6px rgba(240,121,76,.55); vertical-align: middle; }
+.panel.fit form.f-vault[data-form] .f-lk::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 62%, #f0794c 80%, #ffc46b 92%, transparent); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); animation: bc-spin 2.6s linear infinite; }
+.panel.fit form.f-vault[data-form] .f-lk::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; border: 1px dashed rgba(255,196,107,.25); animation: bc-spin 18s linear infinite reverse; }
+@keyframes bc-spin { to { transform: rotate(360deg); } }
+.panel.fit form.f-vault[data-form] .f-lk + .label { display: block !important; margin: 0 0 2px !important; font: 600 11px 'JetBrains Mono', monospace !important; letter-spacing: .24em; color: var(--muted) !important; }
+.panel.fit form.f-vault[data-form] .f-lk + .label::after { content: '  ·  AES-256  ·  on-device'; color: #f0794c; letter-spacing: .14em; }
+.panel.fit form.f-vault[data-form] h2 { margin: 4px 0 4px !important; font-size: clamp(2rem, 4.4vw, 2.6rem) !important; background: linear-gradient(100deg, #f3ece4 30%, #ffc49e 60%, #ef5b84); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.panel.fit form.f-vault[data-form] .lead { margin: 0 auto 18px !important; max-width: 34ch; color: var(--muted) !important; }
+/* fingerprint: a glowing sensor with a sweeping scan bar */
+.panel.fit form.f-vault[data-form] .f-finger { position: relative; overflow: hidden; display: flex !important; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 14px 18px !important; border-radius: 16px !important;
+  background: linear-gradient(120deg, rgba(240,121,76,.16), rgba(239,91,132,.14)) !important; border: 1px solid rgba(240,121,76,.45) !important; color: #ffe3d3 !important; box-shadow: 0 10px 30px -14px rgba(240,121,76,.8) !important; font: 600 15px 'Inter', sans-serif !important; }
 .panel.fit form.f-vault[data-form] .f-finger > span { display: none; }
-.panel.fit form.f-vault[data-form] .f-finger::before { content: ''; flex-shrink: 0; width: 56px; height: 56px; border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23f2b3a3' stroke-width='1.3' stroke-linecap='round' opacity='.75'%3E%3Cpath d='M12 26c0-6 3.5-11 8-11s8 5 8 11'/%3E%3Cpath d='M15 28c0-5 2-9 5-9s5 4 5 9'/%3E%3Cpath d='M18 30c0-4 .8-7 2-7s2 3 2 7'/%3E%3Cpath d='M9 22c1.5-6 6-10 11-10s9.5 4 11 10'/%3E%3Cpath d='M11 15c2.5-3 5.5-4.5 9-4.5s6.5 1.5 9 4.5'/%3E%3C/svg%3E") center / 70% no-repeat, radial-gradient(circle at 38% 32%, #c8453d, #8e1c1f 55%, #5b0b10);
-  box-shadow: inset 0 2px 3px rgba(255,180,160,.45), inset 0 -3px 5px rgba(0,0,0,.45), 0 3px 6px rgba(0,0,0,.5); transition: transform .2s; }
-.panel.fit form.f-vault[data-form] .f-finger:hover::before { transform: scale(1.06) rotate(-4deg); }
-.panel.fit form.f-vault[data-form] :is(.f-link, .fine button) { color: #4a2a06 !important; text-decoration-color: rgba(74,42,6,.5) !important; }
-.panel.fit form.f-vault[data-form] .f-err { color: #6e0f0a !important; background: none !important; border: 0 !important; }
-.panel.fit form.f-vault[data-form] .f-pw, .panel.fit form.f-vault[data-form] [data-eye] { color: #c9a24f !important; }
-@media (prefers-reduced-motion: reduce) { .panel.fit form.f-vault[data-form], .panel.fit form.f-vault[data-form]::before { animation: none; } }
-html.calm .panel.fit form.f-vault[data-form], html.calm .panel.fit form.f-vault[data-form]::before { animation: none; }
+.panel.fit form.f-vault[data-form] .f-finger::before { content: ''; width: 30px; height: 30px; flex-shrink: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffb38a' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M6.5 18.5c.6-1.6 1-3.6 1-5.5a4.5 4.5 0 0 1 9 0c0 2.2-.3 4.2-.9 6'/%3E%3Cpath d='M9.6 20.5c.6-1.8.9-4.6.9-7.5a1.5 1.5 0 0 1 3 0c0 3-.3 5.6-1 7.7'/%3E%3Cpath d='M4.5 15.5c.3-.9.5-1.9.5-2.9A7 7 0 0 1 17.6 8.4'/%3E%3Cpath d='M19 11.5c.1.5.1 1 .1 1.5 0 1.3-.1 2.6-.4 3.8'/%3E%3Cpath d='M7.5 4.7A9 9 0 0 1 19.3 7'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 6px rgba(255,140,90,.8)); }
+.panel.fit form.f-vault[data-form] .f-finger::after { content: ''; position: absolute; left: 0; right: 0; height: 40%; top: -40%; background: linear-gradient(transparent, rgba(255,196,160,.28), transparent); animation: bc-sweep 2.4s ease-in-out infinite; pointer-events: none; }
+@keyframes bc-sweep { to { top: 100%; } }
+.panel.fit form.f-vault[data-form] .f-finger:hover { border-color: #f0794c !important; box-shadow: 0 14px 36px -12px rgba(240,121,76,.95) !important; }
+.panel.fit form.f-vault[data-form] .f-or span { font: 600 11px 'JetBrains Mono', monospace !important; letter-spacing: .2em; color: var(--muted) !important; }
+/* passcode: dark field, glowing focus ring */
+.panel.fit form.f-vault[data-form] input { height: 50px; border-radius: 14px !important; background: rgba(0,0,0,.45) !important; border: 1px solid rgba(255,255,255,.1) !important; color: #ffe3d3 !important; letter-spacing: .32em; font-size: 18px !important; transition: border-color .2s, box-shadow .2s; }
+.panel.fit form.f-vault[data-form] input:focus { outline: none; border-color: #f0794c !important; box-shadow: 0 0 0 4px rgba(240,121,76,.18), 0 0 24px -6px rgba(240,121,76,.7) !important; }
+.panel.fit form.f-vault[data-form] button[type='submit'] { height: 50px; border-radius: 14px !important; background: linear-gradient(120deg, #f0794c, #ef5b84) !important; color: #fff !important; border: 0 !important; box-shadow: 0 12px 28px -12px rgba(239,91,132,.9) !important; font-weight: 600; }
+.panel.fit form.f-vault[data-form] .fine, .panel.fit form.f-vault[data-form] .fine button { color: var(--muted) !important; }
+.panel.fit form.f-vault[data-form] .f-link { color: #ffb38a !important; }
+/* wrong passcode: red pulse */
+.panel.fit form.f-vault[data-form]:has(.f-err) { --bc-glow: #ff4d4d; animation: bc-border 6s linear infinite, bc-shake .45s; box-shadow: 0 40px 80px -30px rgba(0,0,0,.9), 0 0 60px -14px rgba(255,77,77,.55) !important; }
+@keyframes bc-shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+.panel.fit form.f-vault[data-form] .f-err { color: #ff8a8a !important; font: 500 13px 'JetBrains Mono', monospace !important; }
+@media (prefers-reduced-motion: reduce) { .panel.fit form.f-vault[data-form], .panel.fit form.f-vault[data-form]::after, .panel.fit form.f-vault[data-form] .f-lk::before, .panel.fit form.f-vault[data-form] .f-lk::after, .panel.fit form.f-vault[data-form] .f-finger::after { animation: none !important; } }
+html.calm .panel.fit form.f-vault[data-form], html.calm .panel.fit form.f-vault[data-form] *, html.calm .panel.fit form.f-vault[data-form]::after { animation: none !important; }
+:root[data-theme='light'] .panel.fit form.f-vault:is([data-form='unlock'], [data-form='owner'], [data-form='recover']) { background: linear-gradient(rgba(255,252,248,.92), rgba(250,244,238,.94)) padding-box, conic-gradient(from var(--bc-a), rgba(240,121,76,0) 0deg, #e2552f 60deg, #e23d6d 120deg, rgba(226,61,109,0) 180deg, rgba(240,121,76,0) 360deg) border-box !important; }
+:root[data-theme='light'] .panel.fit form.f-vault[data-form] input { background: rgba(255,255,255,.8) !important; color: #2a1d18 !important; border-color: rgba(0,0,0,.12) !important; }
+:root[data-theme='light'] .panel.fit form.f-vault[data-form] .f-finger { color: #6b2a14 !important; }
+:root[data-theme='light'] .panel.fit form.f-vault[data-form] h2 { background: linear-gradient(100deg, #1c1512 30%, #e2552f 70%, #e23d6d); -webkit-background-clip: text; background-clip: text; }
+
