@@ -197,3 +197,13 @@ function backupStatus() {
 }
 applyRoot();
 sync();
+
+// ---- Site sound switch in the header (every page) ----
+// On Basecamp the page's music engine owns the button ([data-music-host]); everywhere else this sets the one
+// preference that every sound on the site obeys (Basecamp music, notebook page-flip, bucket cove ambience).
+const snd = document.getElementById('gym-sound');
+if (snd && !document.querySelector('[data-music-host]')) {
+  const ui = () => { const on = localStorage.getItem('gym:sound') === 'on'; snd.classList.toggle('on', on); snd.setAttribute('aria-pressed', String(on)); snd.setAttribute('aria-label', on ? 'Sound on — turn off' : 'Sound off — turn on'); };
+  snd.addEventListener('click', () => { const on = localStorage.getItem('gym:sound') !== 'on'; localStorage.setItem('gym:sound', on ? 'on' : 'off'); ui(); sync(); dispatchEvent(new CustomEvent('ascent:music', { detail: on })); });
+  addEventListener('ascent:music', ui); addEventListener('storage', ui); ui();
+}

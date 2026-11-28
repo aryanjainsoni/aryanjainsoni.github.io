@@ -67,8 +67,10 @@ decisions that are truly mine.
   design/ (icon options, not built). Topic card photos: drop public/images/covers/<slug>.jpg.
 
 ## HOW THINGS WORK (don't break these)
-- SITE MAP (28 Nov 2026 cleanup): header = Journal · Basecamp · About (+ search, bucket, theme, settings icons).
-  Home = the logo, Index = the search icon. "Gym" is now BASECAMP at /basecamp/ (src/pages/basecamp.astro);
+- SITE MAP: header = Home · Journal · Basecamp · About (+ search, bucket, SOUND, theme, settings icons). Home hides on
+  phones (logo = home). Index = the search icon. The sound button (#gym-sound, Base.astro) is ONE site-wide switch
+  (localStorage gym:sound): on Basecamp its music engine owns it ([data-music-host]); elsewhere settings.ts toggles the
+  pref + fires 'ascent:music' (bucket cove ambience listens). "Gym" is now BASECAMP at /basecamp/ (src/pages/basecamp.astro);
   /gym/ and /goals/ are tiny redirect pages that keep the #hash (old links still work). Goals were MERGED into
   Basecamp → Today: src/components/GoalsBoard.astro (the old goals page, same localStorage keys goals:*) sits
   above the private fitness "Body today" card. The Body tab is labelled "BMI" (id/hash still "body").
@@ -253,6 +255,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-29 Header: Home is back; one site-wide sound button on every page.
 - 2026-11-29 Basecamp: modern biometric-vault lock (glass, scan ring, AES badge); Today habits hidden until unlocked; BMI orb = Gemini hologram with live scan/heart-pulse + 3D pointer tilt on all orbs.
 - 2026-11-29 Basecamp lock = real antique padlock on a cast-brass plate (fit.css, .panel.fit only); Gym day chips no longer clip, live hover glow + today badge.
 - 2026-11-29 Notebook cover matches the real photo (olive suede, tan spine), opens from the photo, slate backdrop.

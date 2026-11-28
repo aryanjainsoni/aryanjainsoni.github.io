@@ -139,6 +139,7 @@ function init(root: HTMLElement) {
     } catch { /* no audio */ }
   }
   cove.addEventListener('pointerdown', ambient, { once: false });
+  addEventListener('ascent:music', (e) => { const on = (e as CustomEvent<boolean>).detail; if (!on) actx?.suspend(); else { actx?.resume(); ambient(); } }); // header sound switch
   document.addEventListener('visibilitychange', () => { if (!actx) return; if (document.hidden) actx.suspend(); else if (soundOn()) actx.resume(); });
   function rustle(soft = false) {
     if (!soundOn()) return;

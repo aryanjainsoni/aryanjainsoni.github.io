@@ -45,9 +45,10 @@ export const topics = [
   { slug: 'progress', title: 'Goals', line: 'Daily & weekly goals, ticked off.', href: '/basecamp/#today', ready: true, inNav: false, emoji: '🎯', art: ['#ff9e00', '#ff0054'] },
 ];
 
-// Header: only the 3 places people actually go. Home = the logo, Index = the search icon,
+// Header: Home + the 3 places people actually go (Home hides on phones — the logo is home there). Index = the search icon,
 // Goals live inside Basecamp → Today.
 export const nav = [
+  { label: 'Home', href: '/' },
   { label: 'Journal', href: '/journal/' },
   { label: 'Basecamp', href: '/basecamp/' },
   { label: 'About', href: '/about/' },
