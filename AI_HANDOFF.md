@@ -255,6 +255,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-29 Gym orb = Aryan's chosen B&W physique photo split into 2 layers (gym-bg / gym-fg via Apple Vision cut-out) for real parallax depth + rim light on hover. NOTE: photo source/licence unknown (he supplied it) — swap for a licensed one if ever asked.
 - 2026-11-29 Header: Home is back; one site-wide sound button on every page.
 - 2026-11-29 Basecamp: modern biometric-vault lock (glass, scan ring, AES badge); Today habits hidden until unlocked; BMI orb = Gemini hologram with live scan/heart-pulse + 3D pointer tilt on all orbs.
 - 2026-11-29 Basecamp lock = real antique padlock on a cast-brass plate (fit.css, .panel.fit only); Gym day chips no longer clip, live hover glow + today badge.

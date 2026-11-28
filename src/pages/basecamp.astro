@@ -64,7 +64,13 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
         <div class="tabs orbs" role="tablist" aria-label="Gym sections">
           {orbs.map(([id, label, vid, tint, glyph], i) => (
             <button role="tab" id={`tab-${id}`} aria-controls={`p-${id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={id} data-track={vid} data-gain={gains[vid]} style={`--tint:${tint}`}>
-              {id === 'body' ? (
+              {id === 'gym' ? (
+                <span class="orb depth" aria-hidden="true">
+                  <img class="d-bg" src="/videos/gym/gym-bg.webp" alt="" width="460" height="460" decoding="async" />
+                  <img class="d-fg" src="/videos/gym/gym-fg.webp" alt="" width="460" height="460" decoding="async" />
+                  <i class="d-light"></i>
+                </span>
+              ) : id === 'body' ? (
                 <span class="orb holo" aria-hidden="true">
                   <img src="/videos/gym/bmi-holo.webp" alt="" width="420" height="420" decoding="async" />
                   <i class="h-scan"></i><i class="h-pulse"></i><i class="h-lines"></i>
@@ -605,8 +611,8 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
   }
   :global(html:not(.vault-open)) #p-today :global(.goals-board), :global(html:not(.vault-open)) #p-today .bc-sub { display: none; }
   /* BMI orb: Gemini hologram + live scan line, heart pulse, flicker; media shifts with the 3D tilt */
-  .orbs .orb img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; transform: translate(calc(var(--px, 0) * -6px), calc(var(--py, 0) * -6px)) scale(1.08); transition: transform .5s cubic-bezier(.2,.7,.2,1); animation: holo-flicker 5s steps(1) infinite; }
-  .orbs button:hover .orb img { transform: translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -8px)) scale(1.22); }
+  .orbs .holo img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; transform: translate(calc(var(--px, 0) * -6px), calc(var(--py, 0) * -6px)) scale(1.08); transition: transform .5s cubic-bezier(.2,.7,.2,1); animation: holo-flicker 5s steps(1) infinite; }
+  .orbs button:hover .holo img { transform: translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -8px)) scale(1.22); }
   .orbs .holo i { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 2; }
   .orbs .h-scan { background: linear-gradient(transparent 0 44%, rgba(120,240,255,.0) 46%, rgba(140,245,255,.55) 49.5%, rgba(255,255,255,.9) 50%, rgba(140,245,255,.55) 50.5%, transparent 54%); background-size: 100% 220%; animation: holo-scan 3.2s cubic-bezier(.5,0,.5,1) infinite; mix-blend-mode: screen; }
   .orbs .h-pulse { background: radial-gradient(circle at 55% 54%, rgba(255,170,90,.75) 0, rgba(255,110,60,.35) 12%, transparent 28%); mix-blend-mode: screen; animation: holo-beat 1.15s ease-in-out infinite; }
@@ -615,6 +621,17 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
   @keyframes holo-beat { 0%, 100% { opacity: .35; transform: scale(1); } 14% { opacity: 1; transform: scale(1.06); } 28% { opacity: .55; } 42% { opacity: .9; transform: scale(1.03); } }
   @keyframes holo-flicker { 0%, 100% { opacity: 1; } 47% { opacity: .86; } 48% { opacity: 1; } 73% { opacity: .92; } 74% { opacity: 1; } }
   .orbs .holo::before { background: radial-gradient(circle, transparent 50%, rgba(0,0,0,.35)); }
-  @media (prefers-reduced-motion: reduce) { .orbs .holo i, .orbs .orb img { animation: none; } }
-  :global(html.calm) .orbs .holo i, :global(html.calm) .orbs .orb img { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .orbs .holo i, .orbs .holo img, .orbs .depth img { animation: none; } }
+  :global(html.calm) .orbs .holo i, :global(html.calm) .orbs .holo img, :global(html.calm) .orbs .depth img { animation: none; }
+  /* GYM orb: two-layer photo (gym behind, body in front) = real parallax depth; body pops out + rim light on hover */
+  .orbs .depth img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .45s cubic-bezier(.2,.8,.2,1.15), filter .4s; }
+  .orbs .d-bg { transform: translate(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 5px)) scale(1.14); }
+  .orbs .d-fg { z-index: 2; transform-origin: 50% 70%; transform: translate(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -6px)) scale(1.02); filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); animation: d-breathe 4.5s ease-in-out infinite; }
+  .orbs button:hover .d-fg, .orbs button:focus-visible .d-fg { animation: none; transform: translate(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -9px - 3px)) scale(1.16); filter: drop-shadow(0 10px 14px rgba(0,0,0,.75)) contrast(1.08) brightness(1.08); }
+  .orbs button:hover .d-bg { transform: translate(calc(var(--px, 0) * 7px), calc(var(--py, 0) * 7px)) scale(1.24); filter: blur(1.5px) brightness(.8); }
+  .orbs .d-light { position: absolute; inset: 0; z-index: 3; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; opacity: .35; transition: opacity .35s;
+    background: radial-gradient(circle at calc(50% + var(--px, 0) * 38%) calc(32% + var(--py, 0) * 38%), rgba(255,226,200,.55), transparent 42%), linear-gradient(115deg, transparent 40%, rgba(255,190,150,.35) 50%, transparent 60%) -160% 0 / 260% 100% no-repeat; }
+  .orbs button:hover .d-light { opacity: 1; animation: d-rim 1.4s ease-out; }
+  @keyframes d-breathe { 50% { transform: translate(0, -1px) scale(1.04); } }
+  @keyframes d-rim { from { background-position: center, -160% 0; } to { background-position: center, 160% 0; } }
 </style>
