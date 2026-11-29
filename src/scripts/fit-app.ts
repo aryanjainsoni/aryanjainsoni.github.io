@@ -610,6 +610,7 @@ function announceVault() {
   const open = !!mem && !pendingCode && !publishJson && !needNewPass && !settingUp && !offerFinger;
   if (open === vaultOpen) return;
   vaultOpen = open; (window as unknown as { __ascentVault?: unknown }).__ascentVault = open ? vaultApi : null;
+  if (open) { try { if (!localStorage.getItem('ascent:owner')) { localStorage.setItem('ascent:owner', '1'); dispatchEvent(new Event('ascent:owner')); } } catch { /* private mode */ } }
   dispatchEvent(new CustomEvent('ascent:vault', { detail: open ? vaultApi : null }));
 }
 

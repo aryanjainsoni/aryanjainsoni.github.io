@@ -95,6 +95,11 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           {nav.map((item) => (
             <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined}>{item.label}</a>
           ))}
+          <!-- Insights: ONLY on the owner's devices (set once the passcode vault opens there). Page itself stays locked. -->
+          <a class="toggle insbtn" href="/insights/" hidden data-owner-only aria-label="Insights — visitors (private)" title="Insights (press I)" aria-current={path === '/insights/' ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V5M16 20v-7M21 20H3" /></svg>
+            <span class="ins-n" hidden></span>
+          </a>
           <a class="toggle searchbtn" href="/explore/?focus" aria-label="Search the site (press /)" title="Search  ( / or ⌘K )">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           </a>
@@ -291,6 +296,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       import '../scripts/settings.ts'; // settings drawer (gear icon)
       import '../scripts/shortcuts.ts'; // keyboard shortcuts + cheat sheet (press ?)
       import '../scripts/pwa.ts'; // install button + offline mode (service worker)
+      import '../scripts/owner-ins.ts'; // owner-only Insights icon in the header (+ visitors today)
       import '../scripts/volume-ui.ts'; // site volume: popover on the sound button + Settings → Sound
       // live 3D emblem: tilts toward the mouse while it is near the logo
       {
@@ -421,6 +427,13 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   @media (prefers-reduced-motion: reduce) { .sound.on::after { animation: none; } }
   /* ===== site volume ===== */
   .snd-wrap { position: relative; display: inline-flex; }
+  .toggle.insbtn { position: relative; display: grid; place-items: center; color: #f0b27a; }
+  /* phones: the owner's header has no room for one more icon → search button gives way (search still via the Index page) */
+  @media (max-width: 480px) { :global(html.is-owner) .searchbtn { display: none !important; } }
+  .insbtn[hidden] { display: none !important; }
+  .insbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .ins-n { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: linear-gradient(135deg, #f3a35f, #e0603a); color: #1a0e08; font: 700 10px/18px 'Inter', sans-serif; text-align: center; box-shadow: 0 0 10px rgba(240,121,76,.55); }
+  .ins-n[hidden] { display: none; }
   /* the button's rim fills with copper to the current level */
   .sound::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; padding: 2px;
     background: conic-gradient(from -90deg, #ffd9a0, #e8a86a calc(var(--vol, 0) * 100%), transparent 0);

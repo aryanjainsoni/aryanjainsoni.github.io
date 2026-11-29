@@ -1,9 +1,11 @@
 // KEYBOARD SHORTCUTS — work on every page, never while you're typing in a box.
 //   /  search        G then J  Journal     G then G  Gym      G then O  Goals
 //   G then H  Home   G then I  Index       G then A  About    L  Daily Log
+//   I  Insights (owner's devices only)
 //   ,  Settings      P  privacy screen      1–6  Gym tabs      ?  this cheat sheet
 // ("/" and ⌘K are handled in Base.astro.)
 import { prefs, setPrefs } from '../lib/prefs';
+import { isOwner } from './owner-ins';
 
 const GO: Record<string, [string, string]> = {
   h: ['/', 'Home'], j: ['/journal/', 'Journal'], g: ['/basecamp/', 'Basecamp'], o: ['/basecamp/#today', 'Goals (Basecamp → Today)'],
@@ -27,6 +29,7 @@ function sheet() {
         <h3>Go to</h3>
         ${Object.entries(GO).map(([key, [, name]]) => `${k('G', key.toUpperCase())}<dd>${name}</dd>`).join('')}
         ${k('L')}<dd>Daily Log</dd>
+        ${isOwner() ? `${k('I')}<dd>Insights (private)</dd>` : ''}
         <h3>Do</h3>
         ${k('/')}<dd>Search the site</dd>
         ${k(',')}<dd>Open Settings</dd>
@@ -57,6 +60,7 @@ addEventListener('keydown', (e) => {
   if (key === 'g') { pending = Date.now(); return; }
   if (key === '?' || (key === '/' && e.shiftKey)) { e.preventDefault(); return sheet(); }
   if (key === 'l') { e.preventDefault(); location.href = '/log/'; return; }
+  if (key === 'i' && isOwner()) { e.preventDefault(); toast('→ Insights'); location.href = '/insights/'; return; }
   if (key === ',') { e.preventDefault(); dispatchEvent(new Event('ascent:open-settings')); return; }
   if (key === 'p') { e.preventDefault(); const on = !prefs().privacy; setPrefs({ privacy: on }); toast(on ? 'Privacy screen on — numbers blurred' : 'Privacy screen off'); return; }
   if (/^[1-6]$/.test(key)) {
