@@ -253,11 +253,14 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
       const soundBtn = document.getElementById('gym-sound');
       let actx = null, master = null, nowTrack = null, soundOn = localStorage.getItem('gym:sound') === 'on';
       const tracks = {};
+      // site master volume (Settings / sound-button slider, saved as pref:volume; 60 = the original level)
+      const siteVol = () => { const n = Number(localStorage.getItem('pref:volume') ?? 60); const v = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 60; return Math.pow(v / 100, 1.7) / Math.pow(0.6, 1.7); };
+      addEventListener('ascent:volume', () => { if (!actx || !master) return; const t = actx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(siteVol(), t, 0.06); });
       // fixed background level + limiter, so no track (or loud moment) ever jumps out
       const ensureCtx = () => {
         if (!actx) {
           actx = new (window.AudioContext || window.webkitAudioContext)();
-          master = actx.createGain(); master.gain.value = 1;
+          master = actx.createGain(); master.gain.value = siteVol();
           const lim = actx.createDynamicsCompressor();
           lim.threshold.value = -34; lim.knee.value = 8; lim.ratio.value = 10; lim.attack.value = 0.01; lim.release.value = 0.35;
           master.connect(lim); lim.connect(actx.destination);

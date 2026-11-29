@@ -4,6 +4,7 @@
 //  • go(): page-turn animation (3D CSS), arrows, ← →, swipe, page corners, index rows, search results
 //  • closed green cover every time you come to the tab (unless a deep link #guide/p-5 or #nb-<chapter>)
 //  • remembers the last page (localStorage "nb:last"), soft paper sound only when Gym sound is on
+import { volumeFactor } from '../lib/volume';
 const root = document.querySelector<HTMLElement>('[data-nbk]');
 if (root) init(root);
 
@@ -193,7 +194,7 @@ function init(root: HTMLElement) {
       const s = audio.createBufferSource(); s.buffer = buf;
       const f = audio.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.7;
       f.frequency.setValueAtTime(3400, t); f.frequency.exponentialRampToValueAtTime(800, t + d);
-      const g = audio.createGain(); g.gain.value = soft ? 0.05 : 0.11;
+      const g = audio.createGain(); g.gain.value = (soft ? 0.05 : 0.11) * volumeFactor(); // site volume
       s.connect(f).connect(g).connect(audio.destination); s.start();
     } catch { /* no audio, no problem */ }
   }

@@ -4,6 +4,7 @@
 // Nothing here ever sends data anywhere; the page HTML contains no wishes.
 import { BOOK, CATS } from '../data/bucket';
 import { createCove } from './cove-gl';
+import { bindGain } from '../lib/volume';
 import { getPhoto, putPhoto, delPhoto, allPhotos, shrink, type Sealed } from '../lib/photos';
 
 type Step = { t: string; ok?: boolean };
@@ -122,7 +123,9 @@ function init(root: HTMLElement) {
   });
 
   // ambient sound (water + soft wind), only if Gym sound is on — starts on the first tap
-  let actx: AudioContext | undefined, amb: GainNode | undefined;
+  let actx: AudioContext | undefined, amb: GainNode | undefined, vout: GainNode | undefined;
+  // every cove sound goes through one node that follows the site volume (pref:volume)
+  const out = () => { if (!vout) { vout = actx!.createGain(); vout.connect(actx!.destination); bindGain(actx!, vout); } return vout; };
   const soundOn = () => localStorage.getItem('gym:sound') === 'on';
   function ambient() {
     if (!soundOn() || amb) return;
@@ -134,7 +137,7 @@ function init(root: HTMLElement) {
       const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
       amb = actx.createGain(); amb.gain.value = 0;
       const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 0.09; lg.gain.value = 0.012; lfo.connect(lg).connect(amb.gain);
-      src.connect(lp).connect(amb).connect(actx.destination); src.start(); lfo.start();
+      src.connect(lp).connect(amb).connect(out()); src.start(); lfo.start();
       amb.gain.setTargetAtTime(0.03, actx.currentTime, 1.5);
     } catch { /* no audio */ }
   }
@@ -149,7 +152,7 @@ function init(root: HTMLElement) {
       for (let i = 0; i < len; i++) { const x = i / len; c[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 1.4) * (x < 0.12 ? x / 0.12 : 1); }
       const s = actx.createBufferSource(); s.buffer = b;
       const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(600, t + d);
-      const g = actx.createGain(); g.gain.value = soft ? 0.05 : 0.1; s.connect(f).connect(g).connect(actx.destination); s.start();
+      const g = actx.createGain(); g.gain.value = soft ? 0.05 : 0.1; s.connect(f).connect(g).connect(out()); s.start();
     } catch {}
   }
   function clink() {
@@ -159,7 +162,7 @@ function init(root: HTMLElement) {
       [[2730, 0.05], [3810, 0.035], [5120, 0.02], [1460, 0.03]].forEach(([fr, g0], i) => {
         const o = actx!.createOscillator(), g = actx!.createGain(); o.type = 'sine'; o.frequency.value = fr * (1 + i * 0.003);
         g.gain.setValueAtTime(g0, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.45);
-        o.connect(g).connect(actx!.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.5);
+        o.connect(g).connect(out()); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.5);
       });
     } catch {}
   }
@@ -167,7 +170,7 @@ function init(root: HTMLElement) {
     if (!soundOn()) return;
     try {
       actx ||= new AudioContext(); const t = actx.currentTime;
-      [880, 1318.5, 1760].forEach((fr, i) => { const o = actx!.createOscillator(), g = actx!.createGain(); o.type = 'sine'; o.frequency.value = fr; g.gain.setValueAtTime(0, t + i * 0.06); g.gain.linearRampToValueAtTime(0.06 / (i + 1), t + i * 0.06 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.06 + 1.6); o.connect(g).connect(actx!.destination); o.start(t + i * 0.06); o.stop(t + 2); });
+      [880, 1318.5, 1760].forEach((fr, i) => { const o = actx!.createOscillator(), g = actx!.createGain(); o.type = 'sine'; o.frequency.value = fr; g.gain.setValueAtTime(0, t + i * 0.06); g.gain.linearRampToValueAtTime(0.06 / (i + 1), t + i * 0.06 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.06 + 1.6); o.connect(g).connect(out()); o.start(t + i * 0.06); o.stop(t + 2); });
     } catch {}
   }
 

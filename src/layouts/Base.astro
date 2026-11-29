@@ -101,9 +101,17 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             <span class="bkimg" aria-hidden="true"></span>
           </a>
           <!-- ONE sound switch for the whole site: Basecamp music, the notebook page-flip, the bucket cove ambience -->
-          <button type="button" class="toggle sound" id="gym-sound" aria-pressed="false" aria-label="Sound off — turn on" title="Site sound (music &amp; effects)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="note" d="M9 18.5V6.5l10-2.5v12"/><circle class="note" cx="6.5" cy="18.5" r="2.5"/><circle class="note" cx="16.5" cy="16" r="2.5"/><path class="slash" d="M3.5 3.5l17 17"/></svg>
-          </button>
+          <span class="snd-wrap">
+            <button type="button" class="toggle sound" id="gym-sound" aria-pressed="false" aria-label="Sound off — turn on" aria-haspopup="dialog" aria-controls="vol-pop" aria-expanded="false" title="Site sound (music &amp; effects)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="note" d="M9 18.5V6.5l10-2.5v12"/><circle class="note" cx="6.5" cy="18.5" r="2.5"/><circle class="note" cx="16.5" cy="16" r="2.5"/><path class="slash" d="M3.5 3.5l17 17"/></svg>
+            </button>
+            <!-- site volume: hover (desktop) · long-press (phone) · ↑/↓ on the button (keyboard) -->
+            <div class="vol-pop" id="vol-pop" role="dialog" aria-label="Site volume" hidden>
+              <span class="vp-val" data-vol-val>60%</span>
+              <input class="vp-range" type="range" min="0" max="100" step="1" value="60" data-vol-range aria-label="Site volume" />
+              <span class="vp-hint">Site volume<br />laptop keys still change overall loudness</span>
+            </div>
+          </span>
           <button id="theme-toggle" class="toggle" type="button" aria-label="Toggle light and dark mode">
             <span class="sunicon">☀️</span><span class="moon">🌙</span>
           </button>
@@ -141,6 +149,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         <section class="sd-sec">
           <h3>Sound &amp; motion</h3>
           <div class="sd-row"><div><b>Background music</b><p>Each Gym tab has its own soft instrumental.</p></div><button type="button" class="sw" role="switch" data-pref="music" aria-label="Background music"></button></div>
+          <div class="sd-row sd-vol"><div><b>Volume</b><p>The site's own level — remembered on your next visit. Your laptop keys still change overall loudness.</p></div><div class="sd-volctl"><input class="vp-range h" type="range" min="0" max="100" step="1" value="60" data-vol-range aria-label="Site volume" /><span data-vol-val>60%</span></div></div>
           <div class="sd-row"><div><b>Live video icons</b><p>Turn off to save battery and data — photos stay.</p></div><button type="button" class="sw" role="switch" data-pref="motion" aria-label="Live video icons"></button></div>
           <div class="sd-row"><div><b>Cursor glow</b><p>The soft light that follows your mouse.</p></div><button type="button" class="sw" role="switch" data-pref="glow" aria-label="Cursor glow"></button></div>
         </section>
@@ -280,6 +289,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       import '../scripts/settings.ts'; // settings drawer (gear icon)
       import '../scripts/shortcuts.ts'; // keyboard shortcuts + cheat sheet (press ?)
       import '../scripts/pwa.ts'; // install button + offline mode (service worker)
+      import '../scripts/volume-ui.ts'; // site volume: popover on the sound button + Settings → Sound
       // live 3D emblem: tilts toward the mouse while it is near the logo
       {
         const logo = document.querySelector<HTMLElement>('.logo'), mark = logo?.querySelector<HTMLElement>('.mark');
@@ -407,6 +417,49 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .sound.on::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid var(--accent); animation: snd-ping 2.4s ease-out infinite; }
   @keyframes snd-ping { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .sound.on::after { animation: none; } }
+  /* ===== site volume ===== */
+  .snd-wrap { position: relative; display: inline-flex; }
+  /* the button's rim fills with copper to the current level */
+  .sound::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; padding: 2px;
+    background: conic-gradient(from -90deg, #ffd9a0, #e8a86a calc(var(--vol, 0) * 100%), transparent 0);
+    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: .85; transition: opacity .3s; filter: drop-shadow(0 0 3px rgba(240,121,76,.5)); }
+  .sound[data-level='0']::before { opacity: 0; }
+  .vol-pop { position: absolute; top: calc(100% + 12px); left: 50%; z-index: 60; width: 92px; padding: 14px 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    border-radius: 18px; border: 1px solid rgba(232,168,106,.28); background: linear-gradient(180deg, rgba(34,24,20,.92), rgba(16,11,9,.94)); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 18px 40px -12px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,226,190,.08), 0 0 24px -6px rgba(240,121,76,.35);
+    transform: translate(-50%, -6px) scale(.96); opacity: 0; transform-origin: 50% 0; transition: opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1); }
+  .vol-pop::before { content: ''; position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: rgba(34,24,20,.95); border-left: 1px solid rgba(232,168,106,.28); border-top: 1px solid rgba(232,168,106,.28); }
+  .vol-pop::after { content: ''; position: absolute; top: -14px; left: 0; right: 0; height: 14px; } /* hover bridge from the button */
+  .vol-pop.open { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .vol-pop[hidden] { display: none; }
+  .vp-val { font: 600 15px/1 'Cinzel', serif; letter-spacing: .04em; color: #f3d6ac; text-shadow: 0 0 10px rgba(240,121,76,.45); }
+  .vp-hint { font: 500 8.5px/1.35 'Inter', sans-serif; letter-spacing: .02em; text-align: center; color: #9c8570; }
+  /* the slider: copper fill + a small glowing ember for a thumb */
+  :global(.vp-range) { --fill: 60%; -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; margin: 0; }
+  .vol-pop :global(.vp-range) { writing-mode: vertical-lr; direction: rtl; width: 22px; height: 130px; }
+  :global(.vp-range.h) { width: 150px; height: 22px; }
+  :global(.vp-range::-webkit-slider-runnable-track) { border-radius: 999px; background: linear-gradient(to var(--dir, top), #f0794c, #ffd9a0 var(--fill), rgba(255,255,255,.1) var(--fill)); }
+  .vol-pop :global(.vp-range::-webkit-slider-runnable-track) { width: 6px; margin: 0 auto; }
+  :global(.vp-range.h::-webkit-slider-runnable-track) { --dir: right; height: 6px; }
+  :global(.vp-range::-webkit-slider-thumb) { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 35%, #fff3dc, #ffc98a 40%, #e0703a 75%); box-shadow: 0 0 0 3px rgba(240,121,76,.18), 0 0 12px rgba(255,170,100,.8); }
+  .vol-pop :global(.vp-range::-webkit-slider-thumb) { margin-left: -5px; }
+  :global(.vp-range.h::-webkit-slider-thumb) { margin-top: -5px; }
+  :global(.vp-range::-moz-range-track) { border-radius: 999px; background: rgba(255,255,255,.1); }
+  .vol-pop :global(.vp-range::-moz-range-track) { width: 6px; }
+  :global(.vp-range.h::-moz-range-track) { height: 6px; }
+  :global(.vp-range::-moz-range-progress) { border-radius: 999px; background: linear-gradient(to right, #f0794c, #ffd9a0); }
+  .vol-pop :global(.vp-range::-moz-range-progress) { width: 6px; background: linear-gradient(to top, #f0794c, #ffd9a0); }
+  :global(.vp-range.h::-moz-range-progress) { height: 6px; }
+  :global(.vp-range::-moz-range-thumb) { width: 16px; height: 16px; border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 35%, #fff3dc, #ffc98a 40%, #e0703a 75%); box-shadow: 0 0 12px rgba(255,170,100,.8); }
+  :global(.vp-range:focus-visible) { outline: 2px solid #e8a86a; outline-offset: 4px; border-radius: 8px; }
+  :global(.sd-volctl) { display: flex; align-items: center; gap: 10px; }
+  :global(.sd-volctl [data-vol-val]) { font: 600 12px 'JetBrains Mono', monospace; color: var(--accent); min-width: 3.2em; text-align: right; }
+  :global(:root[data-theme='light']) .vol-pop { background: linear-gradient(180deg, rgba(255,250,242,.95), rgba(246,236,222,.96)); border-color: rgba(176,110,60,.3); }
+  :global(:root[data-theme='light']) .vol-pop::before { background: rgba(255,250,242,.97); }
+  :global(:root[data-theme='light']) .vp-val { color: #8a4a1c; text-shadow: none; }
+  :global(:root[data-theme='light']) .vp-hint { color: #8a7560; }
+  @media (prefers-reduced-motion: reduce) { .vol-pop { transition: none; } }
   /* bucket list: a tiny real photo of the Rahasya book; on hover ONLY the book pops out of the ring in 3D (the ring keeps its size) */
   .bucketbtn { display: grid; place-items: center; position: relative; perspective: 260px; transition: border-color .3s, box-shadow .3s; }
   .bucketbtn:hover, .bucketbtn:focus-visible { transform: none; }
