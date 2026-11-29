@@ -55,6 +55,24 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
           <button type="button" class="link" id="regen">↺ Rebuild from journal</button>
         </div>
         <p class="fine" id="msg" aria-live="polite">Copy → open LinkedIn → “Start a post” → paste. Your edits are kept in this browser until you rebuild.</p>
+
+        <!-- HUMAN SCORE: does this read like a person or like AI? (port of li-human, runs in your browser) -->
+        <div class="hs" id="hs" aria-live="polite">
+          <div class="hs-top">
+            <div class="hs-score"><b id="hs-num">—</b><span>/100</span></div>
+            <div class="hs-meta">
+              <p class="label">Human score</p>
+              <span class="hs-verdict" id="hs-verdict">—</span>
+              <p class="hs-weak" id="hs-weak"></p>
+            </div>
+            <button type="button" class="btn primary hs-clean" id="hs-clean">✦ Clean it</button>
+          </div>
+          <div class="hs-bar"><i id="hs-fill"></i></div>
+          <ul class="hs-checks" id="hs-checks"></ul>
+          <div class="hs-out" id="hs-changes" hidden></div>
+          <div class="hs-out flags" id="hs-flags" hidden></div>
+          <p class="fine hs-note">Clean it removes em dashes, curly quotes, invisible characters and stock “AI” words. Sentence shapes it only flags — those need your judgement. Local checks, not GPTZero; nothing leaves this page. Adapted from <a href="https://github.com/Jakeschincariol/linkedin-agent-skill" target="_blank" rel="noopener">linkedin-agent-skill</a> (MIT).</p>
+        </div>
       </div>
 
       <aside class="card tips">
@@ -64,7 +82,7 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
           <li><b>Add one image.</b> A screenshot of your heatmap, code or site usually beats plain text.</li>
           <li><b>Be honest.</b> One struggle + what you learned reads better than only wins.</li>
           <li><b>Reply to every comment</b> in the first hour.</li>
-          <li><b>3–5 hashtags</b> are plenty.</li>
+          <li><b>3 hashtags</b> are plenty — 5+ reads as a wall.</li>
         </ul>
         <p class="label src">Pulled from this week</p>
         <div id="sources" class="sources"></div>
@@ -110,7 +128,7 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
         const h = new Set(['#LearningInPublic']);
         w.tags.forEach((t) => (HASH[t] || []).forEach((x) => h.add(x)));
         if (w.subs) { h.add('#LeetCode'); h.add('#DSA'); }
-        return [...h].slice(0, 5).join(' ');
+        return [...h].slice(0, 3).join(' '); // 3 is plenty (5+ reads as a hashtag wall)
       };
       const bullets = (arr, n, mark = '→') => arr.slice(0, n).map((l) => `${mark} ${l}`).join('\n');
 
@@ -121,7 +139,7 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
         $('#sources').innerHTML = w.list.length
           ? w.list.map((x) => `<a href="/journal/${x.date}/">${fmt(x.date)} — ${x.title.replace(/[<>&]/g, '')}</a>`).join('')
           : '<p class="muted">No journal entries this week yet — write one in the Daily Log.</p>';
-        const link = `Following the whole journey here → ${D.siteUrl}`;
+        const link = `I log every day here → ${D.siteUrl}`;
         const learnedList = [...w.til, ...w.ai, ...w.learned.filter((l) => !/^(TIL|DSA|Vedantu AI):/i.test(l))].slice(0, 4);
         // Har block ke beech ek khaali line (LinkedIn par padhne mein aasaan)
         const blocks = (...b) => b.filter(Boolean).join('\n\n');
@@ -131,7 +149,7 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
         let out = '';
         if (style === 'recap') {
           out = blocks(
-            `Week ${fmt(w.s)} – ${fmt(w.e)}: ${daysTxt} logged${subsTxt ? `, ${subsTxt}` : ''}. Here’s what actually stuck 👇`,
+            `Week of ${fmt(w.s)} to ${fmt(w.e)}: ${daysTxt} logged${subsTxt ? `, ${subsTxt}` : ''}. Here's what actually stuck 👇`,
             learnedList.length && `📚 What I learned\n${bullets(learnedList, 4)}`,
             w.dsa.length && `🧩 DSA\n${bullets(w.dsa, 3)}`,
             w.built.length && `🛠️ What I built\n${bullets(w.built, 3)}`,
@@ -145,12 +163,12 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
           const big = w.til[w.til.length - 1] || learnedList[0] || 'Consistency beats intensity.';
           out = blocks(
             'The one thing I learned this week:',
-            `“${big}”`,
+            `"${big}"`,
             w.hard.length
-              ? `It didn’t come easy — ${w.hard[0].charAt(0).toLowerCase() + w.hard[0].slice(1)}`
-              : `It came from showing up — ${plural(days, 'journal entry', 'journal entries')}${subsTxt ? ` and ${subsTxt}` : ''} this week.`,
+              ? `It didn't come easy, ${w.hard[0].charAt(0).toLowerCase() + w.hard[0].slice(1)}`
+              : `It came from showing up, ${plural(days, 'journal entry', 'journal entries')}${subsTxt ? ` and ${subsTxt}` : ''} this week.`,
             w.dsa.length && `Problems that helped:\n${bullets(w.dsa, 3, '•')}`,
-            'What’s one thing you learned this week?',
+            "What's one thing you learned this week?",
             link,
             hashtags(w),
           );
@@ -166,6 +184,7 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
         draft.value = saved ?? out;
         if (!saved) save();
         count();
+        draft.dispatchEvent(new Event('ascent:draft')); // Human score re-checks
       };
       let keepSaved = true;
 
@@ -188,6 +207,38 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
       });
       build();
     })();
+  </script>
+  <script>
+    import { humanize, detect } from '../lib/humanize';
+    const draft = document.getElementById('draft') as HTMLTextAreaElement;
+    const $ = (id: string) => document.getElementById(id)!;
+    const escH = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const tone = (n: number) => (n >= 70 ? 'ok' : n >= 50 ? 'mid' : 'bad');
+    let t = 0;
+    function score() {
+      const r = detect(draft.value), n = Math.round(r.overall);
+      $('hs-num').textContent = String(n);
+      const v = $('hs-verdict'); v.textContent = r.verdict === 'PASS' ? 'Reads human' : r.verdict === 'REVIEW' ? 'Review' : 'Sounds like AI'; v.dataset.v = r.verdict;
+      ($('hs-fill') as HTMLElement).style.width = n + '%'; $('hs').dataset.tone = r.verdict === 'PASS' ? 'ok' : r.verdict === 'REVIEW' ? 'mid' : 'bad';
+      $('hs-weak').textContent = r.verdict === 'PASS' ? 'Good to post.' : `Weakest: ${r.weakest.name} — fix that first.`;
+      $('hs-checks').innerHTML = r.checks.map((c) => `<li data-tone="${tone(c.score)}"><span class="n">${c.name}</span><span class="b"><i style="width:${Math.round(c.score)}%"></i></span><span class="s">${Math.round(c.score)}</span><span class="d">${escH(c.detail)}</span></li>`).join('');
+      const flags = humanize(draft.value).flags, fl = $('hs-flags');
+      fl.hidden = !flags.length;
+      fl.innerHTML = flags.length ? `<p class="label">Rewrite these yourself</p><ul>${flags.map((f) => `<li><b>${escH(f.name)}</b>${f.n > 1 ? ` ×${f.n}` : ''}<span>${escH(f.fix)}</span></li>`).join('')}</ul>` : '';
+      return n;
+    }
+    const later = () => { clearTimeout(t); t = window.setTimeout(score, 250); };
+    draft.addEventListener('input', later); draft.addEventListener('ascent:draft', score);
+    $('hs-clean').addEventListener('click', () => {
+      const before = Math.round(detect(draft.value).overall), r = humanize(draft.value);
+      const box = $('hs-changes');
+      if (r.text === draft.value.trim()) { box.hidden = false; box.innerHTML = '<p class="label">Nothing to clean</p><p class="fine">No em dashes, invisible characters or stock words found.</p>'; return; }
+      draft.value = r.text; draft.dispatchEvent(new Event('input')); // saves + recounts in the page script
+      const after = score(), total = r.changes.reduce((a, c) => a + c.n, 0);
+      box.hidden = false;
+      box.innerHTML = `<p class="label">Cleaned · ${total} change${total === 1 ? '' : 's'} · score ${before} → ${after}</p><ul>${r.changes.map((c) => `<li><b>${c.n}×</b> ${escH(c.what)} <span>→ ${escH(c.to)}</span></li>`).join('')}</ul>`;
+    });
+    score();
   </script>
 </Base>
 
@@ -225,4 +276,35 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
   .sources :global(a:hover) { border-color: var(--accent); text-decoration: none; }
   .sources :global(.muted) { color: var(--muted); font-size: .9rem; margin: 0; }
   @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ----- Human score ----- */
+  .hs { --c: #e0a050; margin-top: 22px; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .hs[data-tone='ok'] { --c: #5fbf88; } .hs[data-tone='mid'] { --c: #e0a050; } .hs[data-tone='bad'] { --c: #e0604c; }
+  .hs-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .hs-score { display: flex; align-items: baseline; gap: 2px; }
+  .hs-score b { font: 600 2.6rem/1 'Fraunces', serif; color: var(--c); font-variant-numeric: tabular-nums; }
+  .hs-score span { font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); }
+  .hs-meta { flex: 1; min-width: 160px; }
+  .hs-meta .label { margin: 0 0 4px; }
+  .hs-verdict { display: inline-block; font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .hs-weak { margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
+  .hs-clean { cursor: pointer; font-family: inherit; }
+  .hs-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); margin: 14px 0 10px; overflow: hidden; }
+  .hs-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--c); transition: width .5s cubic-bezier(.2,.8,.2,1), background .3s; }
+  .hs-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .hs-checks :global(li) { --c: #e0a050; display: grid; grid-template-columns: 110px minmax(0, 1fr) 30px; gap: 4px 12px; align-items: center; }
+  .hs-checks :global(li[data-tone='ok']) { --c: #5fbf88; } .hs-checks :global(li[data-tone='bad']) { --c: #e0604c; }
+  .hs-checks :global(.n) { font: 600 12px 'Inter', sans-serif; }
+  .hs-checks :global(.b) { height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+  .hs-checks :global(.b i) { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+  .hs-checks :global(.s) { font: 600 12px 'JetBrains Mono', monospace; color: var(--c); text-align: right; }
+  .hs-checks :global(.d) { grid-column: 2 / -1; font-size: .78rem; color: var(--muted); margin-top: -2px; }
+  .hs-out { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .hs-out :global(ul) { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: .88rem; }
+  .hs-out :global(li span) { color: var(--muted); }
+  .hs-out.flags :global(li) { display: grid; gap: 2px; }
+  .hs-out.flags :global(li span) { font-size: .82rem; }
+  .hs-note { font-size: .76rem; }
+  .hs-note a { color: var(--accent); }
+  @media (max-width: 480px) { .hs-checks :global(li) { grid-template-columns: 92px minmax(0, 1fr) 28px; } .hs-clean { width: 100%; } }
 </style>
