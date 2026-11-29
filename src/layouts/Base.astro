@@ -110,7 +110,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           </a>
           <!-- YANTRA — a real 3D brass disc (front · copper back · 40-piece rim). Hover: it flips open out of its ring and tilts
                with the mouse. Hold & drag: spin it any way, 360°, with momentum. Click: open Yantra. Phone: in ☰. (menu.ts) -->
-          <a class="toggle yantrabtn" href="/journal/" aria-label="Yantra — the tools" title="Yantra · यन्त्र" aria-current={path.startsWith('/journal/') || path.startsWith('/log/') || path.startsWith('/post/') ? 'page' : undefined}>
+          <a class="toggle yantrabtn" href="/journal/" aria-label="Yantra — the tools" aria-current={path.startsWith('/journal/') || path.startsWith('/log/') || path.startsWith('/post/') ? 'page' : undefined}>
             <span class="yt" aria-hidden="true">
               <span class="yt-ring r1"></span><span class="yt-ring r2"></span><span class="yt-shadow"></span>
               <span class="yt-rot"><span class="yt-spin">
@@ -616,7 +616,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .yt-ring.r2 { inset: -15%; border: 1px solid rgba(232,168,106,.4); border-top-color: rgba(255,210,150,.95); border-bottom-color: rgba(255,210,150,.95); }
   .yt-sp { position: absolute; left: 50%; top: 40%; width: 4px; height: 4px; border-radius: 50%; background: #ffd9a0; box-shadow: 0 0 8px 3px rgba(255,160,80,.85); opacity: 0; pointer-events: none; }
   @media (hover: hover) and (pointer: fine) {
-    :is(.yantrabtn:hover, .yantrabtn:focus-visible, .yantrabtn.open) .yt { transform: translateY(122px) scale(1); pointer-events: auto; cursor: grab; }
+    :is(.yantrabtn:hover, .yantrabtn:focus-visible, .yantrabtn.open) .yt { transform: translateY(96px) scale(.66); pointer-events: auto; cursor: grab; } /* ~100px open: sits just under the header, clear of the page */
     .yantrabtn.dragging .yt { cursor: grabbing; }
     .yt::after { content: ''; position: absolute; left: 30%; width: 40%; top: -70px; height: 72px; } /* bridge from the button down to the open disc */
     :is(.yantrabtn:hover, .yantrabtn:focus-visible, .yantrabtn.open) .yt-spin { animation: ytopen 1s cubic-bezier(.2,.8,.25,1) both; }
