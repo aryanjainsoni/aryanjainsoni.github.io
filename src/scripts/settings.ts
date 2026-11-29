@@ -11,7 +11,9 @@ let lastFocus: HTMLElement | null = null;
 
 // Gym vault (lock, backups, security): on the Gym page it's already running; elsewhere load it the first time Settings opens
 let vaultLoaded = !!document.querySelector('[data-fit="today"]');
-function loadVault() { if (vaultLoaded) return; vaultLoaded = true; import('./fit-app'); }
+// visitors never load it: their Settings has no vault / security / backup section at all
+const ownerDevice = () => document.documentElement.classList.contains('is-owner');
+function loadVault() { if (vaultLoaded || !ownerDevice()) return; vaultLoaded = true; import('./fit-app'); }
 
 function open() {
   lastFocus = document.activeElement as HTMLElement;
@@ -74,7 +76,7 @@ function sync() {
   drawer.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeSet === t)));
   let n = 0; try { n = Object.values(JSON.parse(localStorage.getItem('smart:vocab') || '{}') as Record<string, number>).filter((c) => c >= 2).length; } catch {}
   const l = $('[data-learned]', drawer); if (l) l.textContent = n ? `${n} word${n > 1 ? 's' : ''} learned in this browser.` : 'Nothing learned yet in this browser.';
-  syncPrefs(); renderReminders(); backupStatus();
+  syncPrefs(); renderReminders(); renderVRem(); backupStatus();
 }
 addEventListener('ascent:theme', sync);
 addEventListener('ascent:prefs', sync);
@@ -138,16 +140,16 @@ $('[data-reminders]', drawer)?.addEventListener('change', () => {
   localStorage.setItem(REM_KEY, JSON.stringify([...drawer.querySelectorAll<HTMLInputElement>('[data-reminders] input:checked')].map((i) => i.value)));
 });
 const icsText = (s: string) => s.replace(/[\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
-function buildIcs(list: Rem[]) {
+function buildIcs(list: Rem[], o = { uid: 'ascent', cal: 'Ascent reminders', desc: 'Ascent — tick it off at https://aryanjainsoni.github.io/basecamp/#today' }) {
   const ist = new Date(Date.now() + 5.5 * 3600e3), day = ist.toISOString().slice(0, 10).replace(/-/g, '');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ascent//Reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Ascent reminders', 'X-WR-TIMEZONE:Asia/Kolkata',
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ascent//Reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsText(o.cal)}`, 'X-WR-TIMEZONE:Asia/Kolkata',
     'BEGIN:VTIMEZONE', 'TZID:Asia/Kolkata', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0530', 'TZOFFSETTO:+0530', 'TZNAME:IST', 'END:STANDARD', 'END:VTIMEZONE'];
   for (const r of list) {
     const [h, m] = r.time.split(':');
-    L.push('BEGIN:VEVENT', `UID:ascent-${r.id}@aryanjainsoni.github.io`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Asia/Kolkata:${day}T${h}${m}00`, 'DURATION:PT15M',
+    L.push('BEGIN:VEVENT', `UID:${o.uid}-${r.id}@aryanjainsoni.github.io`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Asia/Kolkata:${day}T${h}${m}00`, 'DURATION:PT15M',
       r.days ? `RRULE:FREQ=WEEKLY;BYDAY=${r.days.map((d) => BYDAY[d]).join(',')}` : 'RRULE:FREQ=DAILY',
-      `SUMMARY:${icsText(r.name)}`, `DESCRIPTION:${icsText('Ascent — tick it off at https://aryanjainsoni.github.io/basecamp/#today')}`, 'TRANSP:TRANSPARENT',
+      `SUMMARY:${icsText(r.name)}`, `DESCRIPTION:${icsText(o.desc)}`, 'TRANSP:TRANSPARENT',
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(r.name)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   }
   L.push('END:VCALENDAR');
@@ -163,6 +165,36 @@ $('[data-ics]', drawer)?.addEventListener('click', () => {
   download('ascent-reminders.ics', buildIcs(list), 'text/calendar');
   toast(`${list.length} reminder${list.length > 1 ? 's' : ''} ready — open the file to add them`);
 });
+
+// ---- VISITORS' own reminders (their browser only, key tools:reminders) — examples to start from ----
+type VRem = { id: string; name: string; time: string; on: boolean };
+const VKEY = 'tools:reminders';
+const VDEF: VRem[] = [
+  { id: 'water', name: 'Drink a glass of water', time: '09:00', on: false },
+  { id: 'study', name: 'Study / deep work', time: '18:00', on: false },
+  { id: 'plan', name: 'Plan tomorrow', time: '22:00', on: false },
+  { id: 'sleep', name: 'Sleep on time', time: '23:00', on: false },
+];
+const vload = (): VRem[] => { try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); return Array.isArray(v) ? v : VDEF.map((x) => ({ ...x })); } catch { return VDEF.map((x) => ({ ...x })); } };
+const vsave = (v: VRem[]) => { try { localStorage.setItem(VKEY, JSON.stringify(v)); } catch { /* ignore */ } };
+function renderVRem() {
+  const box = $('[data-vrem]', drawer); if (!box || box.contains(document.activeElement)) return;
+  box.innerHTML = vload().map((r) => `<div class="vr" data-id="${escH(r.id)}"><input type="checkbox" ${r.on ? 'checked' : ''} aria-label="Use this reminder"><input class="vn" value="${escH(r.name)}" maxlength="60" aria-label="Reminder name"><input class="vt" type="time" value="${escH(r.time)}" aria-label="Time"><button type="button" class="vx" aria-label="Remove">×</button></div>`).join('') || '<p class="sd-note small">No reminders yet — add one.</p>';
+}
+const vread = (): VRem[] => [...drawer.querySelectorAll<HTMLElement>('[data-vrem] .vr')].map((row) => ({
+  id: row.dataset.id!, on: (row.querySelector('input[type=checkbox]') as HTMLInputElement).checked,
+  name: (row.querySelector('.vn') as HTMLInputElement).value.trim() || 'Reminder', time: (row.querySelector('.vt') as HTMLInputElement).value || '09:00',
+}));
+$('[data-vrem]', drawer)?.addEventListener('input', () => vsave(vread()));
+$('[data-vrem]', drawer)?.addEventListener('click', (e) => { const x = (e.target as HTMLElement).closest('.vx'); if (!x) return; x.closest('.vr')!.remove(); vsave(vread()); if (!vread().length) { localStorage.setItem(VKEY, '[]'); renderVRem(); } });
+$('[data-vrem-add]', drawer)?.addEventListener('click', () => { const v = vread(); v.push({ id: 'r' + Date.now().toString(36), name: 'New reminder', time: '08:00', on: true }); vsave(v); renderVRem(); (drawer.querySelector('[data-vrem] .vr:last-child .vn') as HTMLInputElement | null)?.select(); });
+$('[data-vrem-ics]', drawer)?.addEventListener('click', () => {
+  const list = vread().filter((r) => r.on);
+  if (!list.length) return toast('Tick at least one reminder');
+  download('my-reminders.ics', buildIcs(list.map((r) => ({ id: r.id, name: r.name, time: r.time })), { uid: 'visitor', cal: 'My reminders', desc: 'Made with the free tools at https://aryanjainsoni.github.io/tools/' }), 'text/calendar');
+  toast(`${list.length} reminder${list.length > 1 ? 's' : ''} ready — open the file to add them`);
+});
+renderVRem();
 
 // ---- Full backup / restore (one JSON file) — also carries the encrypted bucket photos from IndexedDB ----
 const BACKUP_KEYS = (k: string) => k.startsWith('goals:') || k.startsWith('dsa:') || k.startsWith('log:draft:') || k.startsWith('pref:') || ['smart:vocab', 'smart:off', 'theme', 'gym:sound', 'fit:vault', 'fit:plain'].includes(k);

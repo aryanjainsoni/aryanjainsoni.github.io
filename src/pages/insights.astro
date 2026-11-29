@@ -21,13 +21,14 @@ import Base from '../layouts/Base.astro';
 
       <div class="board" id="board" hidden>
         <div class="ystats" id="totals"></div>
+        <p class="lastv" id="lastv" hidden></p>
         <div class="ycard">
-          <div class="ch"><h2>Last 30 days</h2><span class="ylabel" id="peak"></span></div>
+          <div class="ch"><h2>Page visits · last 30 days</h2><span class="ylabel" id="peak"></span></div>
           <div class="chart" id="chart" role="img" aria-label="Visitors per day, last 30 days"></div>
         </div>
         <div class="ygrid two">
-          <div class="ycard"><h2>Pages</h2><ul class="bars" id="pages"></ul></div>
-          <div class="ycard"><h2>Tools used</h2><ul class="bars" id="tools"></ul></div>
+          <div class="ycard"><h2>Pages <small>page visits</small></h2><ul class="bars" id="pages"></ul></div>
+          <div class="ycard"><h2>Tools used <small>times</small></h2><ul class="bars" id="tools"></ul></div>
         </div>
         <div class="ycard deep">
           <h2>Where they came from</h2>
@@ -36,7 +37,7 @@ import Base from '../layouts/Base.astro';
         <div class="ybar foot">
           <a class="ybtn" href="https://aryanjain.goatcounter.com" target="_blank" rel="noopener">Open full dashboard ↗</a>
           <button type="button" class="ybtn" id="refresh">↻ Refresh</button>
-          <p class="fine">Your own visits aren't counted on browsers where you clicked "disable for this browser" in GoatCounter.</p>
+          <p class="fine">Your own visits are never counted: devices that hold your passcode vault skip counting automatically. Numbers start from 30 Nov 2026.</p>
         </div>
       </div>
     </div>
@@ -44,7 +45,7 @@ import Base from '../layouts/Base.astro';
 
   <script>
     import '../scripts/fit-app';
-    import { count, gcFetch, GC } from '../lib/track';
+    import { count, gcFetch, GC, SINCE } from '../lib/track';
     type Api = { get: <T>(k: string, d: T) => T; set: (k: string, v: unknown) => void };
     const $ = (id: string) => document.getElementById(id)!;
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -63,7 +64,7 @@ import Base from '../layouts/Base.astro';
     const fmtN = (n: number) => n.toLocaleString('en-IN');
     function drawChart(days: string[], vals: number[]) {
       const max = Math.max(1, ...vals);
-      $('chart').innerHTML = days.map((d, i) => `<span class="col" title="${d}: ${vals[i]} visitor${vals[i] === 1 ? '' : 's'}"><i style="height:${Math.max(2, Math.round((vals[i] / max) * 100))}%"></i></span>`).join('');
+      $('chart').innerHTML = days.map((d, i) => `<span class="col" title="${d}: ${vals[i]} page visit${vals[i] === 1 ? '' : 's'}"><i style="height:${Math.max(2, Math.round((vals[i] / max) * 100))}%"></i></span>`).join('');
       const pk = vals.indexOf(Math.max(...vals));
       $('peak').textContent = vals[pk] ? `best day · ${new Date(days[pk]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${vals[pk]}` : 'no visits yet';
     }
@@ -77,9 +78,18 @@ import Base from '../layouts/Base.astro';
       deep(err);
     }
 
-    // WITH token: everything from ~7 API calls (GoatCounter allows 4/second; gcFetch queues them)
+    // GoatCounter gives screen-size buckets as ids → plain device names
+    const DEVICE: Record<string, string> = { phone: '📱 Phone', largephone: '📱 Large phone', tablet: '📟 Tablet / small laptop', desktop: '💻 Laptop / desktop', desktophd: '🖥 Big screen', unknown: 'Unknown' };
+    const since = () => (ago(29) < SINCE ? SINCE : ago(29));
+    const ampm = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+    async function people() { // unique people (public counter) — the honest "how many humans" number
+      const [t0, t7, t30] = [await count('TOTAL', ago(0), ago(0)), await count('TOTAL', ago(6)), await count('TOTAL', ago(29))];
+      return [t0, t7, t30].map((x) => (x ? x.visitors : null));
+    }
+
+    // WITH token: ~8 API calls (GoatCounter allows 4/second; gcFetch queues them)
     async function loadApi(tok: string) {
-      const q = `start=${ago(29)}T00:00:00Z&end=${ago(0)}T23:59:59Z`;
+      const q = `start=${since()}T00:00:00Z&end=${ago(0)}T23:59:59Z`;
       const get = async (what: string, extra = '') => {
         const r = await gcFetch(`${GC}/api/v0/${what}?${q}${extra}`, { headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json', Accept: 'application/json' } });
         if (!r.ok) throw new Error(`${what} → ${r.status} ${(await r.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)}`);
@@ -87,20 +97,37 @@ import Base from '../layouts/Base.astro';
       };
       $('totals').innerHTML = '<p class="yempty">Loading…</p>';
       const tot = await get('stats/total');
-      const per = new Map<string, number>(((tot.stats ?? []) as { day: string; daily: number }[]).map((x) => [x.day.slice(0, 10), x.daily]));
-      const d = days(), vals = d.map((x) => per.get(x) ?? 0), sum = (n: number) => vals.slice(-n).reduce((a, x) => a + x, 0);
-      const all = await count('TOTAL');
-      $('totals').innerHTML = stat(fmtN(sum(1)), 'visitors today') + stat(fmtN(sum(7)), 'last 7 days') + stat(fmtN(sum(30)), 'last 30 days') + stat(all ? fmtN(all.views) : '—', 'page views, all time');
+      const stats = (tot.stats ?? []) as { day: string; daily: number; hourly?: number[] }[];
+      const per = new Map<string, number>(stats.map((x) => [x.day.slice(0, 10), x.daily]));
+      const d = days(), vals = d.map((x) => (x < SINCE ? 0 : per.get(x) ?? 0)), visits30 = vals.reduce((a, x) => a + x, 0);
+      const [p0, p7, p30] = await people();
+      const f = (n: number | null) => (n == null ? '—' : fmtN(n));
+      $('totals').innerHTML = stat(f(p0), '👤 people today') + stat(f(p7), '👤 people · 7 days') + stat(f(p30), '👤 people · 30 days') + stat(fmtN(visits30), '📄 page visits · 30 days');
       drawChart(d, vals);
+      // last visit + busiest hour (GoatCounter keeps visits per hour, in UTC → shown in your time)
+      let last: Date | null = null; const byHour = Array(24).fill(0);
+      for (const s0 of stats) (s0.hourly ?? []).forEach((n, h) => {
+        if (!n) return; const t = new Date(Date.UTC(+s0.day.slice(0, 4), +s0.day.slice(5, 7) - 1, +s0.day.slice(8, 10), h));
+        if (s0.day.slice(0, 10) < SINCE) return;
+        byHour[t.getHours()] += n; if (!last || t > last) last = t;
+      });
+      if (last) {
+        const L = last as Date, mins = Math.max(0, Math.round((Date.now() - L.getTime()) / 60000)), ago2 = mins < 60 ? 'within the last hour' : mins < 1440 ? `~${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} d ago`;
+        const day2 = L.toDateString() === new Date().toDateString() ? 'today' : L.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        const bh = byHour.indexOf(Math.max(...byHour));
+        $('lastv').innerHTML = `🕒 Last visit <b>${ago2}</b> · ${day2}, ${ampm(L.getHours())}–${ampm((L.getHours() + 1) % 24)} <span>· busiest time ${ampm(bh)}–${ampm((bh + 1) % 24)}</span>`;
+        $('lastv').hidden = false;
+      } else $('lastv').hidden = true;
       const hits = ((await get('stats/hits', '&limit=50')).hits ?? []) as { path: string; title?: string; count: number; event?: boolean }[];
       const name = new Map([...PAGES, ...TOOLS]);
-      $('pages').innerHTML = bars(hits.filter((h) => !h.event && !h.path.startsWith('tool-') && !h.path.startsWith('/insights')).map((h) => ({ name: name.get(h.path) || h.path, n: h.count })), 'No page views yet — share your link!');
+      $('pages').innerHTML = bars(hits.filter((h) => !h.event && !h.path.startsWith('tool-') && !h.path.startsWith('/insights')).map((h) => ({ name: name.get(h.path) || h.path, n: h.count })), 'No page visits yet — share your link!');
       $('tools').innerHTML = bars(hits.filter((h) => h.event || h.path.startsWith('tool-')).map((h) => ({ name: name.get(h.path) || h.title || h.path, n: h.count })), 'Nobody has used a tool yet.');
-      const list = async (w: string) => (((await get('stats/' + w, '&limit=8')).stats ?? []) as { name?: string; count?: number }[]).map((x) => ({ name: x.name || '(direct / unknown)', n: Number(x.count ?? 0) }));
+      const list = async (w: string, fallback: string, map?: Record<string, string>) => (((await get('stats/' + w, '&limit=8')).stats ?? []) as { name?: string; id?: string; count?: number }[])
+        .map((x) => ({ name: (map && x.id && map[x.id]) || x.name || (x.id ? x.id : fallback), n: Number(x.count ?? 0) }));
       $('deep').innerHTML = '<p class="yempty">Loading…</p>';
-      const refs = await list('toprefs'), sizes = await list('sizes').catch(() => []), sys = await list('systems').catch(() => []), loc = await list('locations').catch(() => []);
-      $('deep').innerHTML = `<div class="ygrid two">
-        <div><p class="ylabel">Came from</p><ul class="bars">${bars(refs, 'No referrers yet (direct visits only).')}</ul></div>
+      const refs = await list('toprefs', 'Direct (WhatsApp, typed, bookmark)'), sizes = await list('sizes', 'Unknown', DEVICE).catch(() => []), sys = await list('systems', 'Unknown').catch(() => []), loc = await list('locations', 'Unknown').catch(() => []);
+      $('deep').innerHTML = `<p class="fine">Counted in page visits (one person opening 3 pages = 3).</p><div class="ygrid two">
+        <div><p class="ylabel">Came from</p><ul class="bars">${bars(refs, 'No referrers yet.')}</ul></div>
         <div><p class="ylabel">Device</p><ul class="bars">${bars(sizes, 'No data yet.')}</ul></div>
         <div><p class="ylabel">Places</p><ul class="bars">${bars(loc, 'No data yet.')}</ul></div>
         <div><p class="ylabel">System</p><ul class="bars">${bars(sys, 'No data yet.')}</ul></div></div>
@@ -112,7 +139,7 @@ import Base from '../layouts/Base.astro';
     async function loadPublic() {
       const [t0, t7, t30, all] = [await count('TOTAL', ago(0), ago(0)), await count('TOTAL', ago(6)), await count('TOTAL', ago(29)), await count('TOTAL')];
       const v = (x: { visitors: number; views: number } | null) => (x ? fmtN(x.visitors) : '—');
-      $('totals').innerHTML = stat(v(t0), 'visitors today') + stat(v(t7), 'last 7 days') + stat(v(t30), 'last 30 days') + stat(all ? fmtN(all.views) : '—', 'page views, all time');
+      $('totals').innerHTML = stat(v(t0), '👤 people today') + stat(v(t7), '👤 people · 7 days') + stat(v(t30), '👤 people · 30 days') + stat(all ? fmtN(all.views) : '—', '📄 page visits · since 30 Nov');
       if (!all) $('totals').insertAdjacentHTML('beforeend', '<p class="yempty warn">Could not reach GoatCounter — an ad-blocker may be blocking it on this browser.</p>');
       const pages = await Promise.all(PAGES.map(async ([p, name]) => ({ name, n: (await count(p))?.visitors ?? 0 })));
       $('pages').innerHTML = bars(pages, 'No page views yet — share your link!');
@@ -120,7 +147,7 @@ import Base from '../layouts/Base.astro';
       $('tools').innerHTML = bars(tools, 'Nobody has used a tool yet.');
       $('peak').textContent = 'loading…';
       const d = days(), per = await Promise.all(d.map((x) => count('TOTAL', x, x)));
-      drawChart(d, per.map((x) => x?.visitors ?? 0));
+      drawChart(d, per.map((x) => x?.views ?? 0));
     }
 
     // no token yet → ask for it
@@ -159,6 +186,9 @@ import Base from '../layouts/Base.astro';
   .deep :global(.link) { margin-top: 12px; border: 0; background: none; color: var(--muted); font: 600 12px 'Inter', sans-serif; cursor: pointer; text-decoration: underline; }
   :global(.warn) { color: #e0a050 !important; }
   .foot { align-items: center; }
+  .lastv { margin: 0; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-size: .95rem; }
+  .lastv b { color: #f0b27a; } .lastv span { color: var(--muted); }
+  h2 small { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-left: 6px; }
   .foot .fine { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--muted); }
   @media (max-width: 760px) { .ins :global(.two) { grid-template-columns: minmax(0, 1fr); } .chart { gap: 2px; height: 120px; } }
 </style>

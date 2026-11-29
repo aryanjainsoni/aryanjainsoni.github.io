@@ -69,6 +69,10 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       try { if (!sessionStorage.getItem('logo:seen')) { document.documentElement.classList.add('logo-intro'); sessionStorage.setItem('logo:seen', '1'); } } catch {}
     </script>
     <!-- Visitor counts (GoatCounter: free, no cookies, no personal data). Production only; private pages are counted as a page view, never their content. -->
+    <script is:inline>
+      // Aryan's own devices (they hold his passcode vault) never count as visitors: GoatCounter skips any browser with skipgc=t
+      try { if (localStorage.getItem('fit:vault') || localStorage.getItem('fit:plain') || localStorage.getItem('ascent:owner') === '1') { localStorage.setItem('skipgc', 't'); document.documentElement.classList.add('is-owner'); } } catch (e) {}
+    </script>
     {import.meta.env.PROD && <script is:inline data-goatcounter="https://aryanjain.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>}
   </head>
   <body>
@@ -126,6 +130,22 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4Z" /></svg>
           <span class="gear-dot" hidden aria-hidden="true"></span>
           </button>
+          <!-- PHONE MENU (≤560px): the header keeps only Tools · search · settings · this; everything else lives in the panel -->
+          <button type="button" class="toggle menubtn" id="menu-open" aria-label="Menu" aria-expanded="false" aria-controls="mnav">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+            <span class="menu-dot" hidden aria-hidden="true"></span>
+          </button>
+        </nav>
+      </div>
+      <div class="mnav" id="mnav" hidden>
+        <div class="mn-quick">
+          <button type="button" class="mn-q" data-mn="theme"><span class="mn-i" aria-hidden="true">◐</span><span data-mn-theme>Dark mode</span></button>
+          <button type="button" class="mn-q" data-mn="sound"><span class="mn-i" aria-hidden="true">♪</span><span data-mn-sound>Music off</span></button>
+          <a class="mn-q own" href="/bucket/"><span class="mn-i" aria-hidden="true">📕</span><span>Rahasya</span></a>
+          <a class="mn-q own" href="/insights/"><span class="mn-i" aria-hidden="true">📈</span><span>Insights <b data-mn-ins></b></span></a>
+        </div>
+        <nav class="mn-list" aria-label="Pages">
+          {nav.map((item) => <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) ? 'page' : undefined}><span>{item.label}{item.badge && <em class="mn-free">{item.badge}</em>}</span><span aria-hidden="true">→</span></a>)}
         </nav>
       </div>
     </header>
@@ -137,6 +157,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         <button type="button" class="sd-x" data-sd-close aria-label="Close settings">×</button>
       </div>
       <div class="sd-body">
+        <p class="sd-note sd-vnote" data-visitor-sec>🔒 These settings only change how the site looks and sounds on your device. Nothing is shared.</p>
         <section class="sd-sec">
           <h3>Appearance</h3>
           <div class="sd-seg" role="radiogroup" aria-label="Theme">
@@ -160,7 +181,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           <div class="sd-row"><div><b>Live video icons</b><p>Turn off to save battery and data — photos stay.</p></div><button type="button" class="sw" role="switch" data-pref="motion" aria-label="Live video icons"></button></div>
           <div class="sd-row"><div><b>Cursor glow</b><p>The soft light that follows your mouse.</p></div><button type="button" class="sw" role="switch" data-pref="glow" aria-label="Cursor glow"></button></div>
         </section>
-        <section class="sd-sec" id="sd-targets">
+        <section class="sd-sec" id="sd-targets" data-owner-sec>
           <h3>My targets</h3>
           <p class="sd-note">Used by the Steps ring, Today rings, Diet water &amp; protein, streaks and the Daily Log.</p>
           <div class="sd-grid">
@@ -173,14 +194,22 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             <label class="sd-in"><span>Weigh-in time</span><input type="time" data-p="weighTime"></label>
           </div>
         </section>
-        <section class="sd-sec">
+        <section class="sd-sec" data-owner-sec>
           <h3>Reminders</h3>
           <p class="sd-note">Pick reminders, then add them to your phone’s calendar once — it alerts you even when this site is closed.</p>
           <div class="sd-rem" data-reminders></div>
           <button type="button" class="sd-btn wide" data-ics>📅 Add to calendar (.ics)</button>
           <p class="sd-note small">Opens in Google Calendar / Apple Calendar. Re-download after changing times — import replaces the old ones.</p>
         </section>
-        <section class="sd-sec">
+        <section class="sd-sec" data-visitor-sec>
+          <h3>Daily reminders</h3>
+          <p class="sd-note">Make your own repeating reminders and put them in your phone’s calendar — it alerts you every day, even when this site is closed. These are examples: edit the name and time, tick the ones you want, then add them.</p>
+          <div class="sd-vrem" data-vrem></div>
+          <button type="button" class="sd-btn" data-vrem-add>+ Add a reminder</button>
+          <button type="button" class="sd-btn wide" data-vrem-ics>📅 Add to my calendar (.ics)</button>
+          <p class="sd-note small">Saved only in this browser. Works with Google Calendar and Apple Calendar.</p>
+        </section>
+        <section class="sd-sec" data-owner-sec>
           <h3>Units</h3>
           <div class="sd-row"><div><b>Weight</b></div><div class="sd-seg mini" role="radiogroup" aria-label="Weight unit"><button type="button" role="radio" data-p="weight" data-v="kg">kg</button><button type="button" role="radio" data-p="weight" data-v="lb">lb</button></div></div>
           <div class="sd-row"><div><b>Distance</b></div><div class="sd-seg mini" role="radiogroup" aria-label="Distance unit"><button type="button" role="radio" data-p="dist" data-v="km">km</button><button type="button" role="radio" data-p="dist" data-v="mi">mi</button></div></div>
@@ -192,7 +221,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           <div class="sd-row"><div><b>Smart typing</b><p>Word suggestions and autocorrect in every text box.</p></div><button type="button" class="sw" role="switch" data-pref="typing" aria-label="Smart typing"></button></div>
           <div class="sd-row"><div><b>Learned words</b><p data-learned>Words you use often, kept in this browser.</p></div><button type="button" class="sd-btn" data-clear-words>Clear</button></div>
         </section>
-        <section class="sd-sec">
+        <section class="sd-sec" data-owner-sec>
           <h3>Privacy</h3>
           <div class="sd-row"><div><b>Privacy screen</b><p>Blur weights, calories and body numbers in the Gym — hover or tap to peek. Shortcut: <kbd>P</kbd></p></div><button type="button" class="sw" role="switch" data-p="privacy" aria-label="Privacy screen"></button></div>
           <div class="sd-row"><div><b>Auto-lock</b><p>Lock the Gym vault after this long in the background.</p></div>
@@ -201,7 +230,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             </select>
           </div>
         </section>
-        <section class="sd-sec">
+        <section class="sd-sec" data-owner-sec>
           <h3>Backup</h3>
           <p class="sd-note" data-backup-status>Everything in one file.</p>
           <div class="sd-btns">
@@ -216,7 +245,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           <div class="sd-row"><div><b>Offline mode</b><p data-offline-note>Pages you’ve opened work without internet.</p></div><span class="sd-pill" data-offline-pill>…</span></div>
           <div class="sd-row"><div><b>Keyboard shortcuts</b><p>Jump anywhere without the mouse.</p></div><button type="button" class="sd-btn" data-shortcuts>Show <kbd>?</kbd></button></div>
         </section>
-        <section class="sd-sec">
+        <section class="sd-sec" data-owner-sec>
           <h3>Security &amp; data</h3>
           <div data-sd-gym data-fit="settings"><p class="sd-note">Loading…</p></div>
         </section>
@@ -296,6 +325,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       import '../scripts/settings.ts'; // settings drawer (gear icon)
       import '../scripts/shortcuts.ts'; // keyboard shortcuts + cheat sheet (press ?)
       import '../scripts/pwa.ts'; // install button + offline mode (service worker)
+      import '../scripts/menu.ts'; // phone menu (☰ next to Settings)
       import '../scripts/owner-ins.ts'; // owner-only Insights icon in the header (+ visitors today)
       import '../scripts/volume-ui.ts'; // site volume: popover on the sound button + Settings → Sound
       // live 3D emblem: tilts toward the mouse while it is near the logo
@@ -436,13 +466,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .snd-wrap { position: relative; display: inline-flex; }
   .toggle.insbtn { position: relative; display: grid; place-items: center; color: #f0b27a; }
   /* phones: the owner's header has no room for one more icon → search button gives way (search still via the Index page) */
-  @media (max-width: 480px) { :global(html.is-owner) .searchbtn { display: none !important; } }
-  /* phones: header space — FREE pill → glowing dot; the private book icon only on the owner's phone; the owner's phone drops About */
-  @media (max-width: 560px) {
-    .nav-free { font-size: 0; padding: 0; width: 7px; height: 7px; margin-left: -2px; align-self: flex-start; margin-top: 2px; }
-    :global(html:not(.is-owner)) .bucketbtn { display: none !important; }
-    :global(html.is-owner) nav a[href="/about/"] { display: none; }
-  }
+
   .insbtn[hidden] { display: none !important; }
   .insbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   .ins-n { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: linear-gradient(135deg, #f3a35f, #e0603a); color: #1a0e08; font: 700 10px/18px 'Inter', sans-serif; text-align: center; box-shadow: 0 0 10px rgba(240,121,76,.55); }
@@ -515,9 +539,41 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     .mark { width: 42px; height: 42px; }
     nav { gap: 12px; }
     nav a { padding-block: 12px; } nav a::after { bottom: 6px; } /* taller tap area on phones */
-    nav > a:first-child { display: none; } /* Home — the logo is home on phones */
+    nav[aria-label='Main'] > a:first-child:not(.toggle) { display: none; } /* Home — the logo is home on phones */
     #theme-toggle { display: none; } /* theme lives in Settings on phones */
     nav a[href="/explore/"] { display: none; } /* the search icon opens the Index */
     .toggle { width: 34px; height: 34px; font-size: 14px; flex-shrink: 0; }
+  }
+  /* Settings: owner-only sections (targets, units, privacy, backup, security, his reminders) never show to visitors */
+  :global(html:not(.is-owner)) [data-owner-sec] { display: none !important; }
+  :global(html.is-owner) [data-visitor-sec] { display: none !important; }
+  .sd-vnote { margin: 0 0 4px; }
+  /* ===== PHONE MENU ===== */
+  .menubtn, .mnav { display: none; }
+  .menubtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .menubtn { position: relative; }
+  .menu-dot { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: #f08a4b; box-shadow: 0 0 8px rgba(240,121,76,.8); }
+  .menu-dot[hidden] { display: none; }
+  @media (max-width: 560px) {
+    nav[aria-label='Main'] > a:not(.nav-hot):not(.toggle) { display: none !important; }       /* Home · Yantra · Basecamp · About → menu */
+    .bucketbtn, .snd-wrap, .insbtn, #theme-toggle { display: none !important; }  /* → menu */
+    .menubtn { display: grid; place-items: center; }
+    .mnav:not([hidden]) { display: block; position: absolute; top: calc(100% + 8px); right: 12px; left: 12px; z-index: 60; padding: 14px; border-radius: 20px;
+      border: 1px solid color-mix(in srgb, #e8a86a 30%, var(--line)); background: color-mix(in srgb, var(--bg) 92%, #2a160c); backdrop-filter: blur(16px);
+      box-shadow: 0 30px 60px -20px rgba(0,0,0,.7); animation: mnin .22s cubic-bezier(.2,.8,.2,1); }
+    @keyframes mnin { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+    .mn-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .mn-q { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 14px 'Inter', sans-serif; text-align: left; cursor: pointer; }
+    .mn-q:hover { text-decoration: none; border-color: #e8a86a; }
+    .mn-i { width: 22px; text-align: center; color: #f0b27a; }
+    .mn-q b { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #e0703a; color: #2a1206; font-size: 11px; }
+    .mn-q b:empty { display: none; }
+    :global(html:not(.is-owner)) .mn-q.own { display: none; }
+    .mn-list { display: grid; gap: 2px; }
+    .mn-list a { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px; border-radius: 12px; color: var(--ink); font: 600 16px 'Inter', sans-serif; }
+    .mn-list a::after { display: none; }
+    .mn-list a:hover, .mn-list a[aria-current='page'] { text-decoration: none; background: color-mix(in srgb, #e8a86a 10%, transparent); }
+    .mn-list a[aria-current='page'] span:first-child { color: #f0b27a; }
+    .mn-free { font: 700 9px 'Inter', sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; margin-left: 8px; padding: 3px 6px; border-radius: 999px; color: #2a1206; background: linear-gradient(135deg, #ffc58a, #e0703a); vertical-align: 2px; }
   }
 </style>

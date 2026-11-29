@@ -245,6 +245,15 @@ html.sd-open .toggle.gear svg { transform: rotate(90deg); }
 .sd-rem label { display: flex; align-items: center; gap: 10px; padding: 7px 2px; font-size: .9rem; cursor: pointer; }
 .sd-rem input { accent-color: var(--accent); width: 16px; height: 16px; }
 .sd-rem .t { margin-left: auto; font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); }
+/* visitors' own reminders: tick · name · time · remove */
+.sd-vrem { display: grid; gap: 8px; margin: 12px 0; }
+.sd-vrem .vr { display: grid; grid-template-columns: 18px minmax(0, 1fr) 84px 30px; gap: 8px; align-items: center; }
+.sd-vrem input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+.sd-vrem .vn, .sd-vrem .vt { min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 13px 'Inter', sans-serif; }
+.sd-vrem .vt { font-family: 'JetBrains Mono', monospace; font-size: 12px; padding-inline: 4px; text-align: center; }
+.sd-vrem .vt::-webkit-calendar-picker-indicator { display: none; }
+.sd-vrem .vx { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+[data-vrem-add] { margin-bottom: 10px; }
 .sd-btn.wide { width: 100%; padding: 11px 14px; font-size: 13.5px; }
 .sd-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .sd-btns { display: flex; gap: 10px; margin: 12px 0 8px; }
