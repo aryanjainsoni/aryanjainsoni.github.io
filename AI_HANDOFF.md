@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-29 Insights icon now shows straight away on Aryan's devices: owner = localStorage has fit:vault / fit:plain (the passcode vault already set up there) or ascent:owner — no unlock needed to SEE it; /insights/ still asks the passcode.
 - 2026-11-29 Insights moved out of Yantra (card removed) → OWNER-ONLY header icon (bar chart, copper) with a badge = visitors today (public counter, cached 5 min in sessionStorage ins:today). Owner device = localStorage ascent:owner, set by fit-app the first time the passcode vault opens there; visitors never see it, /insights/ stays locked. src/scripts/owner-ins.ts. Shortcut I → Insights (owner devices only; listed in the ? sheet). Phones ≤480px: on owner devices the search icon hides to make room (html.is-owner). sw.js → v8.
 - 2026-11-29 Insights: API token works (needed the JSON headers). Deep-stats lists styled (scoped CSS didn't reach JS-made lists → .ins :global(...)); /insights hidden from the Pages list.
 - 2026-11-29 Insights fix 2: GoatCounter counter `end` date is EXCLUSIVE (start=d&end=d → 0) — count() now sends end+1 day (fixes today + 30-day chart). API calls now send Content-Type/Accept: application/json (without it GoatCounter answers with an HTML error page). A failing token now shows the exact reason (endpoint → status + message) on the page.

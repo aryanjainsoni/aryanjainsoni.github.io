@@ -1,9 +1,13 @@
 // OWNER-ONLY INSIGHTS ICON (header). Shows only on devices where the passcode vault has opened once
-// (fit-app sets localStorage "ascent:owner"). Badge = visitors today, from GoatCounter's public counter,
+// (see isOwner). Badge = visitors today, from GoatCounter's public counter,
 // cached 5 min so page changes don't re-ask. Visitors never see the icon; /insights/ itself stays locked.
 import { count } from '../lib/track';
 
-export const isOwner = () => { try { return localStorage.getItem('ascent:owner') === '1'; } catch { return false; } };
+// Owner device = this browser already holds Aryan's passcode vault (fit:vault, or fit:plain if the lock is off).
+// Visitors can't create one (owner.json makes new devices ask for the passcode), so no unlock is needed to show the icon.
+export const isOwner = () => {
+  try { return localStorage.getItem('ascent:owner') === '1' || localStorage.getItem('fit:vault') != null || localStorage.getItem('fit:plain') != null; } catch { return false; }
+};
 
 async function show() {
   const btn = document.querySelector<HTMLElement>('[data-owner-only]');
