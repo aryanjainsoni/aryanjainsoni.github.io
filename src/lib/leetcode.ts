@@ -60,3 +60,30 @@ export function getLeetCode() {
 
 // Submissions ki ginti -> rang ki gehraai (1–4)
 export const leetLevel = (n: number) => (n >= 6 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : n > 0 ? 1 : 0);
+
+// Recently solved problems (titles, difficulty, topics) — for Yantra → DSA Revision. Public data, fetched at build.
+export type Solved = { title: string; slug: string; at: string; difficulty: string; tags: string[] };
+let recent: Promise<Solved[]> | undefined;
+export function getRecentSolved(limit = 20) {
+  recent ??= (async () => {
+    try {
+      const post = async (query: string, variables: Record<string, unknown> = {}) => {
+        const res = await fetch('https://leetcode.com/graphql', { method: 'POST', headers: { 'Content-Type': 'application/json', Referer: 'https://leetcode.com' }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(15_000) });
+        if (!res.ok) throw new Error(`LeetCode HTTP ${res.status}`);
+        return (await res.json()).data;
+      };
+      const list: { title: string; titleSlug: string; timestamp: string }[] =
+        (await post('query($u:String!,$n:Int!){recentAcSubmissionList(username:$u,limit:$n){title titleSlug timestamp}}', { u: site.leetcode, n: limit }))?.recentAcSubmissionList ?? [];
+      const uniq = [...new Map(list.map((x) => [x.titleSlug, x])).values()];
+      if (!uniq.length) return [];
+      // one request for every problem's difficulty + topics (aliases)
+      const q = 'query{' + uniq.map((x, i) => `q${i}:question(titleSlug:${JSON.stringify(x.titleSlug)}){difficulty topicTags{name}}`).join(' ') + '}';
+      const meta = (await post(q).catch(() => ({}))) ?? {};
+      return uniq.map((x, i) => ({ title: x.title, slug: x.titleSlug, at: new Date(Number(x.timestamp) * 1000).toISOString().slice(0, 10), difficulty: meta[`q${i}`]?.difficulty ?? '', tags: (meta[`q${i}`]?.topicTags ?? []).map((t: { name: string }) => t.name).slice(0, 3) }));
+    } catch (err) {
+      console.warn('[leetcode] recent skipped:', (err as Error).message);
+      return [];
+    }
+  })();
+  return recent;
+}

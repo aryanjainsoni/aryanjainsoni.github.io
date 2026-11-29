@@ -282,3 +282,33 @@ html.privacy .fit :is(.f-ring, .f-bar, tr, .f-spark):hover :is(b, strong, td, .m
   /* no grey flash on tap, no double-tap zoom delay on controls */
   a, button, [role='button'], label, summary, input, select { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 }
+
+/* ===== Yantra tool pages (Weekly Review, DSA Revision, Standup) ===== */
+.ytool-head { padding-block: 56px 18px; }
+.ytool-head .back { display: inline-block; margin-bottom: 14px; font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .08em; color: var(--muted); }
+.ytool-head .back:hover { color: var(--accent); text-decoration: none; }
+.ytool-head h1 { font-size: clamp(2.3rem, 6.5vw, 4rem); margin: 8px 0 12px; }
+.ytool-head .lead { color: var(--muted); font-size: 1.05rem; max-width: 640px; margin: 0; }
+.ycard { background: var(--surface); border: 1px solid color-mix(in srgb, #e8a86a 18%, var(--line)); border-radius: 22px; padding: clamp(18px, 3vw, 26px); box-shadow: 0 20px 40px -26px rgba(0,0,0,.6); min-width: 0; }
+.ycard h2 { font: 600 1.15rem 'Fraunces', serif; margin: 0 0 12px; }
+.ylabel { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.ygrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.ystats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.ystat { padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 60%, transparent); }
+.ystat b { display: block; font: 600 1.9rem/1.05 'Fraunces', serif; color: #e8b27a; }
+.ystat span { font-size: .82rem; color: var(--muted); }
+.ylist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ylist li { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--line); font-size: .95rem; line-height: 1.45; }
+.ylist li small { display: block; font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); margin-bottom: 3px; letter-spacing: .06em; text-transform: uppercase; }
+.yempty { color: var(--muted); font-size: .92rem; margin: 0; }
+.ybar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ybtn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 13px 'Inter', sans-serif; cursor: pointer; }
+.ybtn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.ybtn.primary { background: linear-gradient(135deg, #e0703a, #c8452a); border-color: transparent; color: #fff; }
+.ybtn.primary:hover { color: #fff; filter: brightness(1.08); }
+.ybtn:disabled { opacity: .4; cursor: default; }
+.yseg { display: inline-flex; padding: 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.yseg button { border: 0; background: none; color: var(--muted); font: 600 13px 'Inter', sans-serif; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.yseg button.on { background: var(--ink); color: var(--bg); }
+.ymsg { font-size: .85rem; color: var(--muted); margin: 8px 0 0; min-height: 1.2em; }
+.ysection { padding-block: 10px 30px; }

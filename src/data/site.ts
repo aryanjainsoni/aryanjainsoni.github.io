@@ -49,7 +49,7 @@ export const topics = [
 // Goals live inside Basecamp → Today.
 export const nav = [
   { label: 'Home', href: '/' },
-  { label: 'Journal', href: '/journal/' },
+  { label: 'Yantra', href: '/journal/' }, // the tools hub (was "Journal"; URL kept)
   { label: 'Basecamp', href: '/basecamp/' },
   { label: 'About', href: '/about/' },
 ];

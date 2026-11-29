@@ -1,9 +1,15 @@
 ---
+// YANTRA (यन्त्र — "instrument"; also the sacred geometry in the ASCENT emblem): the hub of writing + automation tools.
+// The URL stays /journal/ so every old link and entry page keeps working. The streak / heatmap / LeetCode dashboard
+// lives on Home (right under the hero); here it is one "pulse" line.
 import Base from '../../layouts/Base.astro';
-import Consistency from '../../components/Consistency.astro';
-import { getEntries } from '../../lib/journal';
+import { getEntries, getStats } from '../../lib/journal';
+import { getLeetCode } from '../../lib/leetcode';
 
 const entries = await getEntries();
+const stats = getStats(entries);
+const lc = await getLeetCode();
+const last = entries[0]?.data.date;
 
 // Mahine ke hisaab se group karo: "November 2026" -> [entries]
 const groups = new Map<string, typeof entries>();
@@ -12,20 +18,65 @@ for (const e of entries) {
   groups.set(k, [...(groups.get(k) ?? []), e]);
 }
 const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+const ICON = {
+  review: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/><path d="M14.5 3.5 17 6l4-4" />',
+  dsa: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><path d="M9 12l2 2 4-4"/>',
+  standup: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+  post: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/><path d="M15 20h6"/>',
+};
+const tools = [
+  { href: '/post/', icon: ICON.post, name: 'Post Studio', line: 'Your week → a LinkedIn post. Pick from 21 hooks, check the Human Score, clean it in one tap.', badge: 'auto' },
+  { href: '/journal/review/', icon: ICON.review, name: 'Weekly Review', line: 'Wins, misses, goals %, LeetCode and next week’s focus — built from your week.', badge: 'auto' },
+  { href: '/journal/dsa/', icon: ICON.dsa, name: 'DSA Revision', line: 'Problems you solved come back on day 1, 3, 7, 14, 30 — so they stick.', badge: 'auto' },
+  { href: '/journal/standup/', icon: ICON.standup, name: 'Standup', line: 'Yesterday · today · blockers — three lines, ready for WhatsApp.', badge: 'auto' },
+];
 ---
-<Base title="Journal" description="Aryan Jain's daily learning log — what I learned, solved and practised, every day.">
+<Base title="Yantra" description="Aryan Jain's tools for the daily climb — the daily log, LinkedIn post studio, weekly review, DSA revision and standup.">
   <section class="head">
     <div class="wrap">
-      <p class="kicker">Journal</p>
-      <h1>One entry <em class="sun">a day.</em></h1>
-      <p class="lead">What I learned, solved and practised — written down daily. Each square is a day I showed up.</p>
-      <div class="cta-row"><a class="btn primary" href="/log/">✎ Write today’s entry</a><a class="btn ghost" href="/post/">Weekly LinkedIn post →</a></div>
-      <Consistency heading={false} />
+      <p class="kicker">Yantra · <span lang="hi">यन्त्र</span></p>
+      <h1>Instruments for <em class="sun">the climb.</em></h1>
+      <p class="lead">Log the day once. The rest of the tools turn it into posts, reviews and revision — all free, all in your browser.</p>
+      <a class="pulse" href="/#consistency" title="Full dashboard on Home">
+        <span><b>{stats.current}</b>-day streak</span>
+        {lc && <span><b>{lc.solved.all}</b> LeetCode solved</span>}
+        <span>{stats.total} entries</span>
+        {last && <span>last · {fmt(last)}</span>}
+        <span class="go">dashboard ↗</span>
+      </a>
     </div>
   </section>
 
-  <section>
+  <section class="hub">
     <div class="wrap">
+      <a class="tool hero-tool" href="/log/" data-tilt>
+        <span class="t-glow" aria-hidden="true"></span>
+        <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/><path d="M14 4.5l1-1 1 1-1 1z"/></svg></span>
+        <span class="t-body">
+          <span class="t-kicker">Every night · 5 minutes</span>
+          <span class="t-name">Log today’s climb</span>
+          <span class="t-line">A few quick questions — the site writes today’s journal entry, and every tool below feeds on it.</span>
+        </span>
+        <span class="t-go" aria-hidden="true">→</span>
+      </a>
+      <div class="grid">
+        {tools.map((t) => (
+          <a class="tool" href={t.href} data-tilt>
+            <span class="t-glow" aria-hidden="true"></span>
+            <span class="t-top"><span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={t.icon} /></span><span class={`t-badge ${t.badge}`}>{t.badge === 'auto' ? 'Auto' : 'You type'}</span></span>
+            <span class="t-name">{t.name}</span>
+            <span class="t-line">{t.line}</span>
+            <span class="t-go" aria-hidden="true">Open →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="archive">
+    <div class="wrap">
+      <p class="kicker">Every entry</p>
       {[...groups].map(([month, list]) => (
         <div class="month">
           <h2>{month}</h2>
@@ -44,20 +95,76 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
       ))}
     </div>
   </section>
+
+  <script is:inline>
+    // cursor-following glow + a gentle 3D tilt on every tool card (mouse only; still when calm / reduced motion)
+    (() => {
+      const still = () => document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.querySelectorAll('[data-tilt]').forEach((c) => {
+        c.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+          c.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); c.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+          if (!still()) c.style.transform = `perspective(900px) rotateX(${((0.5 - y) * 5).toFixed(2)}deg) rotateY(${((x - 0.5) * 7).toFixed(2)}deg) translateY(-2px)`;
+        });
+        c.addEventListener('pointerleave', () => { c.style.transform = ''; });
+      });
+    })();
+  </script>
 </Base>
 
 <style>
-  .head { padding-block: 72px 48px; }
-  h1 { font-size: clamp(2.8rem, 8vw, 5rem); margin: 12px 0 14px; }
+  .head { padding-block: 64px 26px; }
+  h1 { font-size: clamp(2.6rem, 7.5vw, 4.8rem); margin: 12px 0 14px; }
   .lead { color: var(--muted); font-size: 1.1rem; max-width: 620px; margin: 0 0 22px; }
-  .cta-row { margin: 0 0 28px; display: flex; flex-wrap: wrap; gap: 10px; }
-  .map { margin-top: 14px; --heat: var(--accent-2); }
+  .kicker span { font: 500 15px 'Tiro Devanagari Hindi', 'Kohinoor Devanagari', serif; letter-spacing: 0; text-transform: none; color: #e8b27a; vertical-align: -1px; }
+  /* one-line pulse (the full dashboard is on Home) */
+  .pulse { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, #e8a86a 30%, var(--line)); background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--muted); font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .04em; transition: border-color .25s, box-shadow .25s; }
+  .pulse b { color: #e8b27a; font-weight: 700; }
+  .pulse .go { color: var(--accent); }
+  .pulse:hover { text-decoration: none; border-color: #e8a86a; box-shadow: 0 0 0 4px rgba(232,168,106,.1); }
+
+  /* ---- tool cards: copper glass, cursor glow, gentle tilt ---- */
+  .hub { padding-top: 8px; }
+  .tool { --mx: 50%; --my: 0%; position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 10px; padding: 22px; border-radius: 22px; color: var(--ink);
+    border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line));
+    background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, #3a2014), var(--surface));
+    box-shadow: 0 20px 40px -24px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,226,190,.05);
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .3s; will-change: transform; }
+  .tool:hover { text-decoration: none; border-color: color-mix(in srgb, #e8a86a 60%, var(--line)); box-shadow: 0 26px 50px -22px rgba(0,0,0,.7), 0 0 30px -10px rgba(240,121,76,.35); }
+  .t-glow { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s; background: radial-gradient(360px circle at var(--mx) var(--my), rgba(240,140,80,.16), transparent 60%); }
+  .tool:hover .t-glow { opacity: 1; }
+  .t-top { display: flex; justify-content: space-between; align-items: center; }
+  .t-ico { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #f0b27a; background: radial-gradient(circle at 35% 30%, rgba(255,200,140,.18), rgba(240,121,76,.06)); border: 1px solid rgba(232,168,106,.25); }
+  .t-ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .t-badge { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; }
+  .t-badge.auto { color: #6fbf8e; background: rgba(111,191,142,.12); }
+  .t-badge.type { color: #e0a050; background: rgba(224,160,80,.12); }
+  .t-name { font: 600 1.35rem/1.15 'Fraunces', serif; }
+  .t-line { color: var(--muted); font-size: .95rem; line-height: 1.5; }
+  .t-go { font: 600 13px 'Inter', sans-serif; color: var(--accent); margin-top: 2px; transition: transform .25s; }
+  .tool:hover .t-go { transform: translateX(4px); }
+  .hero-tool { grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; padding: 26px 28px; margin-bottom: 16px;
+    background: radial-gradient(120% 140% at 0% 0%, rgba(240,121,76,.16), transparent 55%), linear-gradient(160deg, color-mix(in srgb, var(--surface) 88%, #4a2414), var(--surface)); }
+  .hero-tool .t-ico { width: 58px; height: 58px; border-radius: 18px; }
+  .hero-tool .t-ico svg { width: 28px; height: 28px; }
+  .t-body { display: grid; gap: 6px; }
+  .t-kicker { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: #e8b27a; }
+  .hero-tool .t-name { font-size: clamp(1.5rem, 3.4vw, 2rem); }
+  .hero-tool .t-go { font-size: 26px; margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  :global(html.calm) .tool, .tool { transform-style: flat; }
+  @media (prefers-reduced-motion: reduce) { .tool, .t-go { transition: none; } }
+  @media (max-width: 560px) { .hero-tool { grid-template-columns: auto 1fr; } .hero-tool .t-go { display: none; } .hero-tool .t-ico { width: 48px; height: 48px; } }
+
+  /* ---- archive ---- */
+  .archive { padding-top: 56px; }
+  .month { margin-top: 14px; }
   .month + .month { margin-top: 36px; }
   h2 { font-size: 1.3rem; margin: 0 0 14px; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .row { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 16px; color: var(--ink); padding: 14px 18px; }
+  .row { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 16px; color: var(--ink); padding: 14px 18px; transition: transform .2s, border-color .2s; }
   .row:hover { text-decoration: none; border-color: var(--accent); transform: translateX(4px); }
-  .row { transition: transform .2s, border-color .2s; }
   time { font: 500 13px 'JetBrains Mono', monospace; color: var(--muted); }
   .title { font: 600 1.15rem 'Fraunces', serif; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

@@ -1,0 +1,148 @@
+---
+// YANTRA → WEEKLY REVIEW: one week of journal entries + LeetCode + your Today goals → wins, misses, numbers and next week's focus.
+// Journal/LeetCode come from the build; goals are read from THIS browser only (never published).
+import Base from '../../layouts/Base.astro';
+import { entryData } from '../../lib/entries';
+import { getLeetCode, getRecentSolved } from '../../lib/leetcode';
+
+const entries = await entryData();
+const lc = await getLeetCode();
+const leet = lc ? Object.fromEntries(lc.byDay) : {};
+const solved = await getRecentSolved();
+---
+<Base title="Weekly Review · Yantra" description="Aryan's weekly review — wins, misses, goals and next week's focus.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/journal/">← Yantra</a>
+      <p class="kicker">Yantra · Weekly Review</p>
+      <h1>Look back, <em class="sun">then climb.</em></h1>
+      <p class="lead">Your week in one page — built from your journal, LeetCode and Today goals. Nothing to type.</p>
+    </div>
+  </section>
+
+  <section class="ysection">
+    <div class="wrap rv">
+      <div class="ybar weekbar">
+        <button type="button" class="ybtn" data-shift="-7" aria-label="Previous week">‹</button>
+        <h2 class="wk" id="wk">—</h2>
+        <button type="button" class="ybtn" data-shift="7" aria-label="Next week">›</button>
+        <span class="sp"></span>
+        <button type="button" class="ybtn" id="copy">Copy review</button>
+        <a class="ybtn primary" href="/post/">Turn into a post →</a>
+      </div>
+      <p class="ymsg" id="msg" aria-live="polite"></p>
+
+      <div class="ystats" id="stats"></div>
+
+      <div class="ygrid">
+        <div class="ycard"><h2>🏆 Wins</h2><ul class="ylist" id="wins"></ul></div>
+        <div class="ycard"><h2>🧗 Where it got hard</h2><ul class="ylist" id="hard"></ul></div>
+        <div class="ycard"><h2>📚 What I learned</h2><ul class="ylist" id="learned"></ul></div>
+        <div class="ycard"><h2>🧩 Problems solved</h2><ul class="ylist" id="solved"></ul></div>
+      </div>
+
+      <div class="ygrid two">
+        <div class="ycard"><h2>Goals this week</h2><p class="ylabel" id="gnote">Days each habit was ticked</p><ul class="glist" id="goals"></ul></div>
+        <div class="ycard focus"><h2>✦ Focus for next week</h2><ul class="ylist" id="focus"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <script type="application/json" id="rv-data" set:html={JSON.stringify({ entries, leet, solved })} />
+  <script>
+    import { dailyFor, ticksFor, dayPct, hasAnyGoalData } from '../../lib/goalsdata';
+    type Item = { label: string; text: string };
+    type E = { date: string; title: string; steps?: number; learned: Item[]; did: Item[]; reflection: Item[] };
+    const D = JSON.parse(document.getElementById('rv-data')!.textContent!) as { entries: E[]; leet: Record<string, number>; solved: { title: string; slug: string; at: string; difficulty: string }[] };
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const add = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const mondayOf = (d: Date) => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    let start = mondayOf(today);
+    let text = '';
+
+    const li = (txt: string, small = '') => `<li>${small ? `<small>${esc(small)}</small>` : ''}${esc(txt)}</li>`;
+    const list = (id: string, items: string[], empty: string) => { $(id).innerHTML = items.length ? items.join('') : `<p class="yempty">${empty}</p>`; };
+
+    function render() {
+      const days = [...Array(7)].map((_, i) => add(start, i)), keys = days.map(ymd), end = days[6];
+      $('wk').textContent = `${fmt(start)} – ${fmt(end)}${ymd(start) === ymd(mondayOf(today)) ? ' · this week' : ''}`;
+      (document.querySelector('[data-shift="7"]') as HTMLButtonElement).disabled = add(start, 7) > today;
+      const es = D.entries.filter((e) => keys.includes(e.date));
+      const pick = (sec: 'learned' | 'did' | 'reflection', re: RegExp) => es.flatMap((e) => e[sec].filter((x) => re.test(x.label)).map((x) => ({ ...x, date: e.date })));
+      const subs = keys.reduce((a, k) => a + (D.leet[k] || 0), 0);
+      const solved = D.solved.filter((s) => keys.includes(s.at));
+      const stepsList = es.map((e) => e.steps || 0).filter(Boolean), steps = stepsList.reduce((a, b) => a + b, 0);
+      const gymDays = pick('did', /^gym$/i).filter((x) => !/rest|skip|no\b/i.test(x.text)).length;
+      const past = keys.filter((k) => k <= ymd(today));
+      const goalsOn = hasAnyGoalData(), gAvg = past.length ? Math.round((past.reduce((a, k) => a + dayPct(k), 0) / past.length) * 100) : 0;
+      const stat = (v: string | number, label: string) => `<div class="ystat"><b>${v}</b><span>${label}</span></div>`;
+      $('stats').innerHTML = [
+        stat(`${es.length}/7`, 'days logged'),
+        stat(goalsOn ? gAvg + '%' : '—', goalsOn ? 'goals done (avg)' : 'goals (tick some in Today)'),
+        stat(subs, 'LeetCode submissions'),
+        stat(solved.length, 'problems solved'),
+        stat(steps ? steps.toLocaleString('en-IN') : '—', stepsList.length ? `steps · ${Math.round(steps / stepsList.length).toLocaleString('en-IN')}/day` : 'steps logged'),
+        stat(gymDays, 'gym days'),
+      ].join('');
+      const wins = [...pick('reflection', /^win$/i).map((x) => li(x.text, fmt(new Date(x.date)))), ...pick('did', /^built$/i).map((x) => li(x.text.length > 180 ? x.text.slice(0, 177) + '…' : x.text, 'Built'))];
+      const hard = pick('reflection', /^hard$/i).map((x) => li(x.text, fmt(new Date(x.date))));
+      const learned = pick('learned', /./).map((x) => li(x.text, x.label));
+      list('wins', wins, 'No wins written this week yet.');
+      list('hard', hard, 'Nothing hard written down — or a smooth week.');
+      list('learned', learned, 'Nothing logged under “What I learned”.');
+      const more = solved.length > 8 ? `<p class="yempty">+${solved.length - 8} more this week</p>` : '';
+      list('solved', solved.slice(0, 8).map((s) => `<li><small>${esc(s.difficulty || 'LeetCode')} · ${fmt(new Date(s.at))}</small><a href="https://leetcode.com/problems/${esc(s.slug)}/" target="_blank" rel="noopener">${esc(s.title)}</a></li>`), 'No problems in LeetCode’s recent list for this week.');
+      if (more) $('solved').insertAdjacentHTML('beforeend', more);
+
+      // goals: how many of the week's (past) days each habit was ticked
+      const byGoal = new Map<string, { name: string; time?: string; hit: number; of: number }>();
+      past.forEach((k) => { const t = ticksFor(k); dailyFor(k).forEach((g) => { const r = byGoal.get(g.id) ?? { name: g.name, time: g.time, hit: 0, of: 0 }; r.of++; if (t[g.id]) r.hit++; byGoal.set(g.id, r); }); });
+      const rows = [...byGoal.values()].sort((a, b) => b.hit / b.of - a.hit / a.of);
+      $('gnote').textContent = goalsOn ? `Days each habit was ticked · ${past.length} day${past.length === 1 ? '' : 's'} so far` : 'No ticks in this browser yet — tick habits in Basecamp → Today.';
+      $('goals').innerHTML = goalsOn ? rows.map((r) => { const p = Math.round((r.hit / r.of) * 100); return `<li><span class="gn">${esc(r.name)}</span><span class="gb"><i style="width:${p}%" data-t="${p >= 70 ? 'ok' : p >= 40 ? 'mid' : 'bad'}"></i></span><span class="gs">${r.hit}/${r.of}</span></li>`; }).join('') : '';
+
+      // focus: weakest habits + gaps in logging + LeetCode
+      const focus: string[] = [];
+      const t12 = (t: string) => { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`; };
+      if (goalsOn) rows.filter((r) => r.of >= 2 && r.hit / r.of < 0.5).slice(-3).reverse().forEach((r) => focus.push(li(`${r.name} — only ${r.hit}/${r.of}. ${r.time ? `Protect ${t12(r.time)} for it every day.` : 'Give it a fixed time in Today.'}`, 'Habit')));
+      if (es.length < past.length) focus.push(li(`Log every night — ${past.length - es.length} day${past.length - es.length === 1 ? '' : 's'} missing this week. Five minutes is enough.`, 'Journal'));
+      if (!subs) focus.push(li('No LeetCode this week — aim for 1 problem a day, then revise in DSA Revision.', 'DSA'));
+      else if (solved.length) focus.push(li(`Revise the ${solved.length} problem${solved.length === 1 ? '' : 's'} from this week in DSA Revision before solving new ones.`, 'DSA'));
+      if (!focus.length) focus.push(li('Strong week. Keep the same rhythm — and raise one target a little.', 'Keep going'));
+      $('focus').innerHTML = focus.join('');
+
+      // plain-text copy
+      const lines = (t: string, arr: string[]) => (arr.length ? `${t}\n${arr.map((x) => '• ' + x).join('\n')}\n` : '');
+      text = [`Weekly review · ${fmt(start)} – ${fmt(end)}`,
+        `${es.length}/7 days logged · ${goalsOn ? gAvg + '% goals · ' : ''}${subs} LeetCode submissions · ${solved.length} problems · ${gymDays} gym days${steps ? ` · ${steps.toLocaleString('en-IN')} steps` : ''}`, '',
+        lines('Wins', pick('reflection', /^win$/i).map((x) => x.text)), lines('Hard', pick('reflection', /^hard$/i).map((x) => x.text)),
+        lines('Learned', pick('learned', /./).map((x) => `${x.label ? x.label + ': ' : ''}${x.text}`)), lines('Solved', solved.map((s) => s.title)),
+        lines('Next week', [...$('focus').querySelectorAll('li')].map((l) => l.lastChild?.textContent || ''))].filter((x) => x !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    document.querySelectorAll<HTMLButtonElement>('[data-shift]').forEach((b) => b.addEventListener('click', () => { const n = add(start, Number(b.dataset.shift)); if (n <= today) { start = n; render(); } }));
+    $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); $('msg').textContent = 'Copied ✓'; } catch { $('msg').textContent = 'Could not copy — select the page text instead.'; } });
+    render();
+  </script>
+</Base>
+
+<style>
+  .rv { display: grid; gap: 18px; }
+  .weekbar .wk { font: 600 1.25rem 'Fraunces', serif; margin: 0 6px; min-width: 12ch; text-align: center; }
+  .weekbar .sp { flex: 1; }
+  .rv :global(.ygrid) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  @media (max-width: 760px) { .rv :global(.ygrid) { grid-template-columns: minmax(0, 1fr); } }
+  .glist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .glist :global(li) { display: grid; grid-template-columns: minmax(0, 1fr) 110px 38px; gap: 12px; align-items: center; font-size: .92rem; }
+  .glist :global(.gb) { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+  .glist :global(.gb i) { display: block; height: 100%; border-radius: inherit; background: #e0a050; }
+  .glist :global(.gb i[data-t='ok']) { background: #5fbf88; } .glist :global(.gb i[data-t='bad']) { background: #e0604c; }
+  .glist :global(.gs) { font: 600 12px 'JetBrains Mono', monospace; color: var(--muted); text-align: right; }
+  .focus { border-color: color-mix(in srgb, #e8a86a 45%, var(--line)); background: radial-gradient(120% 120% at 0 0, rgba(240,121,76,.1), transparent 60%), var(--surface); }
+  .ylist :global(a) { color: var(--ink); font-weight: 600; }
+  @media (max-width: 560px) { .weekbar .sp { display: none; } .weekbar .wk { flex: 1; font-size: 1.05rem; } }
+</style>

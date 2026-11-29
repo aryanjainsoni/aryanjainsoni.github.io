@@ -1,0 +1,146 @@
+---
+// YANTRA → DSA REVISION: spaced repetition for the LeetCode problems you solved.
+// Recent solves (title, difficulty, topics) come from LeetCode's public data at build time; your revision progress is
+// saved in THIS browser ("dsa:bank", included in Settings → Full backup). Intervals: 1 · 3 · 7 · 14 · 30 · 60 days.
+import Base from '../../layouts/Base.astro';
+import { getRecentSolved } from '../../lib/leetcode';
+const solved = await getRecentSolved(20);
+---
+<Base title="DSA Revision · Yantra" description="Spaced revision of the LeetCode problems Aryan solved.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/journal/">← Yantra</a>
+      <p class="kicker">Yantra · DSA Revision</p>
+      <h1>Solve once, <em class="sun">remember forever.</em></h1>
+      <p class="lead">Every problem you solve comes back on day 1, 3, 7, 14, 30 and 60. Got it → it waits longer. Struggled → it comes back tomorrow.</p>
+    </div>
+  </section>
+
+  <section class="ysection">
+    <div class="wrap ds">
+      <div class="ystats" id="stats"></div>
+
+      <div class="ycard due">
+        <div class="dh"><h2 id="due-h">Due today</h2><span class="ylabel" id="due-n"></span></div>
+        <ul class="plist" id="due"></ul>
+      </div>
+
+      <div class="ygrid">
+        <div class="ycard"><h2>Coming up</h2><ul class="plist mini" id="soon"></ul></div>
+        <div class="ycard">
+          <h2>Add a problem</h2>
+          <form class="addf" id="addf">
+            <input id="a-name" placeholder="Problem name or LeetCode link" required autocomplete="off" aria-label="Problem name or LeetCode link" />
+            <div class="ybar">
+              <div class="yseg" role="radiogroup" aria-label="Difficulty"><button type="button" data-d="Easy">Easy</button><button type="button" data-d="Medium" class="on">Medium</button><button type="button" data-d="Hard">Hard</button></div>
+              <button class="ybtn primary" type="submit">Add</button>
+            </div>
+            <p class="ymsg" id="msg" aria-live="polite">LeetCode solves are added automatically; use this for anything else (GFG, Apex DSA, notes).</p>
+          </form>
+          <p class="ylabel mast-h" id="mast-h"></p>
+          <ul class="plist mini" id="mast"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="application/json" id="ds-data" set:html={JSON.stringify(solved)} />
+  <script>
+    type P = { id: string; title: string; slug?: string; url?: string; diff: string; tags: string[]; solved: string; step: number; due: string; log: { d: string; ok: boolean }[] };
+    const KEY = 'dsa:bank', GAPS = [1, 3, 7, 14, 30, 60];
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const parse = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+    const addDays = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+    const fmt = (s: string) => parse(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const $ = (id: string) => document.getElementById(id)!;
+    const today = ymd(new Date());
+    const load = (): Record<string, P> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+    const save = (b: Record<string, P>) => localStorage.setItem(KEY, JSON.stringify(b));
+    let bank = load();
+
+    // new LeetCode solves from the last build join the bank (first revision the day after you solved it)
+    const recent = JSON.parse($('ds-data').textContent!) as { title: string; slug: string; at: string; difficulty: string; tags: string[] }[];
+    // anything already overdue on arrival (an old solve) is spread out 5 a day, so day one is never a wall of 16
+    let added = 0, backlog = 0;
+    for (const s of [...recent].sort((a, b) => b.at.localeCompare(a.at))) if (!bank['lc:' + s.slug]) {
+      let due = addDays(s.at, GAPS[0]);
+      if (due < today) due = addDays(today, Math.floor(backlog++ / 5));
+      bank['lc:' + s.slug] = { id: 'lc:' + s.slug, title: s.title, slug: s.slug, diff: s.difficulty || 'Medium', tags: s.tags || [], solved: s.at, step: 0, due, log: [] }; added++;
+    }
+    if (added) save(bank);
+
+    const link = (p: P) => p.url || (p.slug ? `https://leetcode.com/problems/${p.slug}/` : '');
+    const diffTag = (d: string) => `<span class="df" data-d="${esc(d.toLowerCase())}">${esc(d)}</span>`;
+    const late = (p: P) => Math.round((parse(today).getTime() - parse(p.due).getTime()) / 86400000);
+
+    function render() {
+      const all = Object.values(bank), due = all.filter((p) => p.step < GAPS.length && p.due <= today).sort((a, b) => a.due.localeCompare(b.due));
+      const soon = all.filter((p) => p.step < GAPS.length && p.due > today).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 12);
+      const mastered = all.filter((p) => p.step >= GAPS.length);
+      const revised = all.reduce((a, p) => a + p.log.filter((l) => l.d === today).length, 0);
+      const stat = (v: string | number, l: string) => `<div class="ystat"><b>${v}</b><span>${l}</span></div>`;
+      $('stats').innerHTML = stat(all.length, 'problems in your bank') + stat(due.length, 'due today') + stat(revised, 'revised today') + stat(mastered.length, 'mastered (60-day)');
+      $('due-n').textContent = due.length ? `${due.length} to revise` : '';
+      $('due').innerHTML = due.length ? due.map((p) => `<li data-id="${esc(p.id)}">
+          <div class="pm"><span class="pt">${link(p) ? `<a href="${esc(link(p))}" target="_blank" rel="noopener">${esc(p.title)} ↗</a>` : esc(p.title)}</span>
+          <span class="pi">${diffTag(p.diff)}${p.tags.map((t) => `<span class="tg">${esc(t)}</span>`).join('')}<span class="when">solved ${fmt(p.solved)} · review ${p.step + 1} of ${GAPS.length}${late(p) > 0 ? ` · ${late(p)}d late` : ''}</span></span></div>
+          <div class="pa"><button type="button" class="ybtn ok" data-ok>Got it ✓</button><button type="button" class="ybtn" data-no>Struggled</button></div></li>`).join('')
+        : `<p class="yempty">${all.length ? '✦ Nothing due — every problem is fresh. Solve something new.' : 'Your bank is empty. Solve on LeetCode (it shows up after the nightly build) or add one below.'}</p>`;
+      $('soon').innerHTML = soon.length ? soon.map((p) => `<li><span class="pt">${esc(p.title)}</span><span class="when">${fmt(p.due)}</span></li>`).join('') : '<p class="yempty">Nothing scheduled yet.</p>';
+      $('mast-h').textContent = mastered.length ? `Mastered · ${mastered.length}` : '';
+      $('mast').innerHTML = mastered.map((p) => `<li><span class="pt">${esc(p.title)}</span><span class="when">✦</span></li>`).join('');
+    }
+    $('due').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button'); const li = b?.closest<HTMLElement>('li'); if (!b || !li) return;
+      const p = bank[li.dataset.id!]; if (!p) return;
+      const ok = b.hasAttribute('data-ok');
+      p.log.push({ d: today, ok });
+      if (ok) { p.step++; p.due = p.step < GAPS.length ? addDays(today, GAPS[p.step]) : '9999-12-31'; } else { p.step = 0; p.due = addDays(today, 1); }
+      save(bank); li.classList.add(ok ? 'gone-ok' : 'gone-no'); setTimeout(render, 280);
+    });
+    let diff = 'Medium';
+    document.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => b.addEventListener('click', () => { diff = b.dataset.d!; document.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    $('addf').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = ($('a-name') as HTMLInputElement).value.trim(); if (!raw) return;
+      const m = raw.match(/leetcode\.com\/problems\/([\w-]+)/), slug = m?.[1];
+      const title = slug ? slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') : raw;
+      const id = slug ? 'lc:' + slug : 'm:' + Date.now().toString(36);
+      if (bank[id]) { $('msg').textContent = 'Already in your bank.'; return; }
+      bank[id] = { id, title, slug, url: !slug && /^https?:\/\//.test(raw) ? raw : undefined, diff, tags: [], solved: today, step: 0, due: addDays(today, GAPS[0]), log: [] };
+      save(bank); ($('a-name') as HTMLInputElement).value = ''; $('msg').textContent = `Added — first revision ${fmt(addDays(today, 1))}.`; render();
+    });
+    addEventListener('storage', (e) => { if (e.key === KEY) { bank = load(); render(); } });
+    render();
+  </script>
+</Base>
+
+<style>
+  .ds { display: grid; gap: 18px; }
+  .dh { display: flex; justify-content: space-between; align-items: baseline; }
+  .due { border-color: color-mix(in srgb, #e8a86a 45%, var(--line)); background: radial-gradient(120% 120% at 0 0, rgba(240,121,76,.1), transparent 60%), var(--surface); }
+  .plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .plist :global(li) { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 55%, transparent); transition: opacity .25s, transform .25s; }
+  .plist :global(li.gone-ok) { opacity: 0; transform: translateX(18px); }
+  .plist :global(li.gone-no) { opacity: 0; transform: translateX(-18px); }
+  .plist.mini :global(li) { padding: 10px 14px; border-radius: 12px; }
+  .plist :global(.pm) { display: grid; gap: 6px; min-width: 0; }
+  .plist :global(.pt) { font: 600 1.05rem 'Fraunces', serif; }
+  .plist :global(.pt a) { color: var(--ink); }
+  .plist :global(.pi) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .plist :global(.df), .plist :global(.tg) { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+  .plist :global(.df[data-d='easy']) { color: #5fbf9a; background: rgba(95,191,154,.12); }
+  .plist :global(.df[data-d='medium']) { color: #e0a050; background: rgba(224,160,80,.12); }
+  .plist :global(.df[data-d='hard']) { color: #e0604c; background: rgba(224,96,76,.12); }
+  .plist :global(.when) { font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); }
+  .plist :global(.pa) { display: flex; gap: 8px; }
+  .plist :global(.ybtn.ok) { border-color: rgba(95,191,136,.5); color: #6fcf98; }
+  .plist :global(.ybtn.ok:hover) { background: rgba(95,191,136,.12); }
+  .addf { display: grid; gap: 10px; }
+  .addf input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 15px 'Inter', sans-serif; }
+  .addf input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .mast-h { margin-top: 20px; }
+  @media (max-width: 560px) { .plist :global(.pa) { width: 100%; } .plist :global(.pa .ybtn) { flex: 1; justify-content: center; } }
+</style>

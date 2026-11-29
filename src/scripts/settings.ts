@@ -165,7 +165,7 @@ $('[data-ics]', drawer)?.addEventListener('click', () => {
 });
 
 // ---- Full backup / restore (one JSON file) — also carries the encrypted bucket photos from IndexedDB ----
-const BACKUP_KEYS = (k: string) => k.startsWith('goals:') || k.startsWith('log:draft:') || k.startsWith('pref:') || ['smart:vocab', 'smart:off', 'theme', 'gym:sound', 'fit:vault', 'fit:plain'].includes(k);
+const BACKUP_KEYS = (k: string) => k.startsWith('goals:') || k.startsWith('dsa:') || k.startsWith('log:draft:') || k.startsWith('pref:') || ['smart:vocab', 'smart:off', 'theme', 'gym:sound', 'fit:vault', 'fit:plain'].includes(k);
 const hasData = () => Object.keys(localStorage).some((k) => k.startsWith('goals:') || k.startsWith('log:draft:') || k === 'fit:vault' || k === 'fit:plain');
 $('[data-backup]', drawer)?.addEventListener('click', async () => {
   const data: Record<string, string> = {};
