@@ -274,6 +274,7 @@ decisions that are truly mine.
 
 ## CHANGELOG (newest first — add one line per change)
 - 2026-11-29 Rahasya: real photo book (Gemini front/inside/spine/edge), closed book is a 3D solid you can tilt + drag-rotate; header icon = the real book popping out of its ring on hover.
+- 2026-11-29 Share preview: og image renamed to /brand/share-2026.png (+ og:image size/alt, twitter:image) and icon links got ?v=2 — WhatsApp kept showing the old cached brand. Rename again on any future change.
 - 2026-11-29 Wordmark magic: a slow ray of old-gold light passes over ARYAN JAIN every ~9 s; on hover each letter kindles in turn (blur→glow), golden dust drifts up, ASCENT spreads and glows, and a thread of light opens under it with the emblem's apex star. Calm / reduced motion = still.
 - 2026-11-29 NEW BRAND: copper "rising peaks" emblem (Aryan's Gemini art, masters in brand-src/, ✦ marks removed). Header = live 3D emblem (metal layer + breathing light aura + twinkling apex star + rising sparks, tilts toward the mouse) + Cinzel gold wordmark ARYAN JAIN / ASCENT. favicon (flat version), app icons, maskable, OG image all rebuilt by `node tools/brand-icons.mjs`. sw.js → v5. Notebook inside cover now shows the new emblem too (Notebook.astro mark() = /brand/emblem.webp).
 - 2026-11-29 Rahasya: bottom buttons (Back / Lock) were covered by the site footer on a scrolled page (both <main> and <footer> are z-index 1) — html.bq-open now lifts <main> to z-index 400.

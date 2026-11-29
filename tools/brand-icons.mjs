@@ -54,5 +54,5 @@ const haze = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" h
 <text x="600" y="560" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="22" letter-spacing="6" fill="#a8896a">ARYANJAINSONI.GITHUB.IO</text></svg>`);
 await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#000' } })
   .composite([{ input: word, left: 60, top: Math.round((600 - wm.height) / 2) - 10, blend: 'screen' }, { input: haze }])
-  .png({ compressionLevel: 9 }).toFile(`${OUT}/brand/og.png`);
+  .png({ compressionLevel: 9 }).toFile(`${OUT}/brand/share-2026.png`); // rename (and update Base.astro) whenever it changes: chat apps cache by URL
 console.log('brand assets built');
