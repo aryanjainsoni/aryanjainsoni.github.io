@@ -13,6 +13,7 @@ summary: How Ascent grew from an empty Astro project, and what comes next.
 |---|---|
 | 27 Nov 2026 | Project started with Astro; design system, Home and About, light/dark mode |
 | 27 Nov 2026 | Journal with streak heatmap and first entry; Daily Log form; weekly LinkedIn post generator; Goals; Index; installable app icon |
+| 30 Nov 2026 | **Basecamp → Sādhana (साधना)** (URL `/basecamp/` kept); Yantra 3D header disc; Free tools (Routine tracker, Post Checker); Insights; reminders panel |
 | 28 Nov 2026 | Gym page with steps; adaptive fitness system (Today · Plan · Diet · Body) |
 | 28 Nov 2026 | Private tabs encrypted in the browser: passcode, recovery key, fingerprint, owner gate, lockout + attempt log |
 | 28 Nov 2026 | Diet tracker: date-based, food search with ~150 Indian vegetarian foods, live calorie calculator |

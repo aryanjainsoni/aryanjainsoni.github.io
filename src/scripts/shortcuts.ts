@@ -8,7 +8,7 @@ import { prefs, setPrefs } from '../lib/prefs';
 import { isOwner } from './owner-ins';
 
 const GO: Record<string, [string, string]> = {
-  h: ['/', 'Home'], j: ['/journal/', 'Journal'], g: ['/basecamp/', 'Basecamp'], o: ['/basecamp/#today', 'Goals (Basecamp → Today)'],
+  h: ['/', 'Home'], j: ['/journal/', 'Journal'], g: ['/basecamp/', 'Sādhana'], o: ['/basecamp/#today', 'Goals (Sādhana → Today)'],
   i: ['/explore/', 'Index (search)'], a: ['/about/', 'About'],
 };
 const typing = () => {
