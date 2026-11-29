@@ -97,7 +97,21 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           </span>
         </a>
         <nav aria-label="Main">
-          {nav.map((item) => (
+          {nav.map((item) => item.href === '/journal/' ? (
+            /* YANTRA — live 3D brass device (desktop): spins open out of its ring, tilts with the mouse, glows, rings turn. Phone: in ☰ */
+            <a class="toggle yantrabtn" href="/journal/" aria-label="Yantra — the tools" title="Yantra · यन्त्र" aria-current={path.startsWith('/journal/') || path.startsWith('/log/') || path.startsWith('/post/') ? 'page' : undefined}>
+              <span class="yt" aria-hidden="true">
+                <span class="yt-spin">
+                  <span class="yt-ring r1"></span><span class="yt-ring r2"></span>
+                  <svg class="yt-runes" viewBox="0 0 100 100"><defs><path id="yt-c" d="M50,50 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs><text><textPath href="#yt-c" textLength="285">यन्त्र · YANTRA · THE TOOLS · यन्त्र · YANTRA · THE TOOLS ·</textPath></text></svg>
+                  <img class="yt-a" src="/brand/yantra/yantra.webp" alt="" width="420" height="420" decoding="async" />
+                  <img class="yt-b" src="/brand/yantra/yantra-glow.webp" alt="" width="420" height="420" decoding="async" loading="lazy" />
+                </span>
+                <i class="yt-sp s1"></i><i class="yt-sp s2"></i><i class="yt-sp s3"></i><i class="yt-sp s4"></i>
+                <span class="yt-name">YANTRA <b>यन्त्र</b></span>
+              </span>
+            </a>
+          ) : (
             <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined} class={item.badge ? 'nav-hot' : undefined}>{item.label}{item.badge && <span class="nav-free" aria-label="free">{item.badge}</span>}</a>
           ))}
           <!-- Insights: ONLY on the owner's devices (set once the passcode vault opens there). Page itself stays locked. -->
@@ -568,6 +582,56 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   :global(html:not(.is-owner)) [data-owner-sec] { display: none !important; }
   :global(html.is-owner) [data-visitor-sec] { display: none !important; }
   .sd-vnote { margin: 0 0 4px; }
+
+  /* ===== YANTRA — live 3D header icon =====
+     rest: the brass disc sits in its ring and breathes · hover: it SPINS OPEN out of the ring, grows, tilts with the mouse
+     (--rx/--ry from menu.ts), the Sri Yantra lights up, two runic rings turn opposite ways, sparks rise, the name glows. */
+  .yantrabtn { position: relative; display: grid; place-items: center; perspective: 900px; transition: border-color .3s, box-shadow .3s; --rx: 0deg; --ry: 0deg; }
+  .yantrabtn::after { display: none !important; }
+  .yantrabtn:hover, .yantrabtn:focus-visible { transform: none; border-color: #d9a25a; box-shadow: 0 0 0 3px rgba(232,168,106,.14), 0 0 20px rgba(240,140,70,.5); }
+  .yantrabtn[aria-current='page'] { border-color: #c9894f; }
+  /* drawn at its FULL hover size (150px) and scaled down to 30px at rest → crisp when it opens */
+  .yt { position: absolute; z-index: 6; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; display: block; transform-style: preserve-3d;
+    transform: scale(.2); transition: transform .75s cubic-bezier(.18,.9,.22,1.15), filter .6s; filter: drop-shadow(0 8px 10px rgba(0,0,0,.6)); pointer-events: none; }
+  .yt-spin { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+  .yt img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; user-select: none; }
+  .yt-a { animation: ytbreathe 4.5s ease-in-out infinite; }
+  .yt-b { opacity: 0; transition: opacity .6s; }
+  @keyframes ytbreathe { 50% { filter: brightness(1.12) drop-shadow(0 0 8px rgba(255,170,90,.55)); } }
+  .yt-ring { position: absolute; border-radius: 50%; opacity: 0; transform: scale(.55); transition: opacity .5s, transform .8s cubic-bezier(.2,.9,.2,1); pointer-events: none; }
+  .yt-ring.r1 { inset: -8%; border: 1.5px dashed rgba(255,196,120,.75); box-shadow: 0 0 10px rgba(255,150,70,.55), inset 0 0 10px rgba(255,150,70,.4); }
+  .yt-ring.r2 { inset: -15%; border: 1px solid rgba(232,168,106,.4); border-top-color: rgba(255,210,150,.95); border-bottom-color: rgba(255,210,150,.95); }
+  .yt-runes { position: absolute; inset: -27%; width: 154%; height: 154%; overflow: visible; opacity: 0; transform: scale(.6); transition: opacity .6s .1s, transform .9s cubic-bezier(.2,.9,.2,1); pointer-events: none; }
+  .yt-runes text { font: 600 5.6px 'Fraunces', serif; letter-spacing: .5px; fill: #ffd29a; paint-order: stroke; stroke: rgba(60,20,5,.7); stroke-width: .5px; }
+  .yt-sp { position: absolute; left: 50%; top: 40%; width: 4px; height: 4px; border-radius: 50%; background: #ffd9a0; box-shadow: 0 0 8px 3px rgba(255,160,80,.85); opacity: 0; pointer-events: none; }
+  .yt-name { position: absolute; left: 50%; top: calc(100% + 34px); transform: translateX(-50%) scale(.4); white-space: nowrap; font: 700 15px 'Fraunces', serif; letter-spacing: .28em; color: #ffd6a3;
+    text-shadow: 0 0 10px rgba(255,140,60,.9), 0 2px 4px rgba(0,0,0,.8); opacity: 0; transition: opacity .5s .25s, transform .6s .2s cubic-bezier(.2,.9,.2,1.3); pointer-events: none; }
+  .yt-name b { font-weight: 600; letter-spacing: 0; margin-left: 4px; color: #ffb877; }
+  @media (hover: hover) and (pointer: fine) {
+    .yantrabtn:hover .yt, .yantrabtn:focus-visible .yt {
+      transform: translateY(122px) translateZ(0) scale(1) rotateX(calc(10deg + var(--rx))) rotateY(var(--ry));
+      filter: drop-shadow(0 22px 22px rgba(0,0,0,.75)) drop-shadow(0 0 26px rgba(255,140,60,.45)); }
+    /* the open disc keeps the hover (and follows the mouse); an invisible bridge covers the gap up to the button */
+    .yantrabtn:hover .yt { pointer-events: auto; cursor: pointer; }
+    .yt::after { content: ''; position: absolute; left: 30%; width: 40%; top: -70px; height: 72px; }
+    .yantrabtn:hover .yt-spin, .yantrabtn:focus-visible .yt-spin { animation: ytopen .9s cubic-bezier(.2,.8,.25,1) both; }
+    .yantrabtn:hover .yt-a { animation: none; }
+    .yantrabtn:hover .yt-b, .yantrabtn:focus-visible .yt-b { opacity: 1; animation: ytflicker 2.8s ease-in-out .9s infinite; }
+    .yantrabtn:hover .yt-ring, .yantrabtn:focus-visible .yt-ring { opacity: 1; transform: scale(1); }
+    .yantrabtn:hover .yt-ring.r1 { animation: ytturn 14s linear .8s infinite; }
+    .yantrabtn:hover .yt-ring.r2 { animation: ytturn 20s linear .8s infinite reverse; }
+    .yantrabtn:hover .yt-runes, .yantrabtn:focus-visible .yt-runes { opacity: 1; transform: scale(1); animation: ytturn 30s linear 1s infinite reverse; }
+    .yantrabtn:hover .yt-name, .yantrabtn:focus-visible .yt-name { opacity: 1; transform: translateX(-50%) scale(1); }
+    .yantrabtn:hover .yt-sp { animation: ytspark 2.4s ease-out infinite; }
+    .yantrabtn:hover .yt-sp.s1 { --x: -40px; animation-delay: .6s; } .yantrabtn:hover .yt-sp.s2 { --x: 32px; animation-delay: 1.1s; }
+    .yantrabtn:hover .yt-sp.s3 { --x: -14px; animation-delay: 1.7s; } .yantrabtn:hover .yt-sp.s4 { --x: 50px; animation-delay: 2.1s; }
+  }
+  @keyframes ytopen { 0% { transform: rotate(-200deg) scale(.7); } 70% { transform: rotate(12deg) scale(1.03); } 100% { transform: rotate(0) scale(1); } }
+  @keyframes ytturn { to { transform: rotate(360deg); } }
+  @keyframes ytflicker { 0%, 100% { filter: brightness(1); } 40% { filter: brightness(1.18) saturate(1.1); } 55% { filter: brightness(.96); } 70% { filter: brightness(1.12); } }
+  @keyframes ytspark { 0% { opacity: 0; transform: translate(0, 20px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -110px); } }
+  @media (prefers-reduced-motion: reduce) { .yt, .yt-ring, .yt-runes, .yt-name { transition: none; } .yt-a, .yt-spin, .yt-b, .yt-ring, .yt-runes, .yt-sp { animation: none !important; } }
+  :global(html.calm) .yt-a, :global(html.calm) .yt-spin, :global(html.calm) .yt-ring, :global(html.calm) .yt-runes, :global(html.calm) .yt-sp, :global(html.calm) .yt-b { animation: none !important; }
   /* calendar icon: a tiny tear-off calendar page with today's date */
   .calbtn { display: grid; place-items: center; grid-template-rows: auto auto; align-content: center; gap: 0; padding: 0; overflow: hidden; }
   .cal-m { font: 800 7.5px/1 'Inter', sans-serif; letter-spacing: .12em; color: #2a1206; background: linear-gradient(135deg, #ffb877, #e0703a); padding: 2px 4px 1px; border-radius: 3px 3px 0 0; width: 22px; text-align: center; }
@@ -602,7 +666,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .mn-free { font: 700 9px 'Inter', sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; margin-left: 8px; padding: 3px 6px; border-radius: 999px; color: #2a1206; background: linear-gradient(135deg, #ffc58a, #e0703a); vertical-align: 2px; }
   @media (max-width: 560px) {
     nav[aria-label='Main'] > a:not(.nav-hot):not(.toggle) { display: none !important; }   /* Yantra · Basecamp → menu */
-    .bucketbtn, .insbtn { display: none !important; }                                   /* owner's Rahasya / Insights → menu */
+    .bucketbtn, .insbtn, .yantrabtn { display: none !important; }                                   /* owner's Rahasya / Insights → menu */
     .mnav:not([hidden]) { left: 12px; right: 12px; width: auto; padding: 14px; }
     :global(html.is-owner) .mn-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
     .mn-list a.mn-ph { display: flex; }
