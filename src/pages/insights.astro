@@ -94,7 +94,7 @@ import Base from '../layouts/Base.astro';
       drawChart(d, vals);
       const hits = ((await get('stats/hits', '&limit=50')).hits ?? []) as { path: string; title?: string; count: number; event?: boolean }[];
       const name = new Map([...PAGES, ...TOOLS]);
-      $('pages').innerHTML = bars(hits.filter((h) => !h.event && !h.path.startsWith('tool-')).map((h) => ({ name: name.get(h.path) || h.path, n: h.count })), 'No page views yet — share your link!');
+      $('pages').innerHTML = bars(hits.filter((h) => !h.event && !h.path.startsWith('tool-') && !h.path.startsWith('/insights')).map((h) => ({ name: name.get(h.path) || h.path, n: h.count })), 'No page views yet — share your link!');
       $('tools').innerHTML = bars(hits.filter((h) => h.event || h.path.startsWith('tool-')).map((h) => ({ name: name.get(h.path) || h.title || h.path, n: h.count })), 'Nobody has used a tool yet.');
       const list = async (w: string) => (((await get('stats/' + w, '&limit=8')).stats ?? []) as { name?: string; count?: number }[]).map((x) => ({ name: x.name || '(direct / unknown)', n: Number(x.count ?? 0) }));
       $('deep').innerHTML = '<p class="yempty">Loading…</p>';
@@ -147,18 +147,18 @@ import Base from '../layouts/Base.astro';
   .chart { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px; align-items: end; height: 160px; padding-top: 10px; }
   .chart :global(.col) { height: 100%; display: flex; align-items: flex-end; }
   .chart :global(.col i) { display: block; width: 100%; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, #f3c88a, #e0703a); box-shadow: 0 0 10px -2px rgba(240,121,76,.5); }
-  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .bars :global(li) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: .92rem; }
-  .bars :global(.bn) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bars :global(.bb) { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
-  .bars :global(.bb i) { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e0703a, #f3c88a); }
-  .bars :global(.bv) { font: 600 12px 'JetBrains Mono', monospace; color: #e8b27a; text-align: right; }
+  .ins :global(.two) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ins :global(.bars) { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ins :global(.bars li) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: .92rem; }
+  .ins :global(.bars .bn) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ins :global(.bars .bb) { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+  .ins :global(.bars .bb i) { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e0703a, #f3c88a); }
+  .ins :global(.bars .bv) { font: 600 12px 'JetBrains Mono', monospace; color: #e8b27a; text-align: right; }
   .deep :global(.tok) { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
   .deep :global(.tok input) { flex: 1; min-width: 200px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 14px 'Inter', sans-serif; }
   .deep :global(.link) { margin-top: 12px; border: 0; background: none; color: var(--muted); font: 600 12px 'Inter', sans-serif; cursor: pointer; text-decoration: underline; }
   :global(.warn) { color: #e0a050 !important; }
   .foot { align-items: center; }
   .foot .fine { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--muted); }
-  @media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } .chart { gap: 2px; height: 120px; } }
+  @media (max-width: 760px) { .ins :global(.two) { grid-template-columns: minmax(0, 1fr); } .chart { gap: 2px; height: 120px; } }
 </style>
