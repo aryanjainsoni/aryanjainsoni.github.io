@@ -63,6 +63,8 @@ import Base from '../../layouts/Base.astro';
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
     let r: R = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || clone(TPL.Student); } catch { return clone(TPL.Student); } })();
+    // ?t=Template (from the Home "Try it now" strip) → start from that template, keep the name
+    { const qt = new URLSearchParams(location.search).get('t'); if (qt && TPL[qt]) { const keep = r.name; r = clone(TPL[qt]); r.name = keep; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* ignore */ } history.replaceState(null, '', location.pathname); } }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} };
     const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
     const dur = (b: Block) => { let d = mins(b.e) - mins(b.s); if (d <= 0) d += 1440; return d; };

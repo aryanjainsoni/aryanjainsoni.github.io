@@ -109,6 +109,17 @@ img { max-width: 100%; height: auto; }
 .btn:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); }
 .btn.primary { background: var(--sun); border-color: transparent; color: #fff; box-shadow: 0 10px 24px -10px var(--accent-2); }
 .btn.primary:hover { box-shadow: 0 14px 30px -10px var(--accent-2); }
+/* HOT button (Home → Free tools): bold copper, 3D bottom edge, glow + a shine sweeping across every few seconds */
+.btn.hot { overflow: hidden; color: #2a1206; border: 0; font-weight: 700; padding: 13px 22px 12px;
+  background: linear-gradient(180deg, #ffb877 0%, #f08a4b 45%, #d9622e 100%);
+  box-shadow: 0 4px 0 #8f3a14, 0 10px 26px -6px rgba(240,121,76,.7), 0 0 34px -8px rgba(255,170,110,.65), inset 0 1px 0 rgba(255,235,210,.75); }
+.btn.hot::before { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,245,230,.75) 50%, transparent 65%); transform: translateX(-120%); animation: hotshine 3.8s ease-in-out infinite; }
+.btn.hot:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #8f3a14, 0 16px 34px -6px rgba(240,121,76,.85), 0 0 44px -6px rgba(255,170,110,.8), inset 0 1px 0 rgba(255,235,210,.75); }
+.btn.hot:active { transform: translateY(3px); box-shadow: 0 1px 0 #8f3a14, 0 6px 16px -6px rgba(240,121,76,.7), inset 0 1px 0 rgba(255,235,210,.75); }
+.hot-ico { display: inline-block; animation: hotspin 6s linear infinite; }
+@keyframes hotshine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes hotspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn.hot::before, .hot-ico { animation: none; } }
 
 section { padding-block: clamp(72px, 10vw, 128px); }
 

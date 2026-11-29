@@ -47,9 +47,10 @@ export const topics = [
 
 // Header: Home + the 3 places people actually go (Home hides on phones — the logo is home there). Index = the search icon,
 // Goals live inside Basecamp → Today.
-export const nav = [
+export const nav: { label: string; href: string; badge?: string }[] = [
   { label: 'Home', href: '/' },
   { label: 'Yantra', href: '/journal/' }, // the tools hub (was "Journal"; URL kept)
+  { label: 'Tools', href: '/tools/', badge: 'Free' }, // public tools for visitors (copper FREE pill)
   { label: 'Basecamp', href: '/basecamp/' },
   { label: 'About', href: '/about/' },
 ];

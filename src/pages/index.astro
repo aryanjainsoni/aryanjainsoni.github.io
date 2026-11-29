@@ -29,6 +29,7 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
 const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 
+import TryTools from '../components/TryTools.astro';
 ---
 <Base>
   <!-- ================= 1. HERO — quiet, editorial ================= -->
@@ -63,9 +64,9 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
         <p class="tagline">Learning out loud — <em>one day at a time.</em></p>
         <p class="lead">CSE student at ADYPU, problem solver, athlete and artist. A living record of what I learn, build and achieve.</p>
         <div class="cta">
-          <a class="btn primary" href="/journal/">Read the journal</a>
+          <a class="btn hot" href="/tools/"><span class="hot-ico" aria-hidden="true">✦</span>Free tools for students</a>
+          <a class="btn ghost" href="/journal/">Read the journal</a>
           <a class="btn ghost" href="/explore/">Browse the index</a>
-          <a class="btn ghost" href="/tools/">Free tools</a>
         </div>
         <dl class="facts">
           {lc && <div><dt>{lc.solved.all}</dt><dd>LeetCode solved</dd></div>}
@@ -101,6 +102,9 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
       dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     </script>
   </section>
+
+  <!-- ================= 2a. TRY IT NOW (free tools, usable right here) ================= -->
+  <TryTools />
 
   <!-- ================= 2b. CONSISTENCY (right after the hero — the one place the dashboard lives) ================= -->
   <section class="proof" id="consistency">

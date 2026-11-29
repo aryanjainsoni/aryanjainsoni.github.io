@@ -93,7 +93,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         </a>
         <nav aria-label="Main">
           {nav.map((item) => (
-            <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined}>{item.label}</a>
+            <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined} class={item.badge ? 'nav-hot' : undefined}>{item.label}{item.badge && <span class="nav-free" aria-label="free">{item.badge}</span>}</a>
           ))}
           <!-- Insights: ONLY on the owner's devices (set once the passcode vault opens there). Page itself stays locked. -->
           <a class="toggle insbtn" href="/insights/" hidden data-owner-only aria-label="Insights — visitors (private)" title="Insights (press I)" aria-current={path === '/insights/' ? 'page' : undefined}>
@@ -402,6 +402,13 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--sun); border-radius: 2px; transform: scaleX(0); transition: transform 0.25s; }
   nav a:hover, nav a[aria-current='page'] { color: var(--ink); text-decoration: none; }
   nav a:hover::after, nav a[aria-current='page']::after { transform: scaleX(1); }
+  /* Tools: the one link visitors should notice — copper text + glowing FREE pill */
+  nav a.nav-hot { color: #f0b27a; display: inline-flex; align-items: center; gap: 6px; }
+  nav a.nav-hot:hover, nav a.nav-hot[aria-current='page'] { color: #ffd2a8; }
+  .nav-free { font: 700 9px/1 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 4px 6px; border-radius: 999px; color: #2a1206;
+    background: linear-gradient(135deg, #ffc58a, #e0703a); box-shadow: 0 0 12px rgba(240,121,76,.55); animation: navfree 2.6s ease-in-out infinite; }
+  @keyframes navfree { 50% { box-shadow: 0 0 20px rgba(240,121,76,.85); } }
+  @media (prefers-reduced-motion: reduce) { .nav-free { animation: none; } }
   .toggle {
     border: 1px solid var(--line);
     background: var(--surface);
@@ -430,6 +437,12 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .toggle.insbtn { position: relative; display: grid; place-items: center; color: #f0b27a; }
   /* phones: the owner's header has no room for one more icon → search button gives way (search still via the Index page) */
   @media (max-width: 480px) { :global(html.is-owner) .searchbtn { display: none !important; } }
+  /* phones: header space — FREE pill → glowing dot; the private book icon only on the owner's phone; the owner's phone drops About */
+  @media (max-width: 560px) {
+    .nav-free { font-size: 0; padding: 0; width: 7px; height: 7px; margin-left: -2px; align-self: flex-start; margin-top: 2px; }
+    :global(html:not(.is-owner)) .bucketbtn { display: none !important; }
+    :global(html.is-owner) nav a[href="/about/"] { display: none; }
+  }
   .insbtn[hidden] { display: none !important; }
   .insbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   .ins-n { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: linear-gradient(135deg, #f3a35f, #e0603a); color: #1a0e08; font: 700 10px/18px 'Inter', sans-serif; text-align: center; box-shadow: 0 0 10px rgba(240,121,76,.55); }
