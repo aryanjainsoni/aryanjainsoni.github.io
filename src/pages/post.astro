@@ -71,13 +71,13 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
               <span class="hs-verdict" id="hs-verdict">—</span>
               <p class="hs-weak" id="hs-weak"></p>
             </div>
-            <button type="button" class="btn primary hs-clean" id="hs-clean">✦ Clean it</button>
+            <button type="button" class="btn primary hs-clean" id="hs-clean">✦ Humanize</button>
           </div>
           <div class="hs-bar"><i id="hs-fill"></i></div>
           <ul class="hs-checks" id="hs-checks"></ul>
           <div class="hs-out" id="hs-changes" hidden></div>
           <div class="hs-out flags" id="hs-flags" hidden></div>
-          <p class="fine hs-note">Clean it removes em dashes, curly quotes, invisible characters and stock “AI” words. Sentence shapes it only flags — those need your judgement. Local checks, not GPTZero; nothing leaves this page. Adapted from <a href="https://github.com/Jakeschincariol/linkedin-agent-skill" target="_blank" rel="noopener">linkedin-agent-skill</a> (MIT).</p>
+          <p class="fine hs-note">Humanize removes em dashes, curly quotes, invisible characters and stock “AI” words. Sentence shapes it only flags — those need your judgement. Local checks, not GPTZero; nothing leaves this page. Adapted from <a href="https://github.com/Jakeschincariol/linkedin-agent-skill" target="_blank" rel="noopener">linkedin-agent-skill</a> (MIT).</p>
         </div>
       </div>
 
@@ -242,11 +242,11 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
     $('hs-clean').addEventListener('click', () => {
       const before = Math.round(detect(draft.value).overall), r = humanize(draft.value);
       const box = $('hs-changes');
-      if (r.text === draft.value.trim()) { box.hidden = false; box.innerHTML = '<p class="label">Nothing to clean</p><p class="fine">No em dashes, invisible characters or stock words found.</p>'; return; }
+      if (r.text === draft.value.trim()) { box.hidden = false; box.innerHTML = '<p class="label">Already sounds human</p><p class="fine">No em dashes, invisible characters or stock words found.</p>'; return; }
       draft.value = r.text; draft.dispatchEvent(new Event('input')); // saves + recounts in the page script
       const after = score(), total = r.changes.reduce((a, c) => a + c.n, 0);
       box.hidden = false;
-      box.innerHTML = `<p class="label">Cleaned · ${total} change${total === 1 ? '' : 's'} · score ${before} → ${after}</p><ul>${r.changes.map((c) => `<li><b>${c.n}×</b> ${escH(c.what)} <span>→ ${escH(c.to)}</span></li>`).join('')}</ul>`;
+      box.innerHTML = `<p class="label">Humanized · ${total} change${total === 1 ? '' : 's'} · score ${before} → ${after}</p><ul>${r.changes.map((c) => `<li><b>${c.n}×</b> ${escH(c.what)} <span>→ ${escH(c.to)}</span></li>`).join('')}</ul>`;
     });
     score();
 

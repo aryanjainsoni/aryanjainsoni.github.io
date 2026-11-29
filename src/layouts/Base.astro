@@ -124,6 +124,16 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
               <span class="vp-hint">Site volume<br />laptop keys still change overall loudness</span>
             </div>
           </span>
+          <!-- calendar icon = today's date (set before paint below); opens the Reminders panel -->
+          <button type="button" class="toggle calbtn" id="cal-open" aria-haspopup="dialog" aria-controls="cal" aria-label="Reminders" title="Phone reminders">
+            <span class="cal-m" data-cal-m>NOV</span><span class="cal-d" data-cal-d>30</span>
+          </button>
+          <script is:inline>
+            (function () { var d = new Date(), b = document.getElementById('cal-open'); if (!b) return;
+              b.querySelector('[data-cal-m]').textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase();
+              b.querySelector('[data-cal-d]').textContent = d.getDate();
+              b.setAttribute('aria-label', 'Reminders — today is ' + d.getDate() + ' ' + d.toLocaleString('en', { month: 'long' })); })();
+          </script>
           <button id="settings-open" class="toggle gear" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4Z" /></svg>
           <span class="gear-dot" hidden aria-hidden="true"></span>
@@ -190,20 +200,9 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             <label class="sd-in"><span>Weigh-in time</span><input type="time" data-p="weighTime"></label>
           </div>
         </section>
-        <section class="sd-sec" data-owner-sec>
+        <section class="sd-sec">
           <h3>Reminders</h3>
-          <p class="sd-note">Pick reminders, then add them to your phone’s calendar once — it alerts you even when this site is closed.</p>
-          <div class="sd-rem" data-reminders></div>
-          <button type="button" class="sd-btn wide" data-ics>📅 Add to calendar (.ics)</button>
-          <p class="sd-note small">Opens in Google Calendar / Apple Calendar. Re-download after changing times — import replaces the old ones.</p>
-        </section>
-        <section class="sd-sec" data-visitor-sec>
-          <h3>Daily reminders</h3>
-          <p class="sd-note">Make your own repeating reminders and put them in your phone’s calendar — it alerts you every day, even when this site is closed. These are examples: edit the name and time, tick the ones you want, then add them.</p>
-          <div class="sd-vrem" data-vrem></div>
-          <button type="button" class="sd-btn" data-vrem-add>+ Add a reminder</button>
-          <button type="button" class="sd-btn wide" data-vrem-ics>📅 Add to my calendar (.ics)</button>
-          <p class="sd-note small">Saved only in this browser. Works with Google Calendar and Apple Calendar.</p>
+          <div class="sd-row"><div><b>Phone reminders</b><p>Daily alarms in your Google or Apple Calendar — they ring even when this site is closed.</p></div><button type="button" class="sd-btn" data-cal-open>Open</button></div>
         </section>
         <section class="sd-sec" data-owner-sec>
           <h3>Units</h3>
@@ -245,6 +244,42 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           <h3>Security &amp; data</h3>
           <div data-sd-gym data-fit="settings"><p class="sd-note">Loading…</p></div>
         </section>
+      </div>
+    </aside>
+
+    <!-- REMINDERS PANEL (calendar icon in the header, also Settings → Reminders): repeating alarms → one .ics file for Google / Apple Calendar -->
+    <div class="sd-scrim" data-cal-close hidden></div>
+    <aside id="cal" class="sd cal-sd" role="dialog" aria-modal="true" aria-labelledby="cal-title" hidden>
+      <div class="sd-head">
+        <div><p class="sd-kicker" data-cal-today>Today</p><h2 id="cal-title">Reminders</h2></div>
+        <button type="button" class="sd-x" data-cal-close aria-label="Close reminders">×</button>
+      </div>
+      <div class="sd-body">
+        <p class="cal-lead">Set daily alarms on your phone in <b>1 minute</b> — they ring at the right time, every day, even when this site is closed.</p>
+        <ol class="cal-steps">
+          <li><span>1</span><div><b>Pick</b><p>Tick the reminders you want, or write your own.</p></div></li>
+          <li><span>2</span><div><b>Add</b><p>Tap “Add to my phone calendar” — a small file downloads.</p></div></li>
+          <li><span>3</span><div><b>Open it</b><p>Your phone asks “Add to Calendar?” → yes. Done ⏰</p></div></li>
+        </ol>
+        <section class="sd-sec" data-owner-sec>
+          <h3>Your reminders</h3>
+          <p class="sd-note">Pick reminders, then add them to your phone’s calendar once — it alerts you even when this site is closed.</p>
+          <div class="sd-rem" data-reminders></div>
+          <button type="button" class="sd-btn wide" data-ics>📅 Add to my phone calendar</button>
+          <p class="sd-note small">Opens in Google Calendar / Apple Calendar. Re-download after changing times — import replaces the old ones.</p>
+        </section>
+        <section class="sd-sec" data-visitor-sec>
+          <h3>Your reminders</h3>
+          <p class="sd-note">These are examples — change the name and time, tick the ones you want.</p>
+          <div class="sd-vrem" data-vrem></div>
+          <button type="button" class="sd-btn" data-vrem-add>+ Add a reminder</button>
+          <button type="button" class="sd-btn wide" data-vrem-ics>📅 Add to my phone calendar</button>
+          <p class="sd-note small">Saved only in this browser. Works with Google Calendar and Apple Calendar.</p>
+        </section>
+        <details class="cal-help"><summary>The file didn’t open?</summary>
+          <p><b>Android:</b> open Downloads → tap the <i>.ics</i> file → choose Google Calendar → Import.<br><b>iPhone:</b> tap the file → “Add All”.<br><b>Laptop:</b> Google Calendar → Settings → Import &amp; export → choose the file.</p>
+          <p>Changed a time? Add again — it updates the same reminders instead of making copies.</p>
+        </details>
       </div>
     </aside>
 
@@ -533,6 +568,11 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   :global(html:not(.is-owner)) [data-owner-sec] { display: none !important; }
   :global(html.is-owner) [data-visitor-sec] { display: none !important; }
   .sd-vnote { margin: 0 0 4px; }
+  /* calendar icon: a tiny tear-off calendar page with today's date */
+  .calbtn { display: grid; place-items: center; grid-template-rows: auto auto; align-content: center; gap: 0; padding: 0; overflow: hidden; }
+  .cal-m { font: 800 7.5px/1 'Inter', sans-serif; letter-spacing: .12em; color: #2a1206; background: linear-gradient(135deg, #ffb877, #e0703a); padding: 2px 4px 1px; border-radius: 3px 3px 0 0; width: 22px; text-align: center; }
+  .cal-d { font: 700 12px/1 'Inter', sans-serif; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); width: 22px; text-align: center; padding: 2px 0 3px; border-radius: 0 0 3px 3px; }
+  .calbtn:hover .cal-d { color: #ffd2a8; }
   /* ===== ☰ MENU (every screen) =====
      Desktop: Home + About live here. Phone (≤560px): every page link + the owner's Rahasya / Insights.
      Music and light/dark are NOT here — they live only in Settings. */

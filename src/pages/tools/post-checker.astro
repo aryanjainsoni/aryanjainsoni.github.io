@@ -1,16 +1,16 @@
 ---
-// PUBLIC TOOL → LINKEDIN POST CHECKER: paste any post → Human Score (5 checks) + one-tap "Clean it" + copy.
+// PUBLIC TOOL → LINKEDIN POST CHECKER: paste any post → Human Score (5 checks) + one-tap "Humanize" + copy.
 // Runs entirely in the visitor's browser (src/lib/humanize.ts — port of li-human, MIT). Nothing they paste is sent anywhere;
 // only an anonymous "a post was checked" count goes to GoatCounter.
 import Base from '../../layouts/Base.astro';
 ---
-<Base title="LinkedIn Post Checker · Free tools" description="Does your LinkedIn post sound like AI? Paste it, get a Human Score, clean it in one tap. Free, private, no login.">
+<Base title="LinkedIn Post Checker · Free tools" description="Does your LinkedIn post sound like AI? Paste it, get a Human Score, humanize it in one tap. Free, private, no login.">
   <section class="ytool-head">
     <div class="wrap">
       <a class="back" href="/tools/">← Free tools</a>
       <p class="kicker">Free tool · LinkedIn Post Checker</p>
       <h1>Does it sound <em class="sun">like you?</em></h1>
-      <p class="lead">Paste a LinkedIn post. Get a Human Score from 5 checks, see what gives it away as AI, and clean it in one tap. Nothing you paste leaves this page.</p>
+      <p class="lead">Paste a LinkedIn post. Get a Human Score from 5 checks, see what gives it away as AI, and humanize it in one tap. Nothing you paste leaves this page.</p>
     </div>
   </section>
 
@@ -20,7 +20,7 @@ import Base from '../../layouts/Base.astro';
         <div class="eh"><p class="ylabel">Your post</p><span class="ylabel" id="cnt">0 / 3000</span></div>
         <textarea id="txt" rows="14" spellcheck="true" placeholder="Paste your post here…" aria-label="Your LinkedIn post"></textarea>
         <div class="ybar">
-          <button type="button" class="ybtn primary" id="clean">✦ Clean it</button>
+          <button type="button" class="ybtn primary" id="clean">✦ Humanize</button>
           <button type="button" class="ybtn" id="copy">Copy</button>
           <button type="button" class="ybtn" id="ex">Try an example</button>
         </div>
@@ -68,17 +68,17 @@ import Base from '../../layouts/Base.astro';
     $('clean').addEventListener('click', () => {
       if (!txt.value.trim()) { $('msg').textContent = 'Paste a post first.'; return; }
       const before = Math.round(detect(txt.value).overall), r = humanize(txt.value);
-      if (r.text === txt.value.trim()) { $('changes').hidden = false; $('changes').innerHTML = '<p class="ylabel">Nothing to clean</p><p class="fine">No em dashes, invisible characters or stock words found.</p>'; return; }
+      if (r.text === txt.value.trim()) { $('changes').hidden = false; $('changes').innerHTML = '<p class="ylabel">Already sounds human</p><p class="fine">No em dashes, invisible characters or stock words found.</p>'; return; }
       txt.value = r.text; score();
       const after = Math.round(detect(txt.value).overall), total = r.changes.reduce((a, c) => a + c.n, 0);
       $('changes').hidden = false;
-      $('changes').innerHTML = `<p class="ylabel">Cleaned · ${total} change${total === 1 ? '' : 's'} · ${before} → ${after}</p><ul>${r.changes.map((c) => `<li><b>${c.n}×</b> ${esc(c.what)} <span>→ ${esc(c.to)}</span></li>`).join('')}</ul>`;
-      track('tool-post-clean', 'Post Checker · cleaned');
+      $('changes').innerHTML = `<p class="ylabel">Humanized · ${total} change${total === 1 ? '' : 's'} · ${before} → ${after}</p><ul>${r.changes.map((c) => `<li><b>${c.n}×</b> ${esc(c.what)} <span>→ ${esc(c.to)}</span></li>`).join('')}</ul>`;
+      track('tool-post-clean', 'Post Checker · humanized');
     });
     $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(txt.value); $('msg').textContent = 'Copied ✓'; } catch { txt.select(); $('msg').textContent = 'Selected — press Cmd/Ctrl+C.'; } });
     $('ex').addEventListener('click', () => {
       txt.value = "In today’s fast-paced world, it’s crucial to leverage every opportunity — and I’m thrilled to share that I’ve embarked on a transformative journey.\n\nIt’s not just a job, it’s a mindset. I want to unlock my full potential and deliver seamless, robust results.\n\nThoughts?\n\n#Growth #Learning #Career #Success #Motivation #Leadership";
-      score(); $('msg').textContent = 'A deliberately AI-sounding example — now press “Clean it”.';
+      score(); $('msg').textContent = 'A deliberately AI-sounding example — now press “Humanize”.';
     });
     try { txt.value = localStorage.getItem(KEY) || ''; } catch {}
     score();
