@@ -1,0 +1,143 @@
+---
+// INSIGHTS (private): who visits the site — numbers only, from GoatCounter (free, no cookies, no personal data).
+// Locked with the same passcode vault as Basecamp → Today and Rahasya. Totals, the daily chart, pages and tool use come
+// from GoatCounter's public counter (no key needed). Referrers / devices / places need a GoatCounter API token, which is
+// saved ENCRYPTED in the vault (key "insights:token") — never in the code, never sent anywhere except GoatCounter.
+import Base from '../layouts/Base.astro';
+---
+<Base title="Insights" description="Private visitor insights." noindex>
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/journal/">← Yantra</a>
+      <p class="kicker">Private · Insights</p>
+      <h1>Who climbed <em class="sun">with you.</em></h1>
+      <p class="lead">Visitors, where they came from and which tools they used. Numbers only — never names or what they typed.</p>
+    </div>
+  </section>
+
+  <section class="ysection">
+    <div class="wrap ins">
+      <div class="gate"><div data-fit="bucket" class="panel fit"><p class="yempty">Finding the key…</p></div></div>
+
+      <div class="board" id="board" hidden>
+        <div class="ystats" id="totals"></div>
+        <div class="ycard">
+          <div class="ch"><h2>Last 30 days</h2><span class="ylabel" id="peak"></span></div>
+          <div class="chart" id="chart" role="img" aria-label="Visitors per day, last 30 days"></div>
+        </div>
+        <div class="ygrid two">
+          <div class="ycard"><h2>Pages</h2><ul class="bars" id="pages"></ul></div>
+          <div class="ycard"><h2>Tools used</h2><ul class="bars" id="tools"></ul></div>
+        </div>
+        <div class="ycard deep">
+          <h2>Where they came from</h2>
+          <div id="deep"></div>
+        </div>
+        <div class="ybar foot">
+          <a class="ybtn" href="https://aryanjain.goatcounter.com" target="_blank" rel="noopener">Open full dashboard ↗</a>
+          <button type="button" class="ybtn" id="refresh">↻ Refresh</button>
+          <p class="fine">Your own visits aren't counted on browsers where you clicked "disable for this browser" in GoatCounter.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import '../scripts/fit-app';
+    import { count, GC } from '../lib/track';
+    type Api = { get: <T>(k: string, d: T) => T; set: (k: string, v: unknown) => void };
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const day = (d: Date) => d.toISOString().slice(0, 10);
+    const ago = (n: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return day(d); };
+    const PAGES: [string, string][] = [['/', 'Home'], ['/journal/', 'Yantra'], ['/basecamp/', 'Basecamp'], ['/about/', 'About'], ['/tools/', 'Tools'], ['/tools/routine/', 'Routine Builder'], ['/tools/post-checker/', 'Post Checker'], ['/explore/', 'Index'], ['/bucket/', 'Rahasya (locked)']];
+    const TOOLS: [string, string][] = [['tool-routine-pdf', 'Routine → PDF'], ['tool-routine-ics', 'Routine → calendar'], ['tool-routine-png', 'Routine → image'], ['tool-post-check', 'Post Checker · checked'], ['tool-post-clean', 'Post Checker · cleaned']];
+    let api: Api | null = null;
+
+    const bars = (rows: { name: string; n: number }[], empty: string) => {
+      const max = Math.max(1, ...rows.map((r) => r.n));
+      return rows.length && rows.some((r) => r.n) ? rows.filter((r) => r.n).sort((a, b) => b.n - a.n).map((r) => `<li><span class="bn">${esc(r.name)}</span><span class="bb"><i style="width:${Math.round((r.n / max) * 100)}%"></i></span><span class="bv">${r.n.toLocaleString('en-IN')}</span></li>`).join('') : `<p class="yempty">${empty}</p>`;
+    };
+
+    async function load() {
+      const [t0, t7, t30, all] = await Promise.all([count('TOTAL', ago(0), ago(0)), count('TOTAL', ago(6)), count('TOTAL', ago(29)), count('TOTAL')]);
+      const stat = (v: string, l: string) => `<div class="ystat"><b>${v}</b><span>${l}</span></div>`;
+      const v = (x: { visitors: number; views: number } | null) => (x ? x.visitors.toLocaleString('en-IN') : '—');
+      $('totals').innerHTML = stat(v(t0), 'visitors today') + stat(v(t7), 'last 7 days') + stat(v(t30), 'last 30 days') + stat(all ? all.views.toLocaleString('en-IN') : '—', 'page views, all time');
+      if (!all) $('totals').insertAdjacentHTML('beforeend', '<p class="yempty warn">Could not reach GoatCounter — an ad-blocker may be blocking it on this browser.</p>');
+      // daily chart: one small public request per day
+      const days = [...Array(30)].map((_, i) => ago(29 - i));
+      const per = await Promise.all(days.map((d) => count('TOTAL', d, d)));
+      const vals = per.map((x) => x?.visitors ?? 0), max = Math.max(1, ...vals);
+      $('chart').innerHTML = days.map((d, i) => `<span class="col" title="${d}: ${vals[i]} visitor${vals[i] === 1 ? '' : 's'}"><i style="height:${Math.max(2, Math.round((vals[i] / max) * 100))}%"></i></span>`).join('');
+      const pk = vals.indexOf(Math.max(...vals));
+      $('peak').textContent = vals[pk] ? `best day · ${new Date(days[pk]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${vals[pk]}` : 'no visits yet';
+      const pages = await Promise.all(PAGES.map(async ([p, name]) => ({ name, n: (await count(p))?.visitors ?? 0 })));
+      $('pages').innerHTML = bars(pages, 'No page views yet — share your link!');
+      const tools = await Promise.all(TOOLS.map(async ([p, name]) => ({ name, n: (await count(p))?.views ?? 0 })));
+      $('tools').innerHTML = bars(tools, 'Nobody has used a tool yet.');
+      deep();
+    }
+
+    // referrers / devices / places — need the GoatCounter API token (kept encrypted in the vault)
+    async function deep() {
+      const tok = api?.get<string>('insights:token', '') || '';
+      if (!tok) {
+        $('deep').innerHTML = `<p class="fine">Add your GoatCounter API token once to see referrers (LinkedIn, WhatsApp…), phone vs laptop and places. In GoatCounter: <b>Settings → API → New token</b> (tick “Read statistics”), copy it, paste here. It's saved encrypted on this device only.</p>
+          <form class="tok" id="tokf"><input type="password" id="tok" placeholder="Paste API token" autocomplete="off" aria-label="GoatCounter API token" required /><button class="ybtn primary">Save</button></form>`;
+        $('tokf').addEventListener('submit', (e) => { e.preventDefault(); const t = ($('tok') as HTMLInputElement).value.trim(); if (t && api) { api.set('insights:token', t); deep(); } });
+        return;
+      }
+      const q = `start=${ago(29)}T00:00:00Z&end=${ago(0)}T23:59:59Z&limit=8`;
+      const get = async (what: string) => {
+        const r = await fetch(`${GC}/api/v0/stats/${what}?${q}`, { headers: { Authorization: `Bearer ${tok}` } });
+        if (!r.ok) throw new Error(String(r.status));
+        const j = await r.json();
+        return ((j.stats ?? j.hits ?? []) as { name?: string; id?: string; count?: number; count_unique?: number }[]).map((x) => ({ name: x.name || x.id || '(direct / unknown)', n: Number(x.count ?? x.count_unique ?? 0) }));
+      };
+      $('deep').innerHTML = '<p class="yempty">Loading…</p>';
+      try {
+        const [refs, sys, sizes, loc] = await Promise.all([get('toprefs'), get('systems').catch(() => []), get('sizes').catch(() => []), get('locations').catch(() => [])]);
+        $('deep').innerHTML = `<div class="ygrid two">
+          <div><p class="ylabel">Came from</p><ul class="bars">${bars(refs, 'No referrers yet (direct visits only).')}</ul></div>
+          <div><p class="ylabel">Device</p><ul class="bars">${bars(sizes.length ? sizes : sys, 'No data yet.')}</ul></div>
+          <div><p class="ylabel">Places</p><ul class="bars">${bars(loc, 'No data yet.')}</ul></div>
+          <div><p class="ylabel">System</p><ul class="bars">${bars(sys, 'No data yet.')}</ul></div></div>
+          <button type="button" class="link" id="forget">Remove token</button>`;
+      } catch (e) {
+        $('deep').innerHTML = `<p class="yempty warn">GoatCounter refused the token (${esc((e as Error).message)}). Make a new one with “Read statistics” ticked.</p><button type="button" class="link" id="forget">Remove token</button>`;
+      }
+      document.getElementById('forget')?.addEventListener('click', () => { api?.set('insights:token', ''); deep(); });
+    }
+
+    const onVault = (a: Api | null) => { api = a; $('board').hidden = !a; if (a) load(); };
+    addEventListener('ascent:vault', (e) => onVault((e as CustomEvent<Api | null>).detail));
+    queueMicrotask(() => onVault((window as unknown as { __ascentVault?: Api | null }).__ascentVault ?? null));
+    $('refresh').addEventListener('click', () => load());
+  </script>
+</Base>
+
+<style>
+  .ins { display: grid; gap: 18px; }
+  .gate { max-width: 560px; }
+  .gate:has(:global(.f-vault)) { margin-inline: auto; }
+  .gate :global(.fit:empty) { display: none; }
+  .ch { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .chart { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px; align-items: end; height: 160px; padding-top: 10px; }
+  .chart :global(.col) { height: 100%; display: flex; align-items: flex-end; }
+  .chart :global(.col i) { display: block; width: 100%; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, #f3c88a, #e0703a); box-shadow: 0 0 10px -2px rgba(240,121,76,.5); }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .bars :global(li) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: .92rem; }
+  .bars :global(.bn) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bars :global(.bb) { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+  .bars :global(.bb i) { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e0703a, #f3c88a); }
+  .bars :global(.bv) { font: 600 12px 'JetBrains Mono', monospace; color: #e8b27a; text-align: right; }
+  .deep :global(.tok) { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .deep :global(.tok input) { flex: 1; min-width: 200px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 14px 'Inter', sans-serif; }
+  .deep :global(.link) { margin-top: 12px; border: 0; background: none; color: var(--muted); font: 600 12px 'Inter', sans-serif; cursor: pointer; text-decoration: underline; }
+  :global(.warn) { color: #e0a050 !important; }
+  .foot { align-items: center; }
+  .foot .fine { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--muted); }
+  @media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } .chart { gap: 2px; height: 120px; } }
+</style>

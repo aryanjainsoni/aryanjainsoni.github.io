@@ -1,0 +1,117 @@
+---
+// PUBLIC TOOL → LINKEDIN POST CHECKER: paste any post → Human Score (5 checks) + one-tap "Clean it" + copy.
+// Runs entirely in the visitor's browser (src/lib/humanize.ts — port of li-human, MIT). Nothing they paste is sent anywhere;
+// only an anonymous "a post was checked" count goes to GoatCounter.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="LinkedIn Post Checker · Free tools" description="Does your LinkedIn post sound like AI? Paste it, get a Human Score, clean it in one tap. Free, private, no login.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/tools/">← Free tools</a>
+      <p class="kicker">Free tool · LinkedIn Post Checker</p>
+      <h1>Does it sound <em class="sun">like you?</em></h1>
+      <p class="lead">Paste a LinkedIn post. Get a Human Score from 5 checks, see what gives it away as AI, and clean it in one tap. Nothing you paste leaves this page.</p>
+    </div>
+  </section>
+
+  <section class="ysection">
+    <div class="wrap pc">
+      <div class="ycard">
+        <div class="eh"><p class="ylabel">Your post</p><span class="ylabel" id="cnt">0 / 3000</span></div>
+        <textarea id="txt" rows="14" spellcheck="true" placeholder="Paste your post here…" aria-label="Your LinkedIn post"></textarea>
+        <div class="ybar">
+          <button type="button" class="ybtn primary" id="clean">✦ Clean it</button>
+          <button type="button" class="ybtn" id="copy">Copy</button>
+          <button type="button" class="ybtn" id="ex">Try an example</button>
+        </div>
+        <p class="ymsg" id="msg" aria-live="polite"></p>
+      </div>
+
+      <div class="ycard hs" id="hs" data-tone="mid" aria-live="polite">
+        <div class="top"><div class="num"><b id="n">—</b><span>/100</span></div><div><p class="ylabel">Human score</p><span class="v" id="v">Paste a post</span><p class="weak" id="weak"></p></div></div>
+        <div class="bar"><i id="fill"></i></div>
+        <ul class="checks" id="checks"></ul>
+        <div class="out" id="changes" hidden></div>
+        <div class="out" id="flags" hidden></div>
+        <p class="fine note">Local checks, not GPTZero — they look at what AI detectors look at: sentence rhythm, real numbers and names, stock words, AI typography and voice. Checks adapted from <a href="https://github.com/Jakeschincariol/linkedin-agent-skill" target="_blank" rel="noopener">linkedin-agent-skill</a> (MIT).</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { humanize, detect } from '../../lib/humanize';
+    import { track } from '../../lib/track';
+    const $ = (id: string) => document.getElementById(id)!;
+    const txt = $('txt') as HTMLTextAreaElement;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const tone = (n: number) => (n >= 70 ? 'ok' : n >= 50 ? 'mid' : 'bad');
+    const KEY = 'tools:post-checker';
+    let counted = false, t = 0;
+    function score() {
+      const words = txt.value.trim().split(/\s+/).filter(Boolean).length;
+      $('cnt').textContent = `${txt.value.length} / 3000`;
+      try { localStorage.setItem(KEY, txt.value); } catch {}
+      if (words < 5) { $('n').textContent = '—'; $('v').textContent = 'Paste a post'; $('weak').textContent = ''; $('checks').innerHTML = ''; $('flags').hidden = true; ($('fill') as HTMLElement).style.width = '0'; return; }
+      const r = detect(txt.value), n = Math.round(r.overall);
+      $('n').textContent = String(n);
+      $('v').textContent = r.verdict === 'PASS' ? 'Reads human' : r.verdict === 'REVIEW' ? 'Review' : 'Sounds like AI';
+      $('hs').dataset.tone = r.verdict === 'PASS' ? 'ok' : r.verdict === 'REVIEW' ? 'mid' : 'bad';
+      ($('fill') as HTMLElement).style.width = n + '%';
+      $('weak').textContent = r.verdict === 'PASS' ? 'Good to post.' : `Weakest: ${r.weakest.name} — fix that first.`;
+      $('checks').innerHTML = r.checks.map((c) => `<li data-tone="${tone(c.score)}"><span class="cn">${c.name}</span><span class="cb"><i style="width:${Math.round(c.score)}%"></i></span><span class="cs">${Math.round(c.score)}</span><span class="cd">${esc(c.detail)}</span></li>`).join('');
+      const flags = humanize(txt.value).flags;
+      $('flags').hidden = !flags.length;
+      $('flags').innerHTML = flags.length ? `<p class="ylabel">Rewrite these yourself</p><ul>${flags.map((f) => `<li><b>${esc(f.name)}</b>${f.n > 1 ? ` ×${f.n}` : ''}<span>${esc(f.fix)}</span></li>`).join('')}</ul>` : '';
+      if (!counted && words >= 20) { counted = true; track('tool-post-check', 'Post Checker · checked'); }
+    }
+    txt.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(score, 250); });
+    $('clean').addEventListener('click', () => {
+      if (!txt.value.trim()) { $('msg').textContent = 'Paste a post first.'; return; }
+      const before = Math.round(detect(txt.value).overall), r = humanize(txt.value);
+      if (r.text === txt.value.trim()) { $('changes').hidden = false; $('changes').innerHTML = '<p class="ylabel">Nothing to clean</p><p class="fine">No em dashes, invisible characters or stock words found.</p>'; return; }
+      txt.value = r.text; score();
+      const after = Math.round(detect(txt.value).overall), total = r.changes.reduce((a, c) => a + c.n, 0);
+      $('changes').hidden = false;
+      $('changes').innerHTML = `<p class="ylabel">Cleaned · ${total} change${total === 1 ? '' : 's'} · ${before} → ${after}</p><ul>${r.changes.map((c) => `<li><b>${c.n}×</b> ${esc(c.what)} <span>→ ${esc(c.to)}</span></li>`).join('')}</ul>`;
+      track('tool-post-clean', 'Post Checker · cleaned');
+    });
+    $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(txt.value); $('msg').textContent = 'Copied ✓'; } catch { txt.select(); $('msg').textContent = 'Selected — press Cmd/Ctrl+C.'; } });
+    $('ex').addEventListener('click', () => {
+      txt.value = "In today’s fast-paced world, it’s crucial to leverage every opportunity — and I’m thrilled to share that I’ve embarked on a transformative journey.\n\nIt’s not just a job, it’s a mindset. I want to unlock my full potential and deliver seamless, robust results.\n\nThoughts?\n\n#Growth #Learning #Career #Success #Motivation #Leadership";
+      score(); $('msg').textContent = 'A deliberately AI-sounding example — now press “Clean it”.';
+    });
+    try { txt.value = localStorage.getItem(KEY) || ''; } catch {}
+    score();
+  </script>
+</Base>
+
+<style>
+  .pc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .eh { display: flex; justify-content: space-between; }
+  textarea { width: 100%; margin: 6px 0 14px; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 15px/1.6 'Inter', sans-serif; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
+  .hs { --c: #e0a050; position: sticky; top: 90px; }
+  .hs[data-tone='ok'] { --c: #5fbf88; } .hs[data-tone='bad'] { --c: #e0604c; }
+  .top { display: flex; gap: 16px; align-items: center; }
+  .num b { font: 600 3rem/1 'Fraunces', serif; color: var(--c); }
+  .num span { font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); }
+  .top .ylabel { margin: 0 0 4px; }
+  .v { display: inline-block; font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .weak { margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
+  .bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); margin: 14px 0 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--c); border-radius: inherit; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .checks :global(li) { --c: #e0a050; display: grid; grid-template-columns: 104px minmax(0, 1fr) 30px; gap: 4px 12px; align-items: center; }
+  .checks :global(li[data-tone='ok']) { --c: #5fbf88; } .checks :global(li[data-tone='bad']) { --c: #e0604c; }
+  .checks :global(.cn) { font: 600 12px 'Inter', sans-serif; }
+  .checks :global(.cb) { height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+  .checks :global(.cb i) { display: block; height: 100%; background: var(--c); border-radius: inherit; }
+  .checks :global(.cs) { font: 600 12px 'JetBrains Mono', monospace; color: var(--c); text-align: right; }
+  .checks :global(.cd) { grid-column: 2 / -1; font-size: .78rem; color: var(--muted); }
+  .out { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .out :global(ul) { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: .88rem; }
+  .out :global(li span) { color: var(--muted); display: block; font-size: .82rem; }
+  .note { font-size: .76rem; margin-top: 14px; }
+  .note a { color: var(--accent); }
+  @media (max-width: 900px) { .pc { grid-template-columns: minmax(0, 1fr); } .hs { position: static; } }
+</style>

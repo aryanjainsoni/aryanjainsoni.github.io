@@ -68,6 +68,8 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       // Logo draws itself only on the first page of a visit (not on every click)
       try { if (!sessionStorage.getItem('logo:seen')) { document.documentElement.classList.add('logo-intro'); sessionStorage.setItem('logo:seen', '1'); } } catch {}
     </script>
+    <!-- Visitor counts (GoatCounter: free, no cookies, no personal data). Production only; private pages are counted as a page view, never their content. -->
+    {import.meta.env.PROD && <script is:inline data-goatcounter="https://aryanjain.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>}
   </head>
   <body>
     <div class="spotlight" aria-hidden="true"></div>
@@ -224,7 +226,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       <div class="wrap foot">
         <p class="sign">Built in public, <em class="sun">one day at a time.</em></p>
         <div class="row">
-          <span class="muted">© {new Date().getFullYear()} {site.name}</span>
+          <span class="muted">© {new Date().getFullYear()} {site.name} · <a href="/tools/">Free tools</a></span>
           <Socials size="sm" />
         </div>
       </div>

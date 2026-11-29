@@ -1,0 +1,74 @@
+---
+// PUBLIC "FREE TOOLS" HUB — things visitors can use for themselves. No login; what they type stays on their device.
+// "used N times" comes from GoatCounter's public counter (anonymous event counts only).
+import Base from '../../layouts/Base.astro';
+const tools = [
+  { href: '/tools/routine/', name: 'Routine Builder', line: 'Plan your day from a template. Download it as a PDF, add it to your phone’s calendar, or save it as an image.', out: 'PDF · Calendar · Image', events: ['tool-routine-pdf', 'tool-routine-ics', 'tool-routine-png'],
+    icon: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>' },
+  { href: '/tools/post-checker/', name: 'LinkedIn Post Checker', line: 'Paste a post. Get a Human Score, see what makes it sound like AI, and clean it in one tap.', out: 'Score · Clean · Copy', events: ['tool-post-check'],
+    icon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/><path d="M15 20h6"/>' },
+];
+const soon = ['Exam countdown + study plan', 'DSA revision planner', 'Habit tracker printable', 'V-shape gym plan PDF'];
+---
+<Base title="Free tools" description="Free tools for students by Aryan Jain — routine builder, LinkedIn post checker and more. No login, nothing leaves your device.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <p class="kicker">Free tools</p>
+      <h1>Made for students. <em class="sun">Free forever.</em></h1>
+      <p class="lead">Small, useful tools I built for myself — now yours. No login, no ads, and nothing you type ever leaves your device.</p>
+    </div>
+  </section>
+
+  <section class="ysection">
+    <div class="wrap">
+      <div class="grid">
+        {tools.map((t) => (
+          <a class="tool" href={t.href} data-events={t.events.join(',')}>
+            <span class="t-top"><span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={t.icon} /></span><span class="used" data-used hidden></span></span>
+            <span class="t-name">{t.name}</span>
+            <span class="t-line">{t.line}</span>
+            <span class="t-out">{t.out}</span>
+            <span class="t-go" aria-hidden="true">Open →</span>
+          </a>
+        ))}
+      </div>
+      <div class="soon">
+        <p class="ylabel">Coming next</p>
+        <ul>{soon.map((s) => <li>{s}</li>)}</ul>
+      </div>
+      <p class="fine priv">🔒 Privacy: each tool saves your work only in your own browser. I only see anonymous counts (like “a PDF was downloaded”) — never names or what you wrote.</p>
+    </div>
+  </section>
+
+  <script>
+    import { count } from '../../lib/track';
+    // "used N times" — sum of each tool's anonymous event counts (hidden until there is something to show)
+    document.querySelectorAll<HTMLElement>('[data-events]').forEach(async (card) => {
+      const n = (await Promise.all(card.dataset.events!.split(',').map((e) => count(e)))).reduce((a, x) => a + (x?.views ?? 0), 0);
+      const tag = card.querySelector<HTMLElement>('[data-used]');
+      if (tag && n > 0) { tag.textContent = `used ${n.toLocaleString('en-IN')}×`; tag.hidden = false; }
+    });
+  </script>
+</Base>
+
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .tool { position: relative; display: grid; gap: 10px; padding: 24px; border-radius: 22px; color: var(--ink); border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line));
+    background: radial-gradient(120% 140% at 0% 0%, rgba(240,121,76,.12), transparent 55%), linear-gradient(160deg, color-mix(in srgb, var(--surface) 90%, #3a2014), var(--surface));
+    box-shadow: 0 20px 40px -24px rgba(0,0,0,.6); transition: transform .3s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .3s; }
+  .tool:hover { text-decoration: none; transform: translateY(-3px); border-color: color-mix(in srgb, #e8a86a 60%, var(--line)); box-shadow: 0 26px 50px -22px rgba(0,0,0,.7), 0 0 30px -10px rgba(240,121,76,.35); }
+  .t-top { display: flex; justify-content: space-between; align-items: center; }
+  .t-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: #f0b27a; background: radial-gradient(circle at 35% 30%, rgba(255,200,140,.18), rgba(240,121,76,.06)); border: 1px solid rgba(232,168,106,.25); }
+  .t-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .used { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; color: #6fbf8e; background: rgba(111,191,142,.12); }
+  .used[hidden] { display: none; }
+  .t-name { font: 600 1.45rem/1.15 'Fraunces', serif; }
+  .t-line { color: var(--muted); font-size: .96rem; line-height: 1.5; }
+  .t-out { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: #e8b27a; }
+  .t-go { font: 600 13px 'Inter', sans-serif; color: var(--accent); transition: transform .25s; }
+  .tool:hover .t-go { transform: translateX(4px); }
+  .soon { margin-top: 28px; }
+  .soon ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .soon li { font-size: .88rem; color: var(--muted); padding: 7px 12px; border-radius: 999px; border: 1px dashed var(--line); }
+  .priv { margin-top: 20px; font-size: .85rem; color: var(--muted); max-width: 640px; }
+</style>
