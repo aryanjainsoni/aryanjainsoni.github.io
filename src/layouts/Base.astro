@@ -137,12 +137,11 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       </div>
       <div class="mnav" id="mnav" hidden>
         <div class="mn-quick">
-          <button type="button" class="mn-q" data-mn="sound"><span class="mn-i" aria-hidden="true">♪</span><span data-mn-sound>Music off</span></button>
-          <a class="mn-q own" href="/bucket/"><span class="mn-i" aria-hidden="true">📕</span><span>Rahasya</span></a>
-          <a class="mn-q own" href="/insights/"><span class="mn-i" aria-hidden="true">📈</span><span>Insights <b data-mn-ins></b></span></a>
+          <a class="mn-q" href="/bucket/"><span class="mn-i" aria-hidden="true">📕</span><span>Rahasya</span></a>
+          <a class="mn-q" href="/insights/"><span class="mn-i" aria-hidden="true">📈</span><span>Insights <b data-mn-ins></b></span></a>
         </div>
         <nav class="mn-list" aria-label="Pages">
-          {nav.map((item) => <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) ? 'page' : undefined}><span>{item.label}{item.badge && <em class="mn-free">{item.badge}</em>}</span><span aria-hidden="true">→</span></a>)}
+          {nav.map((item) => <a href={item.href} class={item.href === '/' || item.href === '/about/' ? undefined : 'mn-ph'} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) ? 'page' : undefined}><span>{item.label}{item.badge && <em class="mn-free">{item.badge}</em>}</span><span aria-hidden="true">→</span></a>)}
         </nav>
       </div>
     </header>
@@ -173,7 +172,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         </section>
         <section class="sd-sec">
           <h3>Sound &amp; motion</h3>
-          <div class="sd-row"><div><b>Background music</b><p>Each Gym tab has its own soft instrumental.</p></div><button type="button" class="sw" role="switch" data-pref="music" aria-label="Background music"></button></div>
+          <div class="sd-row"><div><b>Music &amp; sounds</b><p>Soft music on Basecamp, page-flip and cove sounds in the books. Off by default.</p></div><button type="button" class="sw" role="switch" data-pref="music" aria-label="Background music"></button></div>
           <div class="sd-row sd-vol"><div><b>Volume</b><p>The site's own level — remembered on your next visit. Your laptop keys still change overall loudness.</p></div><div class="sd-volctl"><input class="vp-range h" type="range" min="0" max="100" step="1" value="60" data-vol-range aria-label="Site volume" /><span data-vol-val>60%</span></div></div>
           <div class="sd-row"><div><b>Live video icons</b><p>Turn off to save battery and data — photos stay.</p></div><button type="button" class="sw" role="switch" data-pref="motion" aria-label="Live video icons"></button></div>
           <div class="sd-row"><div><b>Cursor glow</b><p>The soft light that follows your mouse.</p></div><button type="button" class="sw" role="switch" data-pref="glow" aria-label="Cursor glow"></button></div>
@@ -534,32 +533,39 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   :global(html:not(.is-owner)) [data-owner-sec] { display: none !important; }
   :global(html.is-owner) [data-visitor-sec] { display: none !important; }
   .sd-vnote { margin: 0 0 4px; }
-  /* ===== PHONE MENU ===== */
-  .menubtn, .mnav { display: none; }
+  /* ===== ☰ MENU (every screen) =====
+     Desktop: Home + About live here. Phone (≤560px): every page link + the owner's Rahasya / Insights.
+     Music and light/dark are NOT here — they live only in Settings. */
+  .snd-wrap { display: none !important; }   /* music → Settings → Sound (button kept in the DOM: Basecamp's engine reads it) */
+  nav[aria-label='Main'] > a[href='/'], nav[aria-label='Main'] > a[href='/about/'] { display: none !important; }
+  .menubtn { position: relative; display: grid; place-items: center; }
   .menubtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-  .menubtn { position: relative; }
   .menu-dot { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: #f08a4b; box-shadow: 0 0 8px rgba(240,121,76,.8); }
   .menu-dot[hidden] { display: none; }
+  .mnav { display: none; }
+  .mnav:not([hidden]) { display: block; position: absolute; top: calc(100% + 8px); right: max(16px, calc((100vw - 1120px) / 2 + 16px)); width: 260px; z-index: 60; padding: 10px; border-radius: 20px;
+    border: 1px solid color-mix(in srgb, #e8a86a 30%, var(--line)); background: color-mix(in srgb, var(--bg) 94%, #2a160c);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.7); animation: mnin .22s cubic-bezier(.2,.8,.2,1); }
+  @keyframes mnin { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+  .mn-quick { display: none; }
+  .mn-q { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 14px 'Inter', sans-serif; text-align: left; cursor: pointer; }
+  .mn-q:hover { text-decoration: none; border-color: #e8a86a; }
+  .mn-i { width: 22px; text-align: center; color: #f0b27a; }
+  .mn-q b { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #e0703a; color: #2a1206; font-size: 11px; }
+  .mn-q b:empty { display: none; }
+  .mn-list { display: grid; gap: 2px; }
+  .mn-list a { display: flex; justify-content: space-between; align-items: center; padding: 13px 12px; border-radius: 12px; color: var(--ink); font: 600 15px 'Inter', sans-serif; }
+  .mn-list a::after { display: none; }
+  .mn-list a:hover, .mn-list a[aria-current='page'] { text-decoration: none; background: color-mix(in srgb, #e8a86a 10%, transparent); }
+  .mn-list a[aria-current='page'] span:first-child { color: #f0b27a; }
+  .mn-list a.mn-ph { display: none; }           /* desktop: Yantra / Tools / Basecamp are already in the header */
+  .mn-free { font: 700 9px 'Inter', sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; margin-left: 8px; padding: 3px 6px; border-radius: 999px; color: #2a1206; background: linear-gradient(135deg, #ffc58a, #e0703a); vertical-align: 2px; }
   @media (max-width: 560px) {
-    nav[aria-label='Main'] > a:not(.nav-hot):not(.toggle) { display: none !important; }       /* Home · Yantra · Basecamp · About → menu */
-    .bucketbtn, .snd-wrap, .insbtn { display: none !important; }  /* → menu */
-    .menubtn { display: grid; place-items: center; }
-    .mnav:not([hidden]) { display: block; position: absolute; top: calc(100% + 8px); right: 12px; left: 12px; z-index: 60; padding: 14px; border-radius: 20px;
-      border: 1px solid color-mix(in srgb, #e8a86a 30%, var(--line)); background: color-mix(in srgb, var(--bg) 92%, #2a160c); backdrop-filter: blur(16px);
-      box-shadow: 0 30px 60px -20px rgba(0,0,0,.7); animation: mnin .22s cubic-bezier(.2,.8,.2,1); }
-    @keyframes mnin { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
-    .mn-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-    .mn-q { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 14px 'Inter', sans-serif; text-align: left; cursor: pointer; }
-    .mn-q:hover { text-decoration: none; border-color: #e8a86a; }
-    .mn-i { width: 22px; text-align: center; color: #f0b27a; }
-    .mn-q b { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #e0703a; color: #2a1206; font-size: 11px; }
-    .mn-q b:empty { display: none; }
-    :global(html:not(.is-owner)) .mn-q.own { display: none; }
-    .mn-list { display: grid; gap: 2px; }
-    .mn-list a { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px; border-radius: 12px; color: var(--ink); font: 600 16px 'Inter', sans-serif; }
-    .mn-list a::after { display: none; }
-    .mn-list a:hover, .mn-list a[aria-current='page'] { text-decoration: none; background: color-mix(in srgb, #e8a86a 10%, transparent); }
-    .mn-list a[aria-current='page'] span:first-child { color: #f0b27a; }
-    .mn-free { font: 700 9px 'Inter', sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; margin-left: 8px; padding: 3px 6px; border-radius: 999px; color: #2a1206; background: linear-gradient(135deg, #ffc58a, #e0703a); vertical-align: 2px; }
+    nav[aria-label='Main'] > a:not(.nav-hot):not(.toggle) { display: none !important; }   /* Yantra · Basecamp → menu */
+    .bucketbtn, .insbtn { display: none !important; }                                   /* owner's Rahasya / Insights → menu */
+    .mnav:not([hidden]) { left: 12px; right: 12px; width: auto; padding: 14px; }
+    :global(html.is-owner) .mn-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .mn-list a.mn-ph { display: flex; }
+    .mn-list a { padding: 14px 12px; font-size: 16px; }
   }
 </style>

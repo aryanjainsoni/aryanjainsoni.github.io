@@ -3,7 +3,7 @@
 //  • built files (/_astro/), fonts, images, icons: cache first (they never change under the same name)
 //  • videos / audio and other sites' APIs (GitHub, LeetCode): straight to the network
 // Bump VERSION to throw away old caches.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const PAGES = `ascent-pages-${VERSION}`, ASSETS = `ascent-assets-${VERSION}`;
 const CORE = ['/', '/basecamp/', '/bucket/', '/log/', '/journal/', '/explore/', '/about/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png'];
 
