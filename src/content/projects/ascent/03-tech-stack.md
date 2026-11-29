@@ -38,7 +38,7 @@ src/
   scripts/       client-side TypeScript
   styles/        global.css · fit.css
 public/          brand/ · icons/ · images/ · videos/ · audio/ · sw.js · manifest · owner.json
-tools/           brand-icons.mjs (regenerates every icon from the logo mark)
+tools/           brand-icons.mjs (builds every icon + the share image from the brand art in brand-src/)
 scripts/         new-entry.mjs (npm run new → today's journal file)
 AI_HANDOFF.md    the living brief for whoever works on the site next
 ```
@@ -74,7 +74,7 @@ A nightly schedule (`35 18 * * *` UTC) re-runs the same workflow so LeetCode dat
 ## 5. Media pipeline
 - **Videos** (Basecamp orb loops): compressed with macOS `avconvert` (PresetMediumQuality), each with a `.jpg` poster.
 - **Music**: royalty-free tracks re-encoded to 96 kbps AAC with `afconvert`, loudness measured and levelled.
-- **Icons**: `tools/brand-icons.mjs` generates favicon, app icons (including maskable) and the share image from one SVG mark.
+- **Icons**: `tools/brand-icons.mjs` builds the favicon, app icons (including maskable), the header emblem layers and the share image from the brand art in `brand-src/` (Gemini renders, background removed with Apple Vision).
 - Large pushes use `git -c http.postBuffer=524288000 push`.
 
 ## 6. Costs
