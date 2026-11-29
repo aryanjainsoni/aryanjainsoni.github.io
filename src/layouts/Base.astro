@@ -114,7 +114,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             <span class="yt" aria-hidden="true">
               <span class="yt-ring r1"></span><span class="yt-ring r2"></span><span class="yt-shadow"></span>
               <span class="yt-rot"><span class="yt-spin">
-                <span class="yt-face front"><img class="yt-a" src="/brand/yantra/yantra.webp" alt="" width="420" height="420" decoding="async" draggable="false" /><img class="yt-b" src="/brand/yantra/yantra-glow.webp" alt="" width="420" height="420" decoding="async" loading="lazy" draggable="false" /><span class="yt-hi">यन्त्र</span></span>
+                <span class="yt-face front"><img class="yt-a" src="/brand/yantra/yantra.webp" alt="" width="420" height="420" decoding="async" draggable="false" /><img class="yt-b" src="/brand/yantra/yantra-glow.webp" alt="" width="420" height="420" decoding="async" loading="lazy" draggable="false" /></span>
                 <span class="yt-face back"></span>
                 {[...Array(40)].map((_, i) => <i class="yt-e" style={`--i:${i}`}></i>)}
               </span></span>
@@ -604,12 +604,6 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .yt-e { position: absolute; left: 50%; top: 50%; width: 11.8px; height: var(--T); margin: calc(var(--T) / -2) 0 0 -5.9px; display: block;
     transform: rotateZ(calc(var(--i) * 9deg)) translateY(calc(var(--R) * -1)) rotateX(90deg);
     background: url('/brand/yantra/yantra-edge.webp') repeat-x; background-size: auto 100%; background-position: calc(var(--i) * -11.3px) 0; filter: brightness(.9); }
-  /* the engraved यन्त्र is small in the photo → a bigger glowing one sits right on top of it (on the face, so it turns with the disc) */
-  .yt-hi { position: absolute; left: 50%; top: 6.5%; transform: translateX(-50%); font: 700 25px/1 'Kohinoor Devanagari', 'Noto Serif Devanagari', 'Devanagari Sangam MN', serif; letter-spacing: .5px; white-space: nowrap;
-    color: #ffe6b3; opacity: 0; pointer-events: none; padding: 2px 8px 4px; border-radius: 8px;
-    background: radial-gradient(closest-side, rgba(60,22,6,.75), rgba(60,22,6,0));
-    text-shadow: 0 1px 0 #6a2e0c, 0 0 6px #ffb060, 0 0 14px #ff8a3a, 0 0 26px rgba(255,120,40,.8); transition: opacity .5s .5s; }
-  @keyframes ythi { 50% { color: #fff3d6; text-shadow: 0 1px 0 #6a2e0c, 0 0 8px #ffc070, 0 0 20px #ff9a48, 0 0 36px rgba(255,130,50,.95); } }
   .yt-a { animation: ytbreathe 4.5s ease-in-out infinite; }
   .yt-b { opacity: 0; transition: opacity .6s; }
   @keyframes ytbreathe { 50% { filter: brightness(1.14); } }
@@ -627,7 +621,6 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     :is(.yantrabtn:hover, .yantrabtn:focus-visible, .yantrabtn.open) .yt-b { opacity: 1; animation: ytflicker 2.8s ease-in-out .9s infinite; }
     :is(.yantrabtn:hover, .yantrabtn:focus-visible, .yantrabtn.open) .yt-face.front { box-shadow: 0 0 36px rgba(255,140,60,.4); }
     :is(.yantrabtn:hover, .yantrabtn:focus-visible, .yantrabtn.open) .yt-shadow { opacity: 1; }
-    :is(.yantrabtn:hover, .yantrabtn:focus-visible, .yantrabtn.open) .yt-hi { opacity: 1; animation: ythi 2.6s ease-in-out 1s infinite; }
     :is(.yantrabtn:hover, .yantrabtn:focus-visible, .yantrabtn.open) .yt-ring { opacity: 1; transform: scale(1); }
     :is(.yantrabtn:hover, .yantrabtn.open) .yt-ring.r1 { animation: ytturn 14s linear .8s infinite; }
     :is(.yantrabtn:hover, .yantrabtn.open) .yt-ring.r2 { animation: ytturn 20s linear .8s infinite reverse; }
@@ -641,7 +634,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   @keyframes ytflicker { 0%, 100% { filter: brightness(1); } 40% { filter: brightness(1.18) saturate(1.1); } 55% { filter: brightness(.96); } 70% { filter: brightness(1.12); } }
   @keyframes ytspark { 0% { opacity: 0; transform: translate(0, 20px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -110px); } }
   @media (prefers-reduced-motion: reduce) { .yt, .yt-ring, .yt-rot { transition: none; } .yt-a, .yt-spin, .yt-b, .yt-ring, .yt-sp { animation: none !important; } }
-  :global(html.calm) .yt-a, :global(html.calm) .yt-spin, :global(html.calm) .yt-ring, :global(html.calm) .yt-sp, :global(html.calm) .yt-b, :global(html.calm) .yt-hi { animation: none !important; }
+  :global(html.calm) .yt-a, :global(html.calm) .yt-spin, :global(html.calm) .yt-ring, :global(html.calm) .yt-sp, :global(html.calm) .yt-b { animation: none !important; }
   /* calendar icon: a tiny tear-off calendar page with today's date */
   .calbtn { display: grid; place-items: center; grid-template-rows: auto auto; align-content: center; gap: 0; padding: 0; overflow: hidden; }
   .cal-m { font: 800 7.5px/1 'Inter', sans-serif; letter-spacing: .12em; color: #2a1206; background: linear-gradient(135deg, #ffb877, #e0703a); padding: 2px 4px 1px; border-radius: 3px 3px 0 0; width: 22px; text-align: center; }

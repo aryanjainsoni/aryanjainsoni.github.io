@@ -48,7 +48,9 @@ const fmt = (k: string) =>
             <span
               class={`cell l${c.level}`}
               style={c.future ? 'visibility:hidden' : undefined}
-              title={`${fmt(c.key)} — ${labels?.get(c.key) ?? (c.level ? 'logged' : empty)}`}
+              data-d={fmt(c.key)}
+              data-t={labels?.get(c.key) ?? (c.level ? 'logged' : empty)}
+              data-l={c.level}
             />
           ))}
         </div>
@@ -62,6 +64,30 @@ const fmt = (k: string) =>
   </div>
 </div>
 <script is:inline>
+  // INSTANT TOOLTIP for the dots (the browser's own title tooltip waits ~1 s and can't be styled).
+  // One shared bubble per page; mouse: shows on hover, no delay · touch: tap a dot.
+  (() => {
+    if (window.__heatTip) return; window.__heatTip = true;
+    const tip = document.createElement('div'); tip.className = 'heat-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+    document.body.append(tip);
+    let cur = null;
+    const show = (cell) => {
+      if (!cell || !cell.dataset.d) return hide();
+      if (cur) cur.classList.remove('hot'); cur = cell; cell.classList.add('hot');
+      const lv = +cell.dataset.l || 0;
+      const col = getComputedStyle(cell).backgroundColor; // swatch + status take the dot's own colour (journal pink, LeetCode gold…)
+      tip.innerHTML = '<b>' + cell.dataset.d + '</b><span class="' + (lv ? 'on' : 'off') + '"' + (lv ? ' style="color:color-mix(in srgb,' + col + ' 70%, #fff)"' : '') + '><i class="sw" style="background:' + col + '"></i>' + cell.dataset.t + '</span>';
+      tip.hidden = false;
+      const r = cell.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+      let y = r.top - h - 10; if (y < 8) y = r.bottom + 10;
+      tip.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+    };
+    const hide = () => { tip.hidden = true; if (cur) cur.classList.remove('hot'); cur = null; };
+    document.addEventListener('pointerover', (e) => { const c = e.target.closest && e.target.closest('.heatmap .cell[data-d]'); if (c) show(c); else if (cur && e.pointerType === 'mouse') hide(); });
+    document.addEventListener('pointerdown', (e) => { const c = e.target.closest && e.target.closest('.heatmap .cell[data-d]'); if (c) show(c); else hide(); });
+    addEventListener('scroll', hide, { passive: true, capture: true });
+  })();
   // Mobile par calendar ka aaj wala (right) hissa pehle dikhao
   (() => {
     const toToday = () => document.querySelectorAll('.heatmap .scroll').forEach((el) => (el.scrollLeft = el.scrollWidth));
@@ -83,6 +109,19 @@ const fmt = (k: string) =>
   .l2 { background: color-mix(in srgb, var(--heat) 55%, var(--line)); }
   .l3 { background: color-mix(in srgb, var(--heat) 80%, var(--line)); }
   .l4 { background: var(--heat); box-shadow: 0 0 6px color-mix(in srgb, var(--heat) 60%, transparent); }
+  .cell[data-d] { cursor: pointer; transition: transform .12s, outline-color .12s; }
+  .cell:global(.hot) { outline: 2px solid #ffd2a3; outline-offset: 1px; transform: scale(1.35); position: relative; z-index: 2; }
+  /* the bubble lives on <body>, so its styles are global */
+  :global(.heat-tip) { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; display: grid; gap: 3px; padding: 8px 12px; border-radius: 12px;
+    background: linear-gradient(180deg, #2c1a12, #1a100b); border: 1px solid rgba(232,168,106,.55); box-shadow: 0 10px 28px -8px rgba(0,0,0,.7), 0 0 16px -6px rgba(240,121,76,.5);
+    font: 500 12px/1.3 'Inter', sans-serif; color: #c9b39c; white-space: nowrap; }
+  :global(.heat-tip[hidden]) { display: none; }
+  :global(.heat-tip b) { font: 700 13px 'Inter', sans-serif; color: #fff1e0; letter-spacing: .01em; }
+  :global(.heat-tip span) { display: flex; align-items: center; gap: 6px; }
+  :global(.heat-tip span.on) { color: #ffb877; font-weight: 600; }
+  :global(.heat-tip .sw) { width: 10px; height: 10px; border-radius: 3px; background: #3a2a22; }
+  :global(:root[data-theme='light'] .heat-tip) { background: #fff8f0; color: #6b5444; border-color: #e0b58a; }
+  :global(:root[data-theme='light'] .heat-tip b) { color: #2a1a10; }
   .legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 8px; }
   .legend span:first-child { margin-right: 4px; }
   .legend span:last-child { margin-left: 4px; }
