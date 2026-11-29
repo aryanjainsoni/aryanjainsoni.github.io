@@ -61,7 +61,7 @@ drawer.querySelectorAll<HTMLElement>('[data-pref]').forEach((b) => b.addEventLis
 
 drawer.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((b) => b.addEventListener('click', () => {
   const v = b.dataset.themeSet!;
-  if (v === 'system') { localStorage.removeItem('theme'); document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+  if (v === 'system') { localStorage.setItem('theme', 'system'); document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
   else { localStorage.setItem('theme', v); document.documentElement.dataset.theme = v; }
   sync();
 }));
@@ -72,7 +72,7 @@ $('[data-clear-words]', drawer)?.addEventListener('click', () => {
 
 function sync() {
   drawer.querySelectorAll<HTMLElement>('[data-pref]').forEach((b) => b.setAttribute('aria-checked', String(isOn(b.dataset.pref!))));
-  const t = localStorage.getItem('theme') || 'system';
+  const t = localStorage.getItem('theme') || 'dark'; // nothing saved = the dark default
   drawer.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeSet === t)));
   let n = 0; try { n = Object.values(JSON.parse(localStorage.getItem('smart:vocab') || '{}') as Record<string, number>).filter((c) => c >= 2).length; } catch {}
   const l = $('[data-learned]', drawer); if (l) l.textContent = n ? `${n} word${n > 1 ? 's' : ''} learned in this browser.` : 'Nothing learned yet in this browser.';

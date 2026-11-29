@@ -1,12 +1,10 @@
-// PHONE MENU (≤560px): ☰ next to Settings opens a panel with the pages (Home · Yantra · Tools · Basecamp · About),
-// dark/light mode and music; on the owner's phone also Rahasya + Insights (with today's visitors).
+// PHONE MENU (≤560px): ☰ next to Settings opens a panel with the pages (Home · Yantra · Tools · Basecamp · About)
+// and music (dark/light lives only in Settings); on the owner's phone also Rahasya + Insights (with today's visitors).
 // Theme and music reuse the existing header buttons (hidden on phones) so their behaviour stays in one place.
 const btn = document.getElementById('menu-open'), panel = document.getElementById('mnav');
 if (btn && panel) {
-  const themeBtn = document.getElementById('theme-toggle'), soundBtn = document.getElementById('gym-sound');
+  const soundBtn = document.getElementById('gym-sound');
   const label = () => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    const t = panel.querySelector('[data-mn-theme]'); if (t) t.textContent = dark ? 'Light mode' : 'Dark mode';
     const on = soundBtn?.getAttribute('aria-pressed') === 'true';
     const s = panel.querySelector('[data-mn-sound]'); if (s) s.textContent = on ? 'Music on' : 'Music off';
     const n = document.querySelector('.insbtn .ins-n') as HTMLElement | null, b = panel.querySelector('[data-mn-ins]');
@@ -19,7 +17,6 @@ if (btn && panel) {
   btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(panel.hidden); });
   panel.addEventListener('click', (e) => {
     const q = (e.target as HTMLElement).closest<HTMLElement>('[data-mn]');
-    if (q?.dataset.mn === 'theme') themeBtn?.click();
     if (q?.dataset.mn === 'sound') soundBtn?.click();
     if (q) return void setTimeout(label, 60);
     if ((e.target as HTMLElement).closest('a')) setOpen(false);
