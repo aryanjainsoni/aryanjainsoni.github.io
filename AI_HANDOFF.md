@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 Yantra open disc: a bigger glowing 'यन्त्र' (.yt-hi, 25px Devanagari, gold text-shadow glow + dark halo, slow pulse) now sits on the front face over the small engraved one — turns with the disc, shows only when open.
 - 2026-11-30 BASECAMP RENAMED → SĀDHANA (साधना = daily disciplined practice) everywhere people see it: nav label (site.ts), page title + kicker 'Sādhana · साधना', ☰ menu, G-G shortcut, Insights label, Settings music line, redirect pages, project changelog. URL stays /basecamp/ (all old links + #today etc. work). Old journal entries keep the old word (history). Name set so far: Ascent · Rahasya · Yantra · Sādhana. sw.js → v17.
 - 2026-11-30 Yantra back face = public/brand/yantra/yantra-back.webp, made with sharp (Gemini's free daily image limit was hit): the front's outer gear rim mirrored + a lathe-turned copper plate with rivets + the Ascent emblem struck in gold. Swap in a real Gemini back image later if Aryan makes one (same file name). sw.js → v16.
 - 2026-11-30 Yantra open size reduced: hover = translateY(96px) scale(.66) (~100px disc, was 150px and covered page headings); removed the title tooltip. Back face still CSS copper — Aryan is making a back-side image in Gemini (→ public/brand/yantra/yantra-back.webp, then use it on .yt-face.back).
