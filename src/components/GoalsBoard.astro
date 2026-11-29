@@ -184,11 +184,6 @@ import { goals } from '../data/profile';
       };
       const listFor = (k) => { const o = onlyFor(k), b = baseFor(k); return o ? { daily: o.daily, weekly: o.weekly || b.weekly, only: true } : { daily: b.daily, weekly: b.weekly, only: false }; };
       const reloadLists = () => { LISTS = loadLists(); ONLY = {}; };
-      // groups by category (in the order you arranged them), goals in your order
-      const sortedDaily = (list) => {
-        const cats = [...new Set(list.map((g) => g.cat || 'Other'))];
-        return cats.map((c) => ({ cat: c, list: list.filter((g) => (g.cat || 'Other') === c) })).filter((g) => g.list.length);
-      };
       const dayPct = (k) => { const v = load(k), L = listFor(k).daily, n = L.length; return n ? L.filter((g) => v[g.id]).length / n : 0; };
 
       const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -214,14 +209,17 @@ import { goals } from '../data/profile';
       const renderDaily = (k, readOnly) => {
         const v = load(k), L = listFor(k);
         $('[data-own]').hidden = !L.only;
-        $('[data-daily]', dayPanel).innerHTML = sortedDaily(L.daily).map((g) => `
-          <div class="cat"><p class="catname">${esc(g.cat)}</p><ul>
-          ${g.list.map((x) => `<li><label class="chk">
+        // one list in YOUR order: number · name · time · category · tick box (last)
+        $('[data-daily]', dayPanel).innerHTML = `<ol class="dlist">${L.daily.map((x, i) => {
+          const cat = x.cat || 'Other';
+          return `<li><label class="chk">
               <input type="checkbox" data-id="${esc(x.id)}" ${v[x.id] ? 'checked' : ''} ${readOnly ? 'disabled' : ''}/>
-              <span class="box" aria-hidden="true"></span><span class="txt">${esc(x.name)}</span>
-              ${x.time ? `<span class="time">${fmtTime(x.time)}</span>` : ''}
-            </label></li>`).join('')}
-          </ul></div>`).join('');
+              <span class="num">${i + 1}.</span>
+              <span class="txt">${esc(x.name)}</span>
+              <span class="meta">${x.time ? `<span class="time">${fmtTime(x.time)}</span>` : ''}<span class="ctag" data-cat="${esc(cat.toLowerCase())}">${esc(cat)}</span></span>
+              <span class="box" aria-hidden="true"></span>
+            </label></li>`;
+        }).join('')}</ol>`;
         const boxes = $$('input[type=checkbox]', dayPanel);
         boxes.forEach((b) => b.addEventListener('change', () => {
           const cur = load(k); cur[b.dataset.id] = b.checked; save(k, cur);
@@ -608,17 +606,31 @@ import { goals } from '../data/profile';
   .ring span { position: absolute; inset: 0; display: grid; place-items: center; font: 500 12px 'JetBrains Mono', monospace; }
 
   /* Daily list (rendered by JS) */
-  [data-daily] :global(.cat) { margin-top: 18px; }
-  [data-daily] :global(ul) { list-style: none; margin: 0; padding: 0; }
+  [data-daily] :global(.dlist) { list-style: none; margin: 14px 0 0; padding: 0; }
   [data-daily] :global(li + li) { border-top: 1px solid var(--line); }
   .board :global(.chk) { display: flex; align-items: center; gap: 14px; padding: 13px 4px; cursor: pointer; }
+  [data-daily] :global(.chk) { display: grid; grid-template-columns: 2.1em minmax(0, 1fr) auto 22px; column-gap: 14px; row-gap: 6px; }
+  [data-daily] :global(.num) { font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); text-align: right; }
+  [data-daily] :global(.meta) { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  [data-daily] :global(.ctag) { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; color: var(--muted); background: color-mix(in srgb, var(--muted) 12%, transparent); white-space: nowrap; }
+  [data-daily] :global(.ctag[data-cat='health']) { color: #6fbf8e; background: rgba(111,191,142,.12); }
+  [data-daily] :global(.ctag[data-cat='study']) { color: #7fa8e0; background: rgba(127,168,224,.12); }
+  [data-daily] :global(.ctag[data-cat='mind']) { color: #b79be6; background: rgba(183,155,230,.12); }
+  [data-daily] :global(input:checked ~ .num), [data-daily] :global(input:checked ~ .meta) { opacity: .55; }
+  @media (max-width: 560px) {
+    [data-daily] :global(.chk) { grid-template-columns: 1.8em minmax(0, 1fr) 22px; column-gap: 10px; }
+    [data-daily] :global(.num) { grid-row: 1; }
+    [data-daily] :global(.txt) { grid-column: 2; grid-row: 1; }
+    [data-daily] :global(.box) { grid-column: 3; grid-row: 1; }
+    [data-daily] :global(.meta) { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+  }
   .board :global(input[type=checkbox]) { position: absolute; opacity: 0; pointer-events: none; }
   .board :global(.box) { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--muted); flex-shrink: 0; display: grid; place-items: center; transition: all .25s; }
   .board :global(.box::after) { content: ''; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); margin-top: -2px; transition: transform .25s cubic-bezier(.2,.7,.3,1.4); }
-  .board :global(input:checked + .box) { background: var(--accent); border-color: var(--accent); }
-  .board :global(input:checked + .box::after) { transform: rotate(45deg) scale(1); }
-  .board :global(input:focus-visible + .box) { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .board :global(input:disabled + .box) { opacity: .35; }
+  .board :global(input:checked ~ .box) { background: var(--accent); border-color: var(--accent); }
+  .board :global(input:checked ~ .box::after) { transform: rotate(45deg) scale(1); }
+  .board :global(input:focus-visible ~ .box) { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .board :global(input:disabled ~ .box) { opacity: .35; }
   .board :global(.txt) { flex: 1; font: 400 1.08rem 'Fraunces', serif; transition: color .25s; }
   .board :global(input:checked ~ .txt) { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--accent); }
   .board :global(.time) { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .06em; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
