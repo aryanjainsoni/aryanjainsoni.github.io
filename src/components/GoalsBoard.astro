@@ -111,7 +111,7 @@ import { goals } from '../data/profile';
     </form>
     <p class="fine privacy">🔒 Your edits are saved only in this browser — they are <b>not</b> published on the website. Private items (like medicine) are safe to add here.</p>
 
-    <h3>Daily</h3>
+    <div class="dhead"><h3>Daily</h3><button type="button" class="link autotag" id="edit-autotag" title="Reads every goal's name and sets the matching tag">✦ Auto-tag my list</button></div>
     <div class="erows" data-edit-daily></div>
     <button type="button" class="add" data-add="daily">+ Add daily goal</button>
 
@@ -142,7 +142,22 @@ import { goals } from '../data/profile';
       const DEFAULTS = JSON.parse(document.getElementById('goal-defaults').textContent);
       const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
       const DAYLBL = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
-      const CATS = ['Study', 'Health', 'Mind', 'Other'];
+      const CATS = ['Study', 'Work', 'Fitness', 'Nutrition', 'Health', 'Skincare', 'Mind', 'Spiritual', 'Sleep', 'Social', 'Home', 'Other'];
+      // smart tag: reads the goal's name (English + Hinglish) and picks the category; first match wins
+      const TAG_RULES = [
+        ['Skincare', /skin|face ?wash|sunscreen|spf|moistur|serum|cleanser|retinol|derma|hair|groom|beard|shave|lip ?balm|toner/],
+        ['Spiritual', /\b108\b|\bjain\b|mala|jaap|\bjap\b|pooja|puja|prayer|namokar|navkar|mantra|temple|mandir|aarti|bhakti|\bpath\b|samayik|pratikraman|gita|dharma/],
+        ['Health', /eye ?drop|drops?\b|medicine|tablet|pill|capsule|dose|doctor|check ?up|\bbp\b|inhaler|physio|dentist|ointment|syrup/],
+        ['Nutrition', /diet|protein|creatine|supplement|vitamin|\bvit\b|b-?complex|\bv-?c\b|omega|fish ?oil|water|meal|breakfast|lunch|dinner|diner|fruit|calorie|whey|multivit|zinc|magnesium|iron|calcium/],
+        ['Fitness', /gym|workout|exercise|\brun|walk|steps|yoga|cardio|weigh|stretch|swim|push ?up|plank|sport|football|cricket|cycl/],
+        ['Sleep', /sleep|bed ?time|\bnap\b|wake|alarm/],
+        ['Work', /intern|\bwork|job|project|meeting|client|office|linkedin|resume|\bcv\b|portfolio|email|freelanc/],
+        ['Study', /study|leet ?code|\bdsa\b|cod(e|ing)|lecture|\bclass|course|vedantu|\bread|book|revision|exam|assignment|notes|github|learn/],
+        ['Social', /call|family|friend|\bmom|\bdad|mummy|papa|parents|social|whats ?app|meet up/],
+        ['Mind', /journal|meditat|gratitude|\bfun\b|hobby|music|draw|paint|sketch|relax|mood|reflect|screen ?time|diary|log/],
+        ['Home', /clean|laundry|room|dishes|grocer|\bbills?\b|chores|\bcook|plant|iron(ing)? clothes/],
+      ];
+      const guessCat = (name) => { const n = String(name || '').toLowerCase(); for (const [c, re] of TAG_RULES) if (re.test(n)) return c; return null; };
       const THRESH = 0.5;
       const $ = (s, r = document) => r.querySelector(s);
       const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -387,9 +402,15 @@ import { goals } from '../data/profile';
         const row = e.target.closest('.erow'); if (!row || !e.target.dataset.f) return;
         const item = draft[row.dataset.kind][row.dataset.i];
         item[e.target.dataset.f] = e.target.dataset.f === 'target' ? Number(e.target.value) || 1 : e.target.value;
+        if (e.target.dataset.f === 'cat') item._picked = true;
+        // new goal + you haven't chosen a tag yourself → the tag follows what you type
+        if (e.target.dataset.f === 'name' && row.dataset.kind === 'daily' && item._new && !item._picked) {
+          const g = guessCat(item.name), sel = row.querySelector('select');
+          if (g && sel && sel.value !== g) { item.cat = g; sel.value = g; sel.classList.remove('auto'); void sel.offsetWidth; sel.classList.add('auto'); }
+        }
       });
       // a new, empty goal at any position (end, or between two goals) — the cursor lands in its name box
-      const blankOf = (kind) => (kind === 'daily' ? { id: uid('d'), name: '', cat: 'Study' } : { id: uid('w'), name: '', days: [], target: 1 });
+      const blankOf = (kind) => (kind === 'daily' ? { id: uid('d'), name: '', cat: 'Other', _new: true } : { id: uid('w'), name: '', days: [], target: 1 });
       const addAt = (kind, at) => {
         draft[kind].splice(at, 0, blankOf(kind)); renderEditor();
         const r = dlg.querySelector(`.erow[data-kind="${kind}"][data-i="${at}"]`);
@@ -475,13 +496,20 @@ import { goals } from '../data/profile';
         dlg.showModal();
       };
       $('#edit-open').addEventListener('click', openEditor);
+      $('#edit-autotag').addEventListener('click', () => {
+        let n = 0;
+        draft.daily.forEach((g) => { const c = guessCat(g.name); if (c && c !== g.cat) { g.cat = c; n++; } });
+        renderEditor();
+        $('#edit-autotag').textContent = n ? `✦ ${n} tag${n > 1 ? 's' : ''} fixed — press Save` : '✦ Every tag already fits';
+        setTimeout(() => ($('#edit-autotag').textContent = '✦ Auto-tag my list'), 3200);
+      });
       $('#edit-unown').addEventListener('click', () => {
         localStorage.removeItem('goals:only:' + editKey); reloadLists(); dlg.close(); renderOverview(); renderDay();
         $('#backup-msg').textContent = 'That day follows your normal list again.';
       });
       $('#edit-cancel').addEventListener('click', () => dlg.close());
       $('#edit-save').addEventListener('click', () => {
-        draft.daily = draft.daily.filter((g) => g.name.trim()).map((g) => ({ ...g, name: g.name.trim(), time: g.time || undefined }));
+        draft.daily = draft.daily.filter((g) => g.name.trim()).map(({ _new, _picked, ...g }) => ({ ...g, name: g.name.trim(), time: g.time || undefined }));
         draft.weekly = draft.weekly.filter((t) => t.name.trim()).map((t) => ({ ...t, name: t.name.trim(), time: t.time || undefined }));
         const scope = dlg.querySelector('input[name="escope"]:checked')?.value || 'from';
         if (scope === 'only') {
@@ -613,9 +641,20 @@ import { goals } from '../data/profile';
   [data-daily] :global(.num) { font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); text-align: right; }
   [data-daily] :global(.meta) { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
   [data-daily] :global(.ctag) { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; color: var(--muted); background: color-mix(in srgb, var(--muted) 12%, transparent); white-space: nowrap; }
-  [data-daily] :global(.ctag[data-cat='health']) { color: #6fbf8e; background: rgba(111,191,142,.12); }
-  [data-daily] :global(.ctag[data-cat='study']) { color: #7fa8e0; background: rgba(127,168,224,.12); }
-  [data-daily] :global(.ctag[data-cat='mind']) { color: #b79be6; background: rgba(183,155,230,.12); }
+  /* one quiet colour per tag (text + 12% tint) */
+  [data-daily] :global(.ctag[data-cat='study']) { --t: 127,168,224; }
+  [data-daily] :global(.ctag[data-cat='work']) { --t: 94,190,190; }
+  [data-daily] :global(.ctag[data-cat='fitness']) { --t: 240,128,92; }
+  [data-daily] :global(.ctag[data-cat='nutrition']) { --t: 168,196,96; }
+  [data-daily] :global(.ctag[data-cat='health']) { --t: 111,191,142; }
+  [data-daily] :global(.ctag[data-cat='skincare']) { --t: 236,140,170; }
+  [data-daily] :global(.ctag[data-cat='mind']) { --t: 183,155,230; }
+  [data-daily] :global(.ctag[data-cat='spiritual']) { --t: 240,172,72; }
+  [data-daily] :global(.ctag[data-cat='sleep']) { --t: 138,146,230; }
+  [data-daily] :global(.ctag[data-cat='social']) { --t: 112,180,236; }
+  [data-daily] :global(.ctag[data-cat='home']) { --t: 200,170,130; }
+  [data-daily] :global(.ctag[data-cat]:not([data-cat='other'])) { color: rgb(var(--t)); background: rgba(var(--t), .12); }
+  :global(:root[data-theme='light']) [data-daily] :global(.ctag[data-cat]:not([data-cat='other'])) { color: rgb(var(--t)); filter: brightness(.72) saturate(1.2); background: rgba(var(--t), .16); }
   [data-daily] :global(input:checked ~ .num), [data-daily] :global(input:checked ~ .meta) { opacity: .55; }
   @media (max-width: 560px) {
     [data-daily] :global(.chk) { grid-template-columns: 1.8em minmax(0, 1fr) 22px; column-gap: 10px; }
@@ -697,6 +736,11 @@ import { goals } from '../data/profile';
   .editor :global(.tgt input) { width: 46px; padding: 8px 6px; text-align: center; }
   .editor :global(.del) { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
   .editor :global(.del:hover) { color: #c0392b; border-color: #c0392b; }
+  .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .autotag { font: 600 12px 'Inter', sans-serif; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 4px 0; }
+  .autotag:hover { text-decoration: underline; }
+  .editor :global(select.auto) { animation: tag-pop .6s ease-out; }
+  @keyframes tag-pop { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
   .add { margin-top: 10px; border: 1px dashed var(--line); background: transparent; color: var(--accent); font: 600 13px 'Inter', sans-serif; padding: 10px 14px; border-radius: 12px; cursor: pointer; width: 100%; }
   .escope { margin: 24px 0 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 8px; }
   .escope legend { padding: 0 6px; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
