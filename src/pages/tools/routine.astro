@@ -1,6 +1,9 @@
 ---
-// PUBLIC TOOL → ROUTINE BUILDER: plan your day, download it as a PDF, a phone-calendar file (.ics) or an image.
-// Everything stays in the visitor's own browser (localStorage "tools:routine") — nothing is sent anywhere.
+// PUBLIC TOOL → ROUTINE BUILDER + DAILY TRACKER.
+//  ✅ My day: the routine becomes a checklist for any date (‹ › / week strip / month grid / date picker). Tick blocks,
+//     edit one day only (override) or save it as the routine; % per day, 🔥 streak (days ≥ 70%), month heat-map.
+//  📝 Plan: build the routine; download it as a PDF, a phone-calendar file (.ics) or an image.
+// Everything stays in the visitor's own browser (localStorage "tools:routine" + "tools:routine-days") — nothing is sent anywhere.
 // Only an anonymous count ("routine PDF downloaded") goes to GoatCounter.
 import Base from '../../layouts/Base.astro';
 ---
@@ -10,11 +13,46 @@ import Base from '../../layouts/Base.astro';
       <a class="back" href="/tools/">← Free tools</a>
       <p class="kicker">Free tool · Routine Builder</p>
       <h1>Design your day, <em class="sun">then live it.</em></h1>
-      <p class="lead">Pick a template, shape the blocks, and take it with you — as a PDF, straight into your phone’s calendar, or as an image. No login. Nothing leaves your device.</p>
+      <p class="lead">Plan your routine once, then tick it off every day — today, tomorrow or any date. Take it as a PDF, into your phone’s calendar, or as an image. No login. Nothing leaves your device.</p>
+      <div class="tabs" role="tablist" aria-label="Routine">
+        <button type="button" role="tab" id="tab-day" aria-controls="pane-day" aria-selected="true">✅ My day</button>
+        <button type="button" role="tab" id="tab-plan" aria-controls="pane-plan" aria-selected="false">📝 Plan routine</button>
+      </div>
     </div>
   </section>
 
-  <section class="ysection">
+  <section class="ysection" id="pane-day" role="tabpanel" aria-labelledby="tab-day">
+    <div class="wrap md">
+      <div class="ycard day">
+        <div class="dnav">
+          <button type="button" class="ybtn ic" id="prev" aria-label="Previous day">‹</button>
+          <div class="dtitle"><b id="dname">Today</b><span id="dsub"></span></div>
+          <button type="button" class="ybtn ic" id="next" aria-label="Next day">›</button>
+          <label class="ybtn pick" title="Pick a date">📅<input type="date" id="dpick" aria-label="Pick a date" /></label>
+          <button type="button" class="ybtn" id="today">Today</button>
+        </div>
+        <div class="week" id="week" aria-label="This week"></div>
+        <div class="prog"><div class="pbar"><i id="pfill"></i></div><span id="ptext">0 / 0</span><span class="streak" id="streak"></span></div>
+        <ul class="check" id="check" aria-label="Checklist"></ul>
+        <p class="ymsg" id="dmsg" aria-live="polite"></p>
+        <div class="dacts" id="dacts"></div>
+      </div>
+      <div class="dside">
+        <div class="ycard mon">
+          <div class="mhead"><button type="button" class="ybtn ic" id="mprev" aria-label="Previous month">‹</button><b id="mname"></b><button type="button" class="ybtn ic" id="mnext" aria-label="Next month">›</button></div>
+          <div class="mgrid" id="mgrid"></div>
+          <p class="mkey"><i class="k0"></i>none <i class="k1"></i>started <i class="k2"></i>half <i class="k3"></i>70%+</p>
+        </div>
+        <div class="ycard bk">
+          <p class="ylabel">Your data</p>
+          <p class="fine">Saved only in this browser. Take a backup before changing phone or clearing the browser.</p>
+          <div class="ybar"><button type="button" class="ybtn" id="bk">⬇ Backup</button><label class="ybtn">⬆ Restore<input type="file" id="rs" accept=".json,application/json" hidden /></label></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ysection" id="pane-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
     <div class="wrap rb">
       <div class="ycard ed">
         <p class="ylabel">Start from</p>
@@ -64,7 +102,8 @@ import Base from '../../layouts/Base.astro';
     const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
     let r: R = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || clone(TPL.Student); } catch { return clone(TPL.Student); } })();
     // ?t=Template (from the Home "Try it now" strip) → start from that template, keep the name
-    { const qt = new URLSearchParams(location.search).get('t'); if (qt && TPL[qt]) { const keep = r.name; r = clone(TPL[qt]); r.name = keep; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* ignore */ } history.replaceState(null, '', location.pathname); } }
+    let cameFromTemplate = false;
+    { const qt = new URLSearchParams(location.search).get('t'); if (qt && TPL[qt]) { cameFromTemplate = true; const keep = r.name; r = clone(TPL[qt]); r.name = keep; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch { /* ignore */ } history.replaceState(null, '', location.pathname); } }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} };
     const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
     const dur = (b: Block) => { let d = mins(b.e) - mins(b.s); if (d <= 0) d += 1440; return d; };
@@ -91,6 +130,7 @@ import Base from '../../layouts/Base.astro';
     }
     let t = 0;
     const changed = () => { save(); check(); clearTimeout(t); t = window.setTimeout(paint, 120); };
+    // (the ✅ My day tab re-reads the routine whenever it opens)
     $('tpl').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tpl]'); if (!b) return; const keepName = r.name; r = clone(TPL[b.dataset.tpl!]); r.name = keepName; save(); editor(); paint(); });
     $('title').addEventListener('input', (e) => { r.title = (e.target as HTMLInputElement).value; changed(); });
     $('name').addEventListener('input', (e) => { r.name = (e.target as HTMLInputElement).value; changed(); });
@@ -158,9 +198,125 @@ import Base from '../../layouts/Base.astro';
       $('msg').textContent = 'Calendar file downloaded ✓ — open it to add every block to your phone’s calendar.';
     });
 
+    // ================= ✅ MY DAY — daily checklist tracker =================
+    type DayRec = { done: string[]; blocks?: Block[] };
+    const DKEY = 'tools:routine-days';
+    let days: Record<string, DayRec> = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch { return {}; } })();
+    const saveDays = () => { try { localStorage.setItem(DKEY, JSON.stringify(days)); } catch { /* ignore */ } };
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const parse = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+    const add = (k: string, n: number) => { const d = parse(k); d.setDate(d.getDate() + n); return iso(d); };
+    const TODAY = () => iso(new Date());
+    const wd = (k: string) => DAYS[(parse(k).getDay() + 6) % 7];
+    const keyOf = (b: Block) => `${b.s}|${b.t}`;
+    const sortB = (l: Block[]) => [...l].filter((b) => b.s && b.e).sort((a, b) => mins(a.s) - mins(b.s));
+    // always a COPY: editing one day must never change the routine or another day
+    const blocksFor = (k: string): Block[] => clone(days[k]?.blocks ? sortB(days[k].blocks!) : r.days.includes(wd(k)) ? sorted() : []);
+    const pctFor = (k: string) => { const l = blocksFor(k); if (!l.length) return -1; const d = new Set(days[k]?.done ?? []); return Math.round((l.filter((b) => d.has(keyOf(b))).length / l.length) * 100); };
+    let cur = TODAY(), editing = false, ticked = false, month = cur.slice(0, 7);
+
+    function streak() { // consecutive days with ≥70% (days without a routine are skipped; today counts only once it's ≥70%)
+      let n = 0, k = TODAY(); if (pctFor(k) < 70) k = add(k, -1);
+      for (let i = 0; i < 400; i++, k = add(k, -1)) { const p = pctFor(k); if (p === -1) continue; if (p >= 70) n++; else break; }
+      return n;
+    }
+    const tone = (p: number) => (p < 0 ? 'k-' : p === 0 ? 'k0' : p < 50 ? 'k1' : p < 70 ? 'k2' : 'k3');
+    function renderDay() {
+      const d = parse(cur), t = TODAY(), list = blocksFor(cur), done = new Set(days[cur]?.done ?? []), future = cur > t;
+      $('dname').textContent = cur === t ? 'Today' : cur === add(t, 1) ? 'Tomorrow' : cur === add(t, -1) ? 'Yesterday' : d.toLocaleDateString('en-IN', { weekday: 'long' });
+      $('dsub').textContent = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + (days[cur]?.blocks ? ' · edited for this day' : '');
+      ($('dpick') as HTMLInputElement).value = cur;
+      // week strip (Mon–Sun around the chosen day)
+      const mon = add(cur, -((d.getDay() + 6) % 7));
+      $('week').innerHTML = [...Array(7)].map((_, i) => { const k = add(mon, i), p = pctFor(k), dd = parse(k);
+        return `<button type="button" class="wd ${tone(p)} ${k === cur ? 'on' : ''} ${k === t ? 'now' : ''}" data-k="${k}" aria-label="${dd.toDateString()}${p >= 0 ? ', ' + p + '% done' : ''}"><span>${DL[i]}</span><b>${dd.getDate()}</b><i style="--p:${Math.max(0, p)}%"></i></button>`; }).join('');
+      // progress
+      const n = list.filter((b) => done.has(keyOf(b))).length, p = list.length ? Math.round((n / list.length) * 100) : 0;
+      ($('pfill') as HTMLElement).style.width = p + '%';
+      $('ptext').textContent = list.length ? `${n} / ${list.length} done · ${p}%` : 'No routine on this day';
+      const st = streak(); $('streak').textContent = st ? `🔥 ${st}-day streak` : '';
+      // checklist
+      if (!list.length && !editing) {
+        $('check').innerHTML = `<li class="empty">${r.blocks.length ? `Rest day — your routine isn’t set for ${DL[DAYS.indexOf(wd(cur))]}.` : 'No routine yet.'}</li>`;
+      } else if (editing) {
+        $('check').innerHTML = list.map((b, i) => `<li class="edit" data-i="${i}"><input type="time" value="${esc(b.s)}" data-f="s" aria-label="Start" /><input type="time" value="${esc(b.e)}" data-f="e" aria-label="End" /><input class="tt" value="${esc(b.t)}" data-f="t" placeholder="What?" maxlength="40" aria-label="Activity" /><button type="button" class="x" data-del aria-label="Remove">✕</button></li>`).join('') + `<li class="addrow"><button type="button" class="ybtn" id="dadd">+ Add for this day</button></li>`;
+      } else {
+        $('check').innerHTML = list.map((b) => { const k = keyOf(b), on = done.has(k);
+          return `<li class="${on ? 'done' : ''}"><button type="button" class="tick" data-k="${esc(k)}" aria-pressed="${on}" ${future ? 'disabled' : ''} aria-label="${on ? 'Done' : 'Mark done'}: ${esc(b.t || b.c)}"><span class="box">${on ? '✓' : ''}</span><span class="tm">${t12(b.s)}</span><span class="nm">${esc(b.t || b.c)}</span><span class="cat" style="color:${CAT[b.c]}">${b.c}</span></button></li>`; }).join('');
+      }
+      $('dmsg').textContent = future && list.length && !editing ? 'You can tick these on the day — or edit the plan for it now.' : '';
+      $('dacts').innerHTML = editing
+        ? `<button type="button" class="ybtn primary" data-a="done">✓ Done editing</button><button type="button" class="ybtn" data-a="asroutine">Use as my routine for every day</button>`
+        : `<button type="button" class="ybtn" data-a="edit">✏ Edit this day</button>${days[cur]?.blocks ? '<button type="button" class="ybtn" data-a="reset">↺ Back to my routine</button>' : ''}${!list.length ? '<button type="button" class="ybtn" data-a="addday">+ Add plan for this day</button>' : ''}<button type="button" class="ybtn" data-a="plan">📝 Change routine</button>`;
+      renderMonth();
+    }
+    function renderMonth() {
+      const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7, t = TODAY();
+      $('mname').textContent = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+      $('mgrid').innerHTML = DL.map((x) => `<span class="mh">${x[0]}</span>`).join('') + '<span></span>'.repeat(lead) +
+        [...Array(n)].map((_, i) => { const k = iso(new Date(y, m - 1, i + 1)), p = pctFor(k);
+          return `<button type="button" class="md ${tone(p)} ${k === cur ? 'on' : ''} ${k === t ? 'now' : ''}" data-k="${k}" title="${k}${p >= 0 ? ' · ' + p + '%' : ''}">${i + 1}</button>`; }).join('');
+    }
+    const go = (k: string) => { if (!k) return; cur = k; month = k.slice(0, 7); editing = false; renderDay(); };
+    $('prev').addEventListener('click', () => go(add(cur, -1)));
+    $('next').addEventListener('click', () => go(add(cur, 1)));
+    $('today').addEventListener('click', () => go(TODAY()));
+    $('dpick').addEventListener('change', (e) => go((e.target as HTMLInputElement).value));
+    $('week').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-k]'); if (b) go(b.dataset.k!); });
+    $('mgrid').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-k]'); if (b) go(b.dataset.k!); });
+    $('mprev').addEventListener('click', () => { const [y, m] = month.split('-').map(Number); month = iso(new Date(y, m - 2, 1)).slice(0, 7); renderMonth(); });
+    $('mnext').addEventListener('click', () => { const [y, m] = month.split('-').map(Number); month = iso(new Date(y, m, 1)).slice(0, 7); renderMonth(); });
+    $('check').addEventListener('click', (e) => {
+      const tk = (e.target as HTMLElement).closest<HTMLElement>('.tick');
+      if (tk && !(tk as HTMLButtonElement).disabled) {
+        const rec = (days[cur] ??= { done: [] }), k = tk.dataset.k!;
+        rec.done = rec.done.includes(k) ? rec.done.filter((x) => x !== k) : [...rec.done, k];
+        saveDays(); renderDay();
+        if (!ticked) { ticked = true; track('tool-routine-tick', 'Routine → ticked a day'); }
+        if (pctFor(cur) === 100) $('dmsg').textContent = '🎉 Full day done. See you tomorrow!';
+        return;
+      }
+      const del = (e.target as HTMLElement).closest('[data-del]');
+      if (del) { const i = Number(del.closest<HTMLElement>('li')!.dataset.i); const l = blocksFor(cur); l.splice(i, 1); (days[cur] ??= { done: [] }).blocks = l; saveDays(); renderDay(); return; }
+      if ((e.target as HTMLElement).closest('#dadd')) { const l = blocksFor(cur), last = l[l.length - 1]; l.push(B(last?.e || '09:00', last?.e ? add2(last.e) : '10:00', '', 'Other')); (days[cur] ??= { done: [] }).blocks = l; saveDays(); renderDay(); ($('check').querySelector('li.edit:last-of-type .tt') as HTMLInputElement | null)?.focus(); }
+    });
+    const add2 = (t: string) => { const h = Math.min(23, Number(t.slice(0, 2)) + 1); return `${String(h).padStart(2, '0')}${t.slice(2)}`; };
+    $('check').addEventListener('change', (e) => { // edits for THIS day only (saved as an override)
+      const el = e.target as HTMLInputElement, li = el.closest<HTMLElement>('li.edit'); if (!li || !el.dataset.f) return;
+      const l = blocksFor(cur), b = l[Number(li.dataset.i)]; (b as Record<string, string>)[el.dataset.f] = el.value;
+      (days[cur] ??= { done: [] }).blocks = l; saveDays();
+    });
+    $('dacts').addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'edit' || a === 'addday') { if (a === 'addday' && !blocksFor(cur).length) (days[cur] ??= { done: [] }).blocks = r.blocks.length ? clone(sorted()) : [B('09:00', '10:00', '', 'Other')]; editing = true; saveDays(); renderDay(); }
+      if (a === 'done') { editing = false; renderDay(); }
+      if (a === 'reset' && confirm('Use your normal routine for this day again? Your edits for this day will be removed.')) { delete days[cur].blocks; saveDays(); renderDay(); }
+      if (a === 'asroutine' && confirm('Make this day’s plan your routine for every day?')) { r.blocks = clone(blocksFor(cur)); delete days[cur].blocks; save(); saveDays(); editing = false; editor(); paint(); renderDay(); $('dmsg').textContent = 'Saved as your routine ✓'; }
+      if (a === 'plan') tab('plan');
+    });
+    // backup / restore (both keys, one file)
+    $('bk').addEventListener('click', () => download(new Blob([JSON.stringify({ app: 'ascent-routine', v: 1, at: new Date().toISOString(), routine: r, days }, null, 1)], { type: 'application/json' }), `my-routine-backup-${TODAY()}.json`));
+    $('rs').addEventListener('change', async (e) => {
+      const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
+      try { const j = JSON.parse(await f.text()); if (j?.app !== 'ascent-routine') throw 0;
+        if (!confirm('Replace the routine and checklist on this device with this backup?')) return;
+        r = j.routine; days = j.days || {}; save(); saveDays(); editor(); paint(); renderDay(); $('dmsg').textContent = 'Backup restored ✓';
+      } catch { $('dmsg').textContent = 'That file isn’t a routine backup.'; }
+    });
+    // tabs
+    function tab(w: 'day' | 'plan') {
+      $('tab-day').setAttribute('aria-selected', String(w === 'day')); $('tab-plan').setAttribute('aria-selected', String(w === 'plan'));
+      $('pane-day').hidden = w !== 'day'; $('pane-plan').hidden = w !== 'plan';
+      if (w === 'day') renderDay(); else paint();
+      try { sessionStorage.setItem('routine:tab', w); } catch { /* ignore */ }
+    }
+    $('tab-day').addEventListener('click', () => tab('day'));
+    $('tab-plan').addEventListener('click', () => tab('plan'));
+
     editor();
     (document.fonts?.ready ?? Promise.resolve()).then(paint);
     paint();
+    tab(cameFromTemplate ? 'plan' : ((sessionStorage.getItem('routine:tab') as 'day' | 'plan' | null) ?? 'day'));
   </script>
 </Base>
 
@@ -177,7 +333,9 @@ import Base from '../../layouts/Base.astro';
   .ed :global(input:focus), .ed :global(select:focus) { outline: 2px solid var(--accent); outline-offset: 1px; }
   .blk { margin-top: 8px; }
   .blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .blocks :global(li) { display: grid; grid-template-columns: 10px 104px 14px 104px minmax(0, 1fr) 96px 34px; gap: 8px; align-items: center; }
+  /* block row: times + category + remove on line 1, the activity name gets the full width on line 2 (no more cut-off names) */
+  .blocks :global(li) { display: grid; grid-template-columns: 10px minmax(0, 1fr) 14px minmax(0, 1fr) 118px 34px; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 14px; }
+  .blocks :global(.tt) { grid-column: 2 / 6; grid-row: 2; }
   .blocks :global(.dot) { width: 10px; height: 10px; border-radius: 50%; }
   .blocks :global(.to) { color: var(--muted); text-align: center; }
   .blocks :global(.x) { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
@@ -188,12 +346,82 @@ import Base from '../../layouts/Base.astro';
   .dl { justify-content: flex-start; }
   @media (max-width: 960px) { .rb { grid-template-columns: minmax(0, 1fr); } .side { position: static; } }
   @media (max-width: 560px) {
-    .blocks :global(li) { grid-template-columns: 10px minmax(0, 1fr) 14px minmax(0, 1fr) 34px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; }
-    .blocks :global(.tt) { grid-column: 2 / 5; }
+    .blocks :global(li) { grid-template-columns: 10px minmax(0, 1fr) 14px minmax(0, 1fr) 34px; }
+    .blocks :global(.tt) { grid-column: 2 / 5; grid-row: auto; }
     .blocks :global(select) { grid-column: 2 / 5; }
     .blocks :global(.x) { grid-row: 1; grid-column: 5; }
     .blocks :global(input[type=time]) { padding: 10px 6px; font-size: 13px; text-align: center; }
     .blocks :global(input[type=time]::-webkit-calendar-picker-indicator) { display: none; }
     .dl :global(.ybtn) { flex: 1; justify-content: center; }
+  }
+  /* ---------- tabs ---------- */
+  .tabs { display: inline-flex; gap: 6px; margin-top: 22px; padding: 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+  .tabs button { border: 0; background: none; color: var(--muted); font: 600 15px 'Inter', sans-serif; padding: 11px 20px; border-radius: 999px; cursor: pointer; }
+  .tabs button[aria-selected='true'] { color: #2a1206; background: linear-gradient(180deg, #ffb877, #e0703a); box-shadow: 0 6px 18px -8px rgba(240,121,76,.8); }
+  /* ---------- ✅ My day ---------- */
+  .md { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .day { display: grid; gap: 14px; }
+  .dnav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dnav .ic, .mhead .ic { width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 20px; }
+  .dtitle { flex: 1; min-width: 150px; display: grid; }
+  .dtitle b { font: 600 1.6rem/1.1 'Fraunces', serif; }
+  .dtitle span { font-size: .85rem; color: var(--muted); }
+  .pick { position: relative; overflow: hidden; }
+  .pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .week :global(.wd) { display: grid; justify-items: center; gap: 2px; padding: 8px 2px 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; font: 500 11px 'Inter', sans-serif; }
+  .week :global(.wd span) { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .week :global(.wd b) { font: 600 17px 'Inter', sans-serif; }
+  .week :global(.wd i) { width: 70%; height: 4px; border-radius: 99px; background: linear-gradient(90deg, #e0703a var(--p), color-mix(in srgb, var(--ink) 10%, transparent) var(--p)); }
+  .week :global(.wd.k-) :global(i) { visibility: hidden; }
+  .week :global(.wd.now) { border-color: #e8a86a; }
+  .week :global(.wd.on) { background: linear-gradient(180deg, color-mix(in srgb, #e0703a 28%, var(--bg)), var(--bg)); border-color: #e0703a; }
+  .prog { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pbar { flex: 1; min-width: 140px; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+  .pbar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #e0703a, #ffc58a); transition: width .4s cubic-bezier(.2,.8,.2,1); }
+  #ptext { font: 600 13px 'JetBrains Mono', monospace; color: #e8b27a; }
+  .streak { font: 600 13px 'Inter', sans-serif; color: #ffb877; }
+  .check { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .check :global(.tick) { width: 100%; display: grid; grid-template-columns: 28px 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; cursor: pointer; font: 500 15px 'Inter', sans-serif; transition: border-color .2s, background .2s; }
+  .check :global(.tick:hover:not(:disabled)) { border-color: #e8a86a; }
+  .check :global(.tick:disabled) { cursor: default; opacity: .75; }
+  .check :global(.box) { width: 26px; height: 26px; border-radius: 8px; border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); display: grid; place-items: center; font-weight: 800; color: #2a1206; }
+  .check :global(.tm) { font: 600 13px 'JetBrains Mono', monospace; color: var(--muted); }
+  .check :global(.cat) { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
+  .check :global(li.done .tick) { background: color-mix(in srgb, #5fbf88 8%, var(--bg)); border-color: color-mix(in srgb, #5fbf88 40%, var(--line)); }
+  .check :global(li.done .box) { background: linear-gradient(135deg, #7fd8a0, #3fa86a); border-color: transparent; }
+  .check :global(li.done .nm) { text-decoration: line-through; color: var(--muted); }
+  .check :global(.empty) { padding: 18px; border-radius: 14px; border: 1px dashed var(--line); color: var(--muted); text-align: center; }
+  .check :global(li.edit) { display: grid; grid-template-columns: 96px 96px minmax(0, 1fr) 34px; gap: 8px; align-items: center; }
+  .check :global(li.edit input) { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 14px 'Inter', sans-serif; min-width: 0; }
+  .check :global(.x) { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+  .dacts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dside { display: grid; gap: 14px; position: sticky; top: 90px; }
+  .mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .mhead b { font: 600 1.15rem 'Fraunces', serif; }
+  .mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .mgrid :global(.mh) { text-align: center; font: 600 11px 'Inter', sans-serif; color: var(--muted); padding-bottom: 4px; }
+  .mgrid :global(.md) { aspect-ratio: 1; border-radius: 9px; border: 1px solid transparent; font: 600 12px 'Inter', sans-serif; color: var(--ink); cursor: pointer; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .mgrid :global(.md.k0) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .mgrid :global(.md.k1) { background: rgba(224,112,58,.25); }
+  .mgrid :global(.md.k2) { background: rgba(224,112,58,.5); }
+  .mgrid :global(.md.k3) { background: linear-gradient(135deg, #ffb877, #e0703a); color: #2a1206; }
+  .mgrid :global(.md.now) { border-color: #e8a86a; }
+  .mgrid :global(.md.on) { outline: 2px solid #ffb877; outline-offset: 1px; }
+  .mkey { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0 0; font-size: .75rem; color: var(--muted); }
+  .mkey i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: -6px; }
+  .mkey .k0 { background: color-mix(in srgb, var(--ink) 10%, transparent); } .mkey .k1 { background: rgba(224,112,58,.25); } .mkey .k2 { background: rgba(224,112,58,.5); } .mkey .k3 { background: #e0703a; }
+  .bk .fine { margin: 0 0 10px; font-size: .85rem; color: var(--muted); }
+  @media (max-width: 960px) { .md { grid-template-columns: minmax(0, 1fr); } .dside { position: static; } }
+  @media (max-width: 560px) {
+    .tabs { display: flex; } .tabs button { flex: 1; padding: 11px 10px; font-size: 14px; }
+    .check :global(.tick) { grid-template-columns: 26px minmax(0, 1fr) auto; }
+    .check :global(.tm) { grid-column: 2; grid-row: 2; font-size: 12px; }
+    .check :global(.nm) { grid-column: 2; grid-row: 1; }
+    .check :global(.cat) { grid-row: 1 / 3; }
+    .check :global(.box) { grid-row: 1 / 3; }
+    .check :global(li.edit) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px; }
+    .check :global(li.edit .tt) { grid-column: 1 / 3; }
+    .dnav .pick, #today { padding-inline: 12px; }
   }
 </style>
