@@ -14,8 +14,8 @@ const started = dmy(new Date(Math.min(...times)));
 const latest = dmy(new Date(Math.max(...times)));
 const nn = (n: number) => String(n).padStart(2, '0');
 
-// Circle Summit mark (same geometry as public/brand/ascent-mark.svg)
-const mark = (id: string) => `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="20" y1="90" x2="80" y2="8"><stop offset="0" stop-color="#9c7a3c"/><stop offset=".45" stop-color="#f3dc9a"/><stop offset=".7" stop-color="#c9a256"/><stop offset="1" stop-color="#fff1c4"/></linearGradient><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M22 76 L50 10 L78 76" fill="none" stroke="#000" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><g fill="none" stroke="url(#${id}g)" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="56" r="34" stroke-width="5" mask="url(#${id}m)"/><path d="M22 76 L50 10 L78 76" stroke-width="8"/><path d="M32 62 L42 55 L50 59 L62 48" stroke-width="4"/></g><circle cx="62" cy="48" r="4" fill="url(#${id}g)"/></svg>`;
+// brand emblem (copper rising peaks, 29 Nov 2026) — the same art as the header logo
+const mark = (_id: string) => `<img src="/brand/emblem.webp" alt="" width="96" height="96" loading="lazy" decoding="async" />`;
 ---
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" />
@@ -206,7 +206,7 @@ const mark = (id: string) => `<svg viewBox="0 0 100 100" aria-hidden="true"><def
   .cv-series { margin: 0; font: 600 calc(var(--W) * .03) / 1 'Inter', sans-serif; letter-spacing: .32em; text-transform: uppercase; color: #cdb57a; }
   .cv-series i { font-style: normal; opacity: .6; }
   .cv-mark { width: 30%; margin: 12% 0 7%; filter: drop-shadow(0 1px 0 rgba(0,0,0,.55)) drop-shadow(0 -1px 0 rgba(255,255,255,.08)); }
-  .cv-mark svg { display: block; width: 100%; }
+  .cv-mark svg, .cv-mark img { display: block; width: 100%; height: auto; }
   .cv-title { margin: 0; font: 600 calc(var(--W) * .135) / 1 'Fraunces', serif; letter-spacing: .08em; text-transform: uppercase;
     background: linear-gradient(100deg, #a98545 0%, #f6e3a6 30%, #c49c52 52%, #fff2c6 70%, #b08b49 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 rgba(0,0,0,.5)); }
   .cv-rule { width: 22%; height: 1px; margin: 6% 0 5%; background: linear-gradient(90deg, transparent, #cdb57a, transparent); }
@@ -227,8 +227,8 @@ const mark = (id: string) => `<svg viewBox="0 0 100 100" aria-hidden="true"><def
   .ic-hand { margin: 0; font: 600 calc(var(--W) * .07) / 1.15 'Caveat', cursive; color: #f2e9d0; transform: rotate(-2deg); }
   .ic-hand b { color: #f3c879; font-weight: 700; }
   .ic-fine { margin: auto 0 0; font: 400 calc(var(--W) * .03) / 1.5 'Inter', sans-serif; color: rgba(223,233,226,.6); }
-  .ic-mark { width: 14%; margin-top: 8%; opacity: .55; }
-  .ic-mark svg { display: block; width: 100%; }
+  .ic-mark { width: 18%; margin-top: 8%; opacity: .9; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  .ic-mark img { display: block; width: 100%; height: auto; }
 
   /* ============ Paper pages ============ */
   .pg { --ink: #2a2622; --muted: #6d6157; --line: #e4dccf; --surface: #fffdf8; --bg: #fbf8f1; --accent: #c8452a; --accent-2: #d23c68; --pen: #1f3f8f; --red: #c0392b;
