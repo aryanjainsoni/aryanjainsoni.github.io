@@ -22,17 +22,55 @@ if (btn && panel) {
     .observe(document.querySelector('.insbtn') || document.body, { subtree: true, attributes: true, childList: true });
 }
 
-// YANTRA icon: while hovered, the popped-out disc tilts toward the mouse (±16°)
+// YANTRA 3D disc (header). Hover opens it; the open disc tilts toward the mouse (--rx/--ry, ±14°).
+// Hold the mouse (or move while pressed) and drag → spin it freely, 360° any way (--ax/--ay); let go → it keeps turning
+// and slows down (momentum). A real drag cancels the click; a plain click opens Yantra. Leaving → eases back to the front.
 const yb = document.querySelector<HTMLElement>('.yantrabtn');
 if (yb && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  let raf = 0;
-  yb.addEventListener('pointermove', (e) => {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => {
-      const r = yb.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2 + 60;
-      const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 90)), dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 90));
-      yb.style.setProperty('--ry', `${(dx * 16).toFixed(1)}deg`); yb.style.setProperty('--rx', `${(-dy * 16).toFixed(1)}deg`);
-    });
+  const disc = yb.querySelector<HTMLElement>('.yt')!;
+  const set = (k: string, v: number) => yb.style.setProperty(k, `${v.toFixed(1)}deg`);
+  let ax = 0, ay = 0, vx = 0, vy = 0, lx = 0, ly = 0, lt = 0, down = false, dragging = false, moved = false, hold = 0, coast = 0, raf = 0;
+  const tilt = (e: PointerEvent) => {
+    const r = disc.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 90)), dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 90));
+    set('--ry', dx * 14); set('--rx', -dy * 14);
+  };
+  const startDrag = () => { if (dragging) return; dragging = true; cancelAnimationFrame(coast); yb.classList.add('open', 'dragging'); yb.classList.remove('coasting'); set('--rx', 0); set('--ry', 0); };
+  disc.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); down = true; moved = false; lx = e.clientX; ly = e.clientY; lt = performance.now(); vx = vy = 0;
+    disc.setPointerCapture(e.pointerId);
+    hold = window.setTimeout(startDrag, 180); // long-press → grab
   });
-  yb.addEventListener('pointerleave', () => { yb.style.setProperty('--rx', '0deg'); yb.style.setProperty('--ry', '0deg'); });
+  disc.addEventListener('pointermove', (e) => {
+    if (!down) { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => tilt(e)); return; }
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    if (!dragging && Math.hypot(dx, dy) > 5) startDrag(); // or just start moving
+    if (!dragging) return;
+    moved = true;
+    const now = performance.now(), dt = Math.max(8, now - lt);
+    ay += dx * 0.6; ax -= dy * 0.6; vy = (dx * 0.6) / dt * 16; vx = (-dy * 0.6) / dt * 16;
+    set('--ay', ay); set('--ax', ax); lx = e.clientX; ly = e.clientY; lt = now;
+  });
+  const release = (e: PointerEvent) => {
+    if (!down) return; down = false; clearTimeout(hold);
+    try { disc.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+    if (!dragging) return;
+    dragging = false; yb.classList.remove('dragging'); yb.classList.add('coasting');
+    const step = () => { // momentum: keep turning, slow down
+      vx *= 0.95; vy *= 0.95; ax += vx; ay += vy; set('--ax', ax); set('--ay', ay);
+      if (Math.abs(vx) + Math.abs(vy) > 0.15) coast = requestAnimationFrame(step);
+      else { yb.classList.remove('coasting'); if (!yb.matches(':hover')) close(); }
+    };
+    coast = requestAnimationFrame(step);
+  };
+  disc.addEventListener('pointerup', release);
+  disc.addEventListener('pointercancel', release);
+  yb.addEventListener('click', (e) => { if (moved) { e.preventDefault(); moved = false; } }); // a drag is not a click
+  const close = () => { // back to the front, the short way round
+    ax = ((ax % 360) + 540) % 360 - 180; ay = ((ay % 360) + 540) % 360 - 180;
+    yb.classList.add('coasting'); set('--ax', ax); set('--ay', ay);
+    requestAnimationFrame(() => { yb.classList.remove('coasting', 'open'); ax = ay = 0; set('--ax', 0); set('--ay', 0); set('--rx', 0); set('--ry', 0); });
+  };
+  yb.addEventListener('pointerleave', () => { if (!down && !yb.classList.contains('coasting')) close(); });
 }
