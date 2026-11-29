@@ -3,7 +3,9 @@
 // Storage (this browser only, never sent anywhere):
 //   goals:2026-11-28  -> { "<daily id>": true }                 (one per day)
 //   goals:2026-W48    -> { "<weekly id>@wed": true }             (one per ISO week, ticked by weekday)
-//   goals:config      -> your edited goal list (names, times, days) — overrides the public defaults
+//   goals:lists       -> [{ from: '2026-11-29', daily, weekly }] — the list in force FROM that day on (older days keep theirs)
+//   goals:only:<day>  -> { daily, weekly } — a list for that ONE day only
+//   goals:config      -> copy of the newest list (Settings → reminders read it)
 // The Google Sheet stays the master record; Export / Import moves everything between devices.
 import { site } from '../data/site';
 import { goals } from '../data/profile';
@@ -42,6 +44,7 @@ import { goals } from '../data/profile';
           <div class="ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" /><circle class="fg" cx="22" cy="22" r="19" /></svg><span data-pct>0%</span></div>
         </header>
         <p class="future" data-future hidden>That day hasn’t happened yet — come back then.</p>
+        <p class="own" data-own hidden>✦ This day has its own list (edited for this day only).</p>
         <div data-daily></div>
         <p class="done" data-done>—</p>
       </div>
@@ -103,7 +106,7 @@ import { goals } from '../data/profile';
   <!-- ============ EDITOR ============ -->
   <dialog id="editor" class="editor" aria-label="Edit goals">
     <form method="dialog" class="ehead">
-      <div><p class="label">Edit goals</p><h2>Your list, your rules.</h2></div>
+      <div><p class="label">Edit goals · <span data-edit-for>Today</span></p><h2>Your list, your rules.</h2></div>
       <button class="x" aria-label="Close">✕</button>
     </form>
     <p class="fine privacy">🔒 Your edits are saved only in this browser — they are <b>not</b> published on the website. Private items (like medicine) are safe to add here.</p>
@@ -116,8 +119,15 @@ import { goals } from '../data/profile';
     <div class="erows" data-edit-weekly></div>
     <button type="button" class="add" data-add="weekly">+ Add weekly goal</button>
 
+    <fieldset class="escope">
+      <legend>Save this list for</legend>
+      <label><input type="radio" name="escope" value="from" checked /> <span data-scope-from>Today and every day after</span></label>
+      <label><input type="radio" name="escope" value="only" /> <span data-scope-only>Only today</span></label>
+      <p class="fine">Days before it always keep the list they had — their ticks and % never change.</p>
+      <p class="fine own-note" data-own-note hidden>This day already has its own list. <button type="button" class="link" id="edit-unown">Use my normal list for this day again</button></p>
+    </fieldset>
     <div class="efoot">
-      <button type="button" class="link danger" id="edit-reset">Reset to default list</button>
+      <button type="button" class="link danger" id="edit-reset">Load default list</button>
       <div class="ebtns">
         <button type="button" class="btn ghost small-btn" id="edit-cancel">Cancel</button>
         <button type="button" class="btn primary small-btn" id="edit-save">Save</button>
@@ -158,13 +168,28 @@ import { goals } from '../data/profile';
         const c = load('config');
         return c && Array.isArray(c.daily) && Array.isArray(c.weekly) ? c : JSON.parse(JSON.stringify(DEFAULTS));
       };
-      let CFG = getConfig();
-      const sortedDaily = () => {
-        const byTime = (a, b) => (a.time || '99') .localeCompare(b.time || '99');
-        const cats = [...new Set([...CATS, ...CFG.daily.map((g) => g.cat || 'Other')])];
-        return cats.map((c) => ({ cat: c, list: CFG.daily.filter((g) => (g.cat || 'Other') === c).sort(byTime) })).filter((g) => g.list.length);
+      // ---------- Lists per day: editing today never rewrites yesterday ----------
+      const clone = (x) => JSON.parse(JSON.stringify(x));
+      const pickList = (c) => ({ daily: clone(c.daily || []), weekly: clone(c.weekly || []) });
+      const loadLists = () => {
+        let l = null; try { l = JSON.parse(localStorage.getItem('goals:lists') || 'null'); } catch {}
+        if (!Array.isArray(l) || !l.length) l = [{ from: '0000-00-00', ...pickList(getConfig()) }]; // first run: the old single list covers all past days
+        return l.filter((e) => e && typeof e.from === 'string' && Array.isArray(e.daily)).sort((a, b) => a.from.localeCompare(b.from));
       };
-      const dayPct = (k) => { const v = load(k); const n = CFG.daily.length; return n ? CFG.daily.filter((g) => v[g.id]).length / n : 0; };
+      let LISTS = loadLists(), ONLY = {};
+      const baseFor = (k) => { let e = LISTS[0]; for (const x of LISTS) if (x.from <= k) e = x; return e; };
+      const onlyFor = (k) => {
+        if (!(k in ONLY)) { let v = null; try { v = JSON.parse(localStorage.getItem('goals:only:' + k) || 'null'); } catch {} ONLY[k] = v && Array.isArray(v.daily) ? v : null; }
+        return ONLY[k];
+      };
+      const listFor = (k) => { const o = onlyFor(k), b = baseFor(k); return o ? { daily: o.daily, weekly: o.weekly || b.weekly, only: true } : { daily: b.daily, weekly: b.weekly, only: false }; };
+      const reloadLists = () => { LISTS = loadLists(); ONLY = {}; };
+      // groups by category (in the order you arranged them), goals in your order
+      const sortedDaily = (list) => {
+        const cats = [...new Set(list.map((g) => g.cat || 'Other'))];
+        return cats.map((c) => ({ cat: c, list: list.filter((g) => (g.cat || 'Other') === c) })).filter((g) => g.list.length);
+      };
+      const dayPct = (k) => { const v = load(k), L = listFor(k).daily, n = L.length; return n ? L.filter((g) => v[g.id]).length / n : 0; };
 
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const todayKey = ymd(today);
@@ -187,8 +212,9 @@ import { goals } from '../data/profile';
       const dayPanel = $('[data-scope="day"]');
       const pick = $('#pick'); pick.max = todayKey;
       const renderDaily = (k, readOnly) => {
-        const v = load(k);
-        $('[data-daily]', dayPanel).innerHTML = sortedDaily().map((g) => `
+        const v = load(k), L = listFor(k);
+        $('[data-own]').hidden = !L.only;
+        $('[data-daily]', dayPanel).innerHTML = sortedDaily(L.daily).map((g) => `
           <div class="cat"><p class="catname">${esc(g.cat)}</p><ul>
           ${g.list.map((x) => `<li><label class="chk">
               <input type="checkbox" data-id="${esc(x.id)}" ${v[x.id] ? 'checked' : ''} ${readOnly ? 'disabled' : ''}/>
@@ -208,6 +234,7 @@ import { goals } from '../data/profile';
       // ---------- WEEK (Mon–Sun grid) ----------
       const weekPanel = $('[data-scope="week"]');
       const renderWeekly = (d, readOnly) => {
+        const WL = listFor(ymd(d)).weekly;
         const w = isoWeek(d);
         const mon = monday(d);
         // Settings -> Week starts: Sunday shows Sun..Sat. Ticks are still stored per ISO week (Mon-Sun) + day name.
@@ -219,7 +246,7 @@ import { goals } from '../data/profile';
         $('#week-title').textContent = `${dates[0].toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${dates[6].toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
         $('[data-week-label]').textContent = `Week ${w.week}${ymd(monday(today)) === ymd(mon) ? ' · this week' : ''}`;
         const head = `<thead><tr><th class="tname">Task</th>${cell.map((c, i) => `<th class="${ymd(dates[i]) === todayKey ? 'today' : ''}">${DAYLBL[c.dd]}<small>${dates[i].getDate()}</small></th>`).join('')}<th class="tcount">Done</th></tr></thead>`;
-        const body = CFG.weekly.map((t) => {
+        const body = WL.map((t) => {
           const ticks = cell.filter((_, i) => has(t.id, i)).length;
           const target = Math.max(1, Number(t.target) || 1);
           return `<tr class="${ticks >= target ? 'met' : ''}">
@@ -234,8 +261,8 @@ import { goals } from '../data/profile';
             <td class="tcount">${Math.min(ticks, target)}/${target}</td></tr>`;
         }).join('');
         $('[data-weekly]').innerHTML = head + `<tbody>${body}</tbody>`;
-        const total = CFG.weekly.reduce((s, t) => s + Math.max(1, Number(t.target) || 1), 0);
-        const doneCount = () => CFG.weekly.reduce((s, t) => s + Math.min(cell.filter((_, i) => has(t.id, i)).length, Math.max(1, Number(t.target) || 1)), 0);
+        const total = WL.reduce((s, t) => s + Math.max(1, Number(t.target) || 1), 0);
+        const doneCount = () => WL.reduce((s, t) => s + Math.min(cell.filter((_, i) => has(t.id, i)).length, Math.max(1, Number(t.target) || 1)), 0);
         $$('input[data-wid]', weekPanel).forEach((b) => b.addEventListener('change', () => {
           const k = b.dataset.wk, cur = load(k); cur[b.dataset.wid] = b.checked; save(k, cur);
           renderWeekly(d, readOnly);
@@ -312,17 +339,18 @@ import { goals } from '../data/profile';
         $('[data-stat="week"]').textContent = avg(monday(today)) + '%';
         $('[data-stat="month"]').textContent = avg(new Date(today.getFullYear(), today.getMonth(), 1)) + '%';
 
-        const counts = Object.fromEntries(CFG.daily.map((g) => [g.id, 0]));
+        const TL = listFor(todayKey).daily;
+        const counts = Object.fromEntries(TL.map((g) => [g.id, 0]));
         let logged = 0;
         for (let i = 0; i < 30; i++) {
           const v = load(ymd(addDays(today, -i)));
           if (!Object.values(v).some(Boolean)) continue;
           logged++;
-          CFG.daily.forEach((g) => { if (v[g.id]) counts[g.id]++; });
+          TL.forEach((g) => { if (v[g.id]) counts[g.id]++; });
         }
         $('[data-logged]').textContent = logged;
-        if (logged && CFG.daily.length) {
-          const ranked = CFG.daily.map((g) => ({ ...g, n: counts[g.id] })).sort((a, b) => b.n - a.n);
+        if (logged && TL.length) {
+          const ranked = TL.map((g) => ({ ...g, n: counts[g.id] })).sort((a, b) => b.n - a.n);
           $('[data-best-habit]').textContent = `${ranked[0].name} · ${ranked[0].n}/${logged}`;
           const w = ranked[ranked.length - 1];
           $('[data-weak-habit]').textContent = `${w.name} · ${w.n}/${logged}`;
@@ -339,18 +367,22 @@ import { goals } from '../data/profile';
       const renderEditor = () => {
         $('[data-edit-daily]').innerHTML = draft.daily.map((g, i) => `
           <div class="erow" data-i="${i}" data-kind="daily">
+            <button type="button" class="grip" data-grip aria-label="Move ${esc(g.name) || 'goal'} — drag, or use the arrow keys" title="Drag to reorder (long-press on phones)"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></button>
             <input class="ename" aria-label="Goal name" value="${esc(g.name)}" placeholder="Goal name" data-f="name"/>
             <select aria-label="Category" data-f="cat">${CATS.map((c) => `<option ${((g.cat || 'Other') === c) ? 'selected' : ''}>${c}</option>`).join('')}</select>
             <input type="time" aria-label="Time (optional)" value="${esc(g.time || '')}" data-f="time"/>
             <button type="button" class="del" aria-label="Remove ${esc(g.name)}" data-del>✕</button>
+            ${i === 0 ? `<button type="button" class="ins top" data-ins="before" aria-label="Add a goal above">+</button>` : ''}<button type="button" class="ins" data-ins="after" aria-label="Add a goal below ${esc(g.name)}">+</button>
           </div>`).join('');
         $('[data-edit-weekly]').innerHTML = draft.weekly.map((t, i) => `
           <div class="erow wrow" data-i="${i}" data-kind="weekly">
+            <button type="button" class="grip" data-grip aria-label="Move ${esc(t.name) || 'goal'} — drag, or use the arrow keys" title="Drag to reorder (long-press on phones)"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></button>
             <input class="ename" aria-label="Task name" value="${esc(t.name)}" placeholder="Task name" data-f="name"/>
             <div class="days" role="group" aria-label="Planned days">${DAYS.map((dd) => `<button type="button" class="dchip ${(t.days || []).includes(dd) ? 'on' : ''}" data-day="${dd}" aria-pressed="${(t.days || []).includes(dd)}">${DAYLBL[dd].slice(0, 2)}</button>`).join('')}</div>
             <label class="tgt">×<input type="number" min="1" max="7" value="${Number(t.target) || 1}" aria-label="Times per week" data-f="target"/>/wk</label>
             <input type="time" aria-label="Time (optional)" value="${esc(t.time || '')}" data-f="time"/>
             <button type="button" class="del" aria-label="Remove ${esc(t.name)}" data-del>✕</button>
+            ${i === 0 ? `<button type="button" class="ins top" data-ins="before" aria-label="Add a goal above">+</button>` : ''}<button type="button" class="ins" data-ins="after" aria-label="Add a goal below ${esc(t.name)}">+</button>
           </div>`).join('');
       };
       dlg.addEventListener('input', (e) => {
@@ -358,6 +390,66 @@ import { goals } from '../data/profile';
         const item = draft[row.dataset.kind][row.dataset.i];
         item[e.target.dataset.f] = e.target.dataset.f === 'target' ? Number(e.target.value) || 1 : e.target.value;
       });
+      // a new, empty goal at any position (end, or between two goals) — the cursor lands in its name box
+      const blankOf = (kind) => (kind === 'daily' ? { id: uid('d'), name: '', cat: 'Study' } : { id: uid('w'), name: '', days: [], target: 1 });
+      const addAt = (kind, at) => {
+        draft[kind].splice(at, 0, blankOf(kind)); renderEditor();
+        const r = dlg.querySelector(`.erow[data-kind="${kind}"][data-i="${at}"]`);
+        r?.classList.add('fresh'); r?.querySelector('.ename')?.focus(); r?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      };
+      const moveTo = (kind, from, to) => {
+        if (to < 0 || to >= draft[kind].length || from === to) return false;
+        const [it] = draft[kind].splice(from, 1); draft[kind].splice(to, 0, it); return true;
+      };
+      // keyboard: arrow keys on the grip move the goal
+      dlg.addEventListener('keydown', (e) => {
+        const g = e.target.closest?.('[data-grip]'); if (!g || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+        e.preventDefault();
+        const row = g.closest('.erow'), kind = row.dataset.kind, i = Number(row.dataset.i), to = i + (e.key === 'ArrowUp' ? -1 : 1);
+        if (moveTo(kind, i, to)) { renderEditor(); dlg.querySelector(`.erow[data-kind="${kind}"][data-i="${to}"] [data-grip]`)?.focus(); }
+      });
+      // drag to reorder: mouse = grab the grip; touch = long-press the grip or the row (not inside a text box)
+      let drag = null, press = 0, pressAt = null, scrollTimer = 0;
+      const startDrag = (row, y, pointerId) => {
+        const list = row.parentElement;
+        drag = { row, list, kind: row.dataset.kind, y0: y, top0: row.offsetTop, sc0: dlg.scrollTop, y, pointerId };
+        row.classList.add('dragging'); list.classList.add('sorting'); dlg.classList.add('is-sorting');
+        try { row.setPointerCapture(pointerId); } catch { /* fine */ }
+        navigator.vibrate?.(12);
+        scrollTimer = window.setInterval(() => { // keep scrolling while held near the top / bottom edge
+          if (!drag) return; const r = dlg.getBoundingClientRect();
+          const v = drag.y < r.top + 70 ? -10 : drag.y > r.bottom - 70 ? 10 : 0; if (v) { dlg.scrollTop += v; follow(); }
+        }, 16);
+      };
+      const follow = () => {
+        const { row, list, y } = drag;
+        let prev = row.previousElementSibling, next = row.nextElementSibling, r;
+        if (prev && y < (r = prev.getBoundingClientRect()).top + r.height / 2) list.insertBefore(row, prev);
+        else if (next && y > (r = next.getBoundingClientRect()).top + r.height / 2) list.insertBefore(next, row);
+        const shift = y - drag.y0 - (row.offsetTop - drag.top0) + (dlg.scrollTop - drag.sc0);
+        row.style.transform = `translateY(${shift}px)`;
+      };
+      const endDrag = () => {
+        clearTimeout(press); press = 0; pressAt = null; clearInterval(scrollTimer);
+        if (!drag) return;
+        const { list, kind } = drag, order = [...list.querySelectorAll('.erow')].map((r) => Number(r.dataset.i)), old = draft[kind];
+        draft[kind] = order.map((i) => old[i]); drag = null; dlg.classList.remove('is-sorting'); renderEditor();
+      };
+      dlg.addEventListener('pointerdown', (e) => {
+        const row = e.target.closest('.erow'); if (!row || e.button > 0) return;
+        const onGrip = !!e.target.closest('[data-grip]');
+        if (!onGrip && e.target.closest('input, select, textarea, button')) return;
+        if (onGrip && e.pointerType === 'mouse') { e.preventDefault(); startDrag(row, e.clientY, e.pointerId); return; }
+        pressAt = { x: e.clientX, y: e.clientY };
+        press = window.setTimeout(() => { press = 0; startDrag(row, pressAt.y, e.pointerId); }, onGrip ? 180 : 380);
+      });
+      dlg.addEventListener('pointermove', (e) => {
+        if (press && pressAt && Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 8) { clearTimeout(press); press = 0; } // it was a scroll
+        if (!drag) return; e.preventDefault(); drag.y = e.clientY; follow();
+      });
+      dlg.addEventListener('pointerup', endDrag); dlg.addEventListener('pointercancel', endDrag);
+      dlg.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false }); // no page scroll while holding a goal
+      dlg.addEventListener('contextmenu', (e) => { if (drag || press) e.preventDefault(); });
       dlg.addEventListener('click', (e) => {
         const row = e.target.closest('.erow');
         if (e.target.matches('[data-del]') && row) { draft[row.dataset.kind].splice(row.dataset.i, 1); renderEditor(); }
@@ -368,24 +460,46 @@ import { goals } from '../data/profile';
           if (t.days.length > (Number(t.target) || 1)) t.target = t.days.length;
           renderEditor();
         }
-        if (e.target.matches('[data-add]')) {
-          const kind = e.target.dataset.add;
-          draft[kind].push(kind === 'daily' ? { id: uid('d'), name: '', cat: 'Study' } : { id: uid('w'), name: '', days: [], target: 1 });
-          renderEditor();
-          const rows = $$(`[data-kind="${kind}"] .ename`, dlg); rows[rows.length - 1]?.focus();
-        }
+        if (e.target.matches('[data-add]')) addAt(e.target.dataset.add, draft[e.target.dataset.add].length);
+        const ins = e.target.closest('[data-ins]');
+        if (ins && row) addAt(row.dataset.kind, Number(row.dataset.i) + (ins.dataset.ins === 'after' ? 1 : 0));
       });
-      $('#edit-open').addEventListener('click', () => { draft = JSON.parse(JSON.stringify(CFG)); renderEditor(); dlg.showModal(); });
+      let editKey = todayKey;
+      const fmtLong = (k) => parse(k).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+      const openEditor = () => {
+        editKey = ymd(sel); const L = listFor(editKey), isToday = editKey === todayKey;
+        draft = pickList(L); renderEditor();
+        $('[data-edit-for]').textContent = isToday ? `Today · ${fmtLong(editKey)}` : fmtLong(editKey);
+        $('[data-scope-from]').textContent = isToday ? 'Today and every day after' : `${fmtLong(editKey)} and every day after`;
+        $('[data-scope-only]').textContent = isToday ? 'Only today' : `Only ${fmtLong(editKey)}`;
+        $(`input[name="escope"][value="${L.only || !isToday ? 'only' : 'from'}"]`).checked = true;
+        $('[data-own-note]').hidden = !L.only;
+        dlg.showModal();
+      };
+      $('#edit-open').addEventListener('click', openEditor);
+      $('#edit-unown').addEventListener('click', () => {
+        localStorage.removeItem('goals:only:' + editKey); reloadLists(); dlg.close(); renderOverview(); renderDay();
+        $('#backup-msg').textContent = 'That day follows your normal list again.';
+      });
       $('#edit-cancel').addEventListener('click', () => dlg.close());
       $('#edit-save').addEventListener('click', () => {
         draft.daily = draft.daily.filter((g) => g.name.trim()).map((g) => ({ ...g, name: g.name.trim(), time: g.time || undefined }));
         draft.weekly = draft.weekly.filter((t) => t.name.trim()).map((t) => ({ ...t, name: t.name.trim(), time: t.time || undefined }));
-        save('config', draft); CFG = getConfig(); dlg.close(); renderOverview(); renderDay();
-        $('#backup-msg').textContent = 'Goals updated — saved in this browser.';
+        const scope = dlg.querySelector('input[name="escope"]:checked')?.value || 'from';
+        if (scope === 'only') {
+          localStorage.setItem('goals:only:' + editKey, JSON.stringify(pickList(draft)));
+        } else {
+          LISTS = LISTS.filter((e) => e.from < editKey); LISTS.push({ from: editKey, ...pickList(draft) });
+          localStorage.setItem('goals:lists', JSON.stringify(LISTS));
+          localStorage.removeItem('goals:only:' + editKey);
+          save('config', pickList(LISTS[LISTS.length - 1])); // newest list, for Settings → reminders
+        }
+        reloadLists(); dlg.close(); renderOverview(); renderDay();
+        $('#backup-msg').textContent = scope === 'only' ? `Saved for ${fmtLong(editKey)} only — other days are untouched.` : `Saved from ${fmtLong(editKey)} on — earlier days keep their own list.`;
       });
       $('#edit-reset').addEventListener('click', () => {
-        if (!confirm('Go back to the default goal list? Your ticks stay; only the list resets.')) return;
-        localStorage.removeItem('goals:config'); CFG = getConfig(); draft = JSON.parse(JSON.stringify(CFG)); renderEditor(); renderOverview(); renderDay();
+        if (!confirm('Load the default goal list into the editor? Nothing changes until you press Save.')) return;
+        draft = pickList(DEFAULTS); renderEditor();
       });
 
       // ---------- EXPORT / IMPORT ----------
@@ -406,10 +520,12 @@ import { goals } from '../data/profile';
           Object.entries(json.data || {}).forEach(([k, v]) => {
             if (typeof v !== 'object' || v === null) return;
             if (k === 'goals:config') { if (Array.isArray(v.daily) && Array.isArray(v.weekly)) { save('config', v); n++; } return; }
+            if (k === 'goals:lists') { if (Array.isArray(v)) { localStorage.setItem(k, JSON.stringify(v)); n++; } return; }
+            if (/^goals:only:\d{4}-\d{2}-\d{2}$/.test(k)) { if (Array.isArray(v.daily)) { localStorage.setItem(k, JSON.stringify(v)); n++; } return; }
             if (!/^goals:\d{4}-(\d{2}-\d{2}|W\d{1,2})$/.test(k)) return;
             save(k.slice(6), { ...load(k.slice(6)), ...v }); n++;
           });
-          CFG = getConfig();
+          reloadLists();
           msg.textContent = `Imported ${n} entries — merged with what was here.`;
           renderOverview(); renderDay();
         } catch { msg.textContent = 'That file could not be read. Use a file exported from this page.'; }
@@ -540,8 +656,26 @@ import { goals } from '../data/profile';
   .x { border: none; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
   .privacy { padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); }
   .editor h3 { margin: 26px 0 10px; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-  .editor :global(.erow) { display: grid; grid-template-columns: 1fr 110px 120px 32px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .editor :global(.wrow) { grid-template-columns: 1fr auto 88px 120px 32px; }
+  .editor :global(.erow) { position: relative; display: grid; grid-template-columns: 22px 1fr 110px 120px 32px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); background: var(--surface); transition: box-shadow .2s, background .2s; }
+  .editor :global(.wrow) { grid-template-columns: 22px 1fr auto 88px 120px 32px; }
+  /* drag handle */
+  .editor :global(.grip) { width: 22px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; display: grid; place-items: center; border-radius: 6px; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .editor :global(.grip svg) { width: 10px; height: 18px; fill: currentColor; opacity: .55; transition: opacity .2s; }
+  .editor :global(.grip:hover svg), .editor :global(.grip:focus-visible svg) { opacity: 1; }
+  .editor :global(.grip:hover) { color: var(--accent); }
+  .editor :global(.grip:focus-visible) { outline: 2px solid var(--accent); }
+  .editor :global(.erow.dragging) { z-index: 5; border-radius: 12px; background: var(--bg); box-shadow: 0 14px 30px -10px rgba(0,0,0,.55), 0 0 0 1px var(--accent); transition: box-shadow .2s; cursor: grabbing; }
+  .editor :global(.erow.dragging .grip) { color: var(--accent); cursor: grabbing; }
+  .editor.is-sorting { -webkit-user-select: none; user-select: none; }
+  .editor.is-sorting :global(.ins) { display: none; }
+  /* "+" between goals: sits on the line under each row; shows on hover / focus (always a little visible on touch screens) */
+  .editor :global(.ins) { position: absolute; left: 50%; bottom: -11px; z-index: 3; width: 22px; height: 22px; margin-left: -11px; padding: 0; border-radius: 50%; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font: 700 15px/1 'Inter', sans-serif; cursor: pointer; opacity: 0; transform: scale(.7); transition: opacity .18s, transform .18s; }
+  .editor :global(.ins.top) { bottom: auto; top: -11px; }
+  .editor :global(.erow:hover > .ins), .editor :global(.ins:focus-visible) { opacity: 1; transform: none; }
+  .editor :global(.ins:hover) { background: var(--accent); color: #fff; }
+  @media (hover: none) { .editor :global(.ins) { opacity: .75; transform: scale(.9); } }
+  .editor :global(.erow.fresh) { animation: erow-in .5s ease-out; }
+  @keyframes erow-in { from { background: var(--accent-soft); } }
   .editor :global(input), .editor :global(select) { width: 100%; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 14px 'Inter', sans-serif; }
   .editor :global(input:focus), .editor :global(select:focus) { outline: 2px solid var(--accent); outline-offset: 1px; }
   .editor :global(.days) { display: flex; gap: 3px; }
@@ -552,6 +686,12 @@ import { goals } from '../data/profile';
   .editor :global(.del) { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
   .editor :global(.del:hover) { color: #c0392b; border-color: #c0392b; }
   .add { margin-top: 10px; border: 1px dashed var(--line); background: transparent; color: var(--accent); font: 600 13px 'Inter', sans-serif; padding: 10px 14px; border-radius: 12px; cursor: pointer; width: 100%; }
+  .escope { margin: 24px 0 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 8px; }
+  .escope legend { padding: 0 6px; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .escope label { display: flex; align-items: center; gap: 10px; font: 500 14px 'Inter', sans-serif; cursor: pointer; }
+  .escope input { width: auto !important; accent-color: var(--accent); }
+  .escope .fine { margin: 2px 0 0; }
+  .own { margin: 0 0 10px; font: 500 12px 'Inter', sans-serif; color: var(--accent); }
   .efoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
   .ebtns { display: flex; gap: 10px; }
 
@@ -561,9 +701,11 @@ import { goals } from '../data/profile';
     .wgrid :global(.tname) { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 130px; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .hgrid { grid-template-columns: 1fr; gap: 12px; }
-    .editor :global(.erow) { grid-template-columns: 1fr 1fr 32px; }
-    .editor :global(.erow .ename) { grid-column: 1 / -1; }
-    .editor :global(.wrow) { grid-template-columns: 1fr 1fr 32px; }
-    .editor :global(.wrow .days) { grid-column: 1 / -1; }
+    .editor :global(.erow) { grid-template-columns: 22px 1fr 1fr 32px; }
+    .editor :global(.erow .grip) { grid-row: span 2; height: 100%; }
+    .editor :global(.erow .ename) { grid-column: 2 / -1; }
+    .editor :global(.wrow) { grid-template-columns: 22px 1fr 1fr 32px; }
+    .editor :global(.wrow .grip) { grid-row: span 3; }
+    .editor :global(.wrow .days) { grid-column: 2 / -1; }
   }
 </style>
