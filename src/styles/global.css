@@ -39,7 +39,9 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-::selection { background: var(--accent-2); color: #fff; }
+/* site-wide text selection: warm copper, matching the ASCENT brand (was the old pink) */
+::selection { background: rgba(214, 120, 62, .55); color: #fff8ee; }
+:root[data-theme='light'] ::selection { background: rgba(214, 130, 70, .32); color: #2a160a; }
 /* inside the two books: old-world highlight instead of the site pink */
 .bq ::selection { background: rgba(176, 132, 58, .55); color: #fff4dc; text-shadow: none; }
 .bq .pp ::selection, .bq .pp::selection { background: rgba(150, 104, 38, .38); color: inherit; }
