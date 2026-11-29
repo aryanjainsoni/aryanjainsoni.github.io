@@ -7,11 +7,27 @@ export function track(event: string, title = event) {
   try { gc?.count?.({ path: event, title, event: true }); } catch { /* blocked by an ad-blocker: fine */ }
 }
 
-/** public counter (needs "Allow adding visitor counts" ON in GoatCounter). path '' = whole site. */
-export async function count(path = 'TOTAL', start?: string, end?: string): Promise<{ views: number; visitors: number } | null> {
+// GoatCounter allows ~4 requests/second → every request waits its turn (one every 280 ms) and retries on 429.
+let next = 0;
+export async function gcFetch(url: string, init?: RequestInit, tries = 3): Promise<Response> {
+  const wait = Math.max(0, next - Date.now()); next = Math.max(next, Date.now()) + 280;
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+  const r = await fetch(url, init);
+  if (r.status === 429 && tries > 0) {
+    const s = Number(r.headers.get('X-Rate-Limit-Reset')) || 1;
+    await new Promise((res) => setTimeout(res, s * 1000 + 100));
+    return gcFetch(url, init, tries - 1);
+  }
+  return r;
+}
+
+/** public counter (needs "Allow adding visitor counts" ON in GoatCounter). 404 = no visits yet → zeros. */
+// no start date = GoatCounter returns 0, so "all time" = since tracking began (Nov 2026)
+export async function count(path = 'TOTAL', start = '2026-11-01', end?: string): Promise<{ views: number; visitors: number } | null> {
   try {
-    const q = start ? `?start=${start}${end ? `&end=${end}` : ''}` : '';
-    const r = await fetch(`${GC}/counter/${encodeURIComponent(path)}.json${q}`);
+    const q = `?start=${start}${end ? `&end=${end}` : ''}`;
+    const r = await gcFetch(`${GC}/counter/${encodeURIComponent(path)}.json${q}`);
+    if (r.status === 404) return { views: 0, visitors: 0 };
     if (!r.ok) return null;
     const j = await r.json();
     const n = (x: unknown) => Number(String(x ?? '0').replace(/[^\d]/g, '')) || 0;

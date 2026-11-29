@@ -44,7 +44,7 @@ import Base from '../layouts/Base.astro';
 
   <script>
     import '../scripts/fit-app';
-    import { count, GC } from '../lib/track';
+    import { count, gcFetch, GC } from '../lib/track';
     type Api = { get: <T>(k: string, d: T) => T; set: (k: string, v: unknown) => void };
     const $ = (id: string) => document.getElementById(id)!;
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -59,55 +59,75 @@ import Base from '../layouts/Base.astro';
       return rows.length && rows.some((r) => r.n) ? rows.filter((r) => r.n).sort((a, b) => b.n - a.n).map((r) => `<li><span class="bn">${esc(r.name)}</span><span class="bb"><i style="width:${Math.round((r.n / max) * 100)}%"></i></span><span class="bv">${r.n.toLocaleString('en-IN')}</span></li>`).join('') : `<p class="yempty">${empty}</p>`;
     };
 
-    async function load() {
-      const [t0, t7, t30, all] = await Promise.all([count('TOTAL', ago(0), ago(0)), count('TOTAL', ago(6)), count('TOTAL', ago(29)), count('TOTAL')]);
-      const stat = (v: string, l: string) => `<div class="ystat"><b>${v}</b><span>${l}</span></div>`;
-      const v = (x: { visitors: number; views: number } | null) => (x ? x.visitors.toLocaleString('en-IN') : '—');
-      $('totals').innerHTML = stat(v(t0), 'visitors today') + stat(v(t7), 'last 7 days') + stat(v(t30), 'last 30 days') + stat(all ? all.views.toLocaleString('en-IN') : '—', 'page views, all time');
-      if (!all) $('totals').insertAdjacentHTML('beforeend', '<p class="yempty warn">Could not reach GoatCounter — an ad-blocker may be blocking it on this browser.</p>');
-      // daily chart: one small public request per day
-      const days = [...Array(30)].map((_, i) => ago(29 - i));
-      const per = await Promise.all(days.map((d) => count('TOTAL', d, d)));
-      const vals = per.map((x) => x?.visitors ?? 0), max = Math.max(1, ...vals);
+    const stat = (v: string, l: string) => `<div class="ystat"><b>${v}</b><span>${l}</span></div>`;
+    const fmtN = (n: number) => n.toLocaleString('en-IN');
+    function drawChart(days: string[], vals: number[]) {
+      const max = Math.max(1, ...vals);
       $('chart').innerHTML = days.map((d, i) => `<span class="col" title="${d}: ${vals[i]} visitor${vals[i] === 1 ? '' : 's'}"><i style="height:${Math.max(2, Math.round((vals[i] / max) * 100))}%"></i></span>`).join('');
       const pk = vals.indexOf(Math.max(...vals));
       $('peak').textContent = vals[pk] ? `best day · ${new Date(days[pk]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${vals[pk]}` : 'no visits yet';
+    }
+    const days = () => [...Array(30)].map((_, i) => ago(29 - i));
+
+    async function load() {
+      const tok = api?.get<string>('insights:token', '') || '';
+      if (tok) { try { await loadApi(tok); return; } catch { /* token problem → fall back to the public counter */ } }
+      await loadPublic();
+      deep();
+    }
+
+    // WITH token: everything from ~7 API calls (GoatCounter allows 4/second; gcFetch queues them)
+    async function loadApi(tok: string) {
+      const q = `start=${ago(29)}T00:00:00Z&end=${ago(0)}T23:59:59Z`;
+      const get = async (what: string, extra = '') => {
+        const r = await gcFetch(`${GC}/api/v0/${what}?${q}${extra}`, { headers: { Authorization: `Bearer ${tok}` } });
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      };
+      $('totals').innerHTML = '<p class="yempty">Loading…</p>';
+      const tot = await get('stats/total');
+      const per = new Map<string, number>(((tot.stats ?? []) as { day: string; daily: number }[]).map((x) => [x.day.slice(0, 10), x.daily]));
+      const d = days(), vals = d.map((x) => per.get(x) ?? 0), sum = (n: number) => vals.slice(-n).reduce((a, x) => a + x, 0);
+      const all = await count('TOTAL');
+      $('totals').innerHTML = stat(fmtN(sum(1)), 'visitors today') + stat(fmtN(sum(7)), 'last 7 days') + stat(fmtN(sum(30)), 'last 30 days') + stat(all ? fmtN(all.views) : '—', 'page views, all time');
+      drawChart(d, vals);
+      const hits = ((await get('stats/hits', '&limit=50')).hits ?? []) as { path: string; title?: string; count: number; event?: boolean }[];
+      const name = new Map([...PAGES, ...TOOLS]);
+      $('pages').innerHTML = bars(hits.filter((h) => !h.event && !h.path.startsWith('tool-')).map((h) => ({ name: name.get(h.path) || h.path, n: h.count })), 'No page views yet — share your link!');
+      $('tools').innerHTML = bars(hits.filter((h) => h.event || h.path.startsWith('tool-')).map((h) => ({ name: name.get(h.path) || h.title || h.path, n: h.count })), 'Nobody has used a tool yet.');
+      const list = async (w: string) => (((await get('stats/' + w, '&limit=8')).stats ?? []) as { name?: string; count?: number }[]).map((x) => ({ name: x.name || '(direct / unknown)', n: Number(x.count ?? 0) }));
+      $('deep').innerHTML = '<p class="yempty">Loading…</p>';
+      const refs = await list('toprefs'), sizes = await list('sizes').catch(() => []), sys = await list('systems').catch(() => []), loc = await list('locations').catch(() => []);
+      $('deep').innerHTML = `<div class="ygrid two">
+        <div><p class="ylabel">Came from</p><ul class="bars">${bars(refs, 'No referrers yet (direct visits only).')}</ul></div>
+        <div><p class="ylabel">Device</p><ul class="bars">${bars(sizes, 'No data yet.')}</ul></div>
+        <div><p class="ylabel">Places</p><ul class="bars">${bars(loc, 'No data yet.')}</ul></div>
+        <div><p class="ylabel">System</p><ul class="bars">${bars(sys, 'No data yet.')}</ul></div></div>
+        <button type="button" class="link" id="forget">Remove token</button>`;
+      document.getElementById('forget')?.addEventListener('click', () => { api?.set('insights:token', ''); load(); });
+    }
+
+    // WITHOUT token: public counter only (≈48 small calls, queued — numbers fill in over ~15 s)
+    async function loadPublic() {
+      const [t0, t7, t30, all] = [await count('TOTAL', ago(0), ago(0)), await count('TOTAL', ago(6)), await count('TOTAL', ago(29)), await count('TOTAL')];
+      const v = (x: { visitors: number; views: number } | null) => (x ? fmtN(x.visitors) : '—');
+      $('totals').innerHTML = stat(v(t0), 'visitors today') + stat(v(t7), 'last 7 days') + stat(v(t30), 'last 30 days') + stat(all ? fmtN(all.views) : '—', 'page views, all time');
+      if (!all) $('totals').insertAdjacentHTML('beforeend', '<p class="yempty warn">Could not reach GoatCounter — an ad-blocker may be blocking it on this browser.</p>');
       const pages = await Promise.all(PAGES.map(async ([p, name]) => ({ name, n: (await count(p))?.visitors ?? 0 })));
       $('pages').innerHTML = bars(pages, 'No page views yet — share your link!');
       const tools = await Promise.all(TOOLS.map(async ([p, name]) => ({ name, n: (await count(p))?.views ?? 0 })));
       $('tools').innerHTML = bars(tools, 'Nobody has used a tool yet.');
-      deep();
+      $('peak').textContent = 'loading…';
+      const d = days(), per = await Promise.all(d.map((x) => count('TOTAL', x, x)));
+      drawChart(d, per.map((x) => x?.visitors ?? 0));
     }
 
-    // referrers / devices / places — need the GoatCounter API token (kept encrypted in the vault)
-    async function deep() {
-      const tok = api?.get<string>('insights:token', '') || '';
-      if (!tok) {
-        $('deep').innerHTML = `<p class="fine">Add your GoatCounter API token once to see referrers (LinkedIn, WhatsApp…), phone vs laptop and places. In GoatCounter: <b>Settings → API → New token</b> (tick “Read statistics”), copy it, paste here. It's saved encrypted on this device only.</p>
-          <form class="tok" id="tokf"><input type="password" id="tok" placeholder="Paste API token" autocomplete="off" aria-label="GoatCounter API token" required /><button class="ybtn primary">Save</button></form>`;
-        $('tokf').addEventListener('submit', (e) => { e.preventDefault(); const t = ($('tok') as HTMLInputElement).value.trim(); if (t && api) { api.set('insights:token', t); deep(); } });
-        return;
-      }
-      const q = `start=${ago(29)}T00:00:00Z&end=${ago(0)}T23:59:59Z&limit=8`;
-      const get = async (what: string) => {
-        const r = await fetch(`${GC}/api/v0/stats/${what}?${q}`, { headers: { Authorization: `Bearer ${tok}` } });
-        if (!r.ok) throw new Error(String(r.status));
-        const j = await r.json();
-        return ((j.stats ?? j.hits ?? []) as { name?: string; id?: string; count?: number; count_unique?: number }[]).map((x) => ({ name: x.name || x.id || '(direct / unknown)', n: Number(x.count ?? x.count_unique ?? 0) }));
-      };
-      $('deep').innerHTML = '<p class="yempty">Loading…</p>';
-      try {
-        const [refs, sys, sizes, loc] = await Promise.all([get('toprefs'), get('systems').catch(() => []), get('sizes').catch(() => []), get('locations').catch(() => [])]);
-        $('deep').innerHTML = `<div class="ygrid two">
-          <div><p class="ylabel">Came from</p><ul class="bars">${bars(refs, 'No referrers yet (direct visits only).')}</ul></div>
-          <div><p class="ylabel">Device</p><ul class="bars">${bars(sizes.length ? sizes : sys, 'No data yet.')}</ul></div>
-          <div><p class="ylabel">Places</p><ul class="bars">${bars(loc, 'No data yet.')}</ul></div>
-          <div><p class="ylabel">System</p><ul class="bars">${bars(sys, 'No data yet.')}</ul></div></div>
-          <button type="button" class="link" id="forget">Remove token</button>`;
-      } catch (e) {
-        $('deep').innerHTML = `<p class="yempty warn">GoatCounter refused the token (${esc((e as Error).message)}). Make a new one with “Read statistics” ticked.</p><button type="button" class="link" id="forget">Remove token</button>`;
-      }
-      document.getElementById('forget')?.addEventListener('click', () => { api?.set('insights:token', ''); deep(); });
+    // no token yet → ask for it
+    function deep() {
+      $('deep').innerHTML = `<p class="fine">Add your GoatCounter API token once to see referrers (LinkedIn, WhatsApp…), phone vs laptop and places. In GoatCounter: <b>Settings → API → New token</b> (tick “Read statistics”), copy it, paste here. It's saved encrypted on this device only.</p>
+        <form class="tok" id="tokf"><input type="password" id="tok" placeholder="Paste API token" autocomplete="off" aria-label="GoatCounter API token" required /><button class="ybtn primary">Save</button></form>`;
+      $('tokf').addEventListener('submit', (e) => { e.preventDefault(); const t = ($('tok') as HTMLInputElement).value.trim(); if (t && api) { api.set('insights:token', t); load(); } });
+      if (api?.get<string>('insights:token', '')) $('deep').insertAdjacentHTML('afterbegin', '<p class="yempty warn">GoatCounter did not accept the saved token — paste a new one (with “Read statistics” ticked).</p>');
     }
 
     const onVault = (a: Api | null) => { api = a; $('board').hidden = !a; if (a) load(); };
