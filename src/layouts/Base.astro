@@ -80,6 +80,7 @@ const last = [...'Jain'];
           <span class="word" aria-hidden="true">
             <span class="wl">{first.map((c, i) => <i style={`--i:${i}`}>{c}</i>)}<i class="gap"></i>{last.map((c, i) => <i class="jn" style={`--i:${i + 6}`}>{c}</i>)}</span>
             <span class="ws">Ascent</span>
+            <i class="wd d1"></i><i class="wd d2"></i><i class="wd d3"></i><i class="wd d4"></i><i class="wd d5"></i><i class="wd d6"></i>
           </span>
         </a>
         <nav aria-label="Main">
@@ -333,20 +334,43 @@ const last = [...'Jain'];
   @keyframes em-ignite { from { opacity: 0; scale: .2; } 60% { opacity: 1; scale: 1.6; } to { opacity: .8; scale: 1; } }
 
   /* wordmark like the Gemini lockup: engraved gold capitals, tiny tracked "ASCENT" below */
-  .word { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+  .word { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 4px; }
   .wl { display: inline-flex; align-items: baseline; font: 600 23px/1 'Cinzel', 'Fraunces', serif; letter-spacing: .06em; text-transform: uppercase; color: #d9b98c;
     text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 0 14px rgba(224,150,90,.18); }
-  .wl i { display: inline-block; font-style: normal; }
+  /* every letter: a slow ray of old-gold light passes over the name every ~9 s; on hover each letter "kindles" in turn */
+  .wl i { display: inline-block; font-style: normal; transition: color .6s, text-shadow .7s, transform .7s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i) * 40ms);
+    animation: wl-ray 9s calc(var(--i) * 75ms + 2s) ease-in-out infinite; }
   .wl .jn { color: #e7a273; }
   .wl .gap { width: 0.34em; }
-  .logo:hover .wl i { animation: wave .6s calc(var(--i) * 45ms) ease-out; }
-  .ws { font: 600 8.5px/1 'Inter', sans-serif; letter-spacing: .55em; text-indent: .55em; text-transform: uppercase; color: #a8896a; }
+  .logo:hover .wl i { color: #f8e4bd; transform: translateY(-1.5px);
+    text-shadow: 0 1px 0 rgba(0,0,0,.6), 0 0 6px rgba(255,200,130,.75), 0 0 16px rgba(240,121,76,.55), 0 0 30px rgba(226,61,109,.25);
+    animation: wl-kindle .9s calc(var(--i) * 55ms) cubic-bezier(.2,.8,.2,1) both; }
+  .logo:hover .wl .jn { color: #ffcf9a; }
+  @keyframes wl-ray { 0%, 86%, 100% { filter: none; } 91% { filter: brightness(1.55) drop-shadow(0 0 5px rgba(255,205,140,.7)); } }
+  @keyframes wl-kindle { 0% { filter: blur(2px) brightness(.5); opacity: .5; transform: translateY(3px); } 55% { filter: blur(0) brightness(1.9); opacity: 1; } 100% { filter: none; transform: translateY(-1.5px); } }
+  /* ASCENT: spreads out and glows; a thread of light opens beneath it with a tiny star in the middle (the emblem's apex star) */
+  .ws { position: relative; font: 600 8.5px/1 'Inter', sans-serif; letter-spacing: .55em; text-indent: .55em; text-transform: uppercase; color: #a8896a; transition: letter-spacing .8s cubic-bezier(.2,.8,.2,1), text-indent .8s cubic-bezier(.2,.8,.2,1), color .6s, text-shadow .6s; }
+  .ws::before { content: ''; position: absolute; left: -10%; right: -10%; bottom: -5px; height: 1px; background: linear-gradient(90deg, transparent, #e8b27a 30%, #fff0d0 50%, #e8b27a 70%, transparent); transform: scaleX(0); opacity: 0; transition: transform .8s .15s cubic-bezier(.2,.8,.2,1), opacity .5s .15s; }
+  .ws::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 7px; height: 7px; margin-left: -3.5px; opacity: 0; transform: scale(.2) rotate(0deg); transition: opacity .4s .55s, transform .7s .55s cubic-bezier(.3,1.6,.5,1);
+    background: radial-gradient(circle, #fff6e0 0 18%, rgba(255,190,120,.8) 30%, transparent 62%), linear-gradient(90deg, transparent 44%, #ffd9a0 50%, transparent 56%), linear-gradient(0deg, transparent 44%, #ffd9a0 50%, transparent 56%); filter: drop-shadow(0 0 3px #f0794c); }
+  .logo:hover .ws { letter-spacing: .82em; text-indent: .82em; color: #e9b98a; text-shadow: 0 0 8px rgba(240,121,76,.6); }
+  .logo:hover .ws::before { transform: scaleX(1); opacity: 1; }
+  .logo:hover .ws::after { opacity: 1; transform: scale(1) rotate(45deg); animation: em-twinkle 2.4s 1.2s ease-in-out infinite; }
+  /* golden dust drifting up out of the letters while hovered */
+  .wd { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #ffd9a0; box-shadow: 0 0 4px 1px rgba(240,121,76,.7); opacity: 0; pointer-events: none; }
+  .wd.d1 { left: 8%; top: 40%; } .wd.d2 { left: 24%; top: 10%; } .wd.d3 { left: 41%; top: 45%; } .wd.d4 { left: 60%; top: 15%; } .wd.d5 { left: 77%; top: 42%; } .wd.d6 { left: 92%; top: 20%; }
+  .logo:hover .wd { animation: wl-dust 2.2s ease-out infinite; }
+  .logo:hover .wd.d2 { animation-delay: .35s; } .logo:hover .wd.d3 { animation-delay: .8s; } .logo:hover .wd.d4 { animation-delay: .15s; } .logo:hover .wd.d5 { animation-delay: 1.1s; } .logo:hover .wd.d6 { animation-delay: .6s; }
+  @keyframes wl-dust { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 4px), -22px) scale(1.2); } }
+  .wd.d2, .wd.d5 { --dx: -5px; } .wd.d4 { --dx: 2px; }
+  :global(:root[data-theme='light']) .logo:hover .wl i { color: #8a4a1c; text-shadow: 0 0 6px rgba(240,150,80,.55), 0 0 16px rgba(240,121,76,.3); } :global(:root[data-theme='light']) .logo:hover .wl .jn { color: #b0501e; } :global(:root[data-theme='light']) .logo:hover .ws { color: #9a5a2a; }
   :global(:root[data-theme='light']) .wl { color: #7a5226; text-shadow: none; } :global(:root[data-theme='light']) .wl .jn { color: #a2532a; } :global(:root[data-theme='light']) .ws { color: #8a6a48; }
 
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes wave { 40% { transform: translateY(-7px) rotate(-4deg); } 100% { transform: none; } }
   @media (prefers-reduced-motion: reduce) {
-    .logo:hover .word i, .mark * { animation: none !important; }
+    .word i, .logo:hover .word i, .mark * { animation: none !important; }
+    .ws, .wl i { transition: none !important; }
     .em { transform: none !important; }
   }
   nav { display: flex; align-items: center; gap: 22px; }
