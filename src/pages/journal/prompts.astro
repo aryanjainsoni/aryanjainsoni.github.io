@@ -1,0 +1,354 @@
+---
+// YANTRA → PROMPT STUDIO: ideas in, ready-to-paste prompts out — for VISUAL LinkedIn posts.
+// The site never calls an AI and never posts: it builds prompts (with Aryan's voice, real numbers and the ASCENT
+// look baked in) and says which free tool to paste each one into — Claude for words, Gemini for visuals,
+// Canva to assemble, a Mac screen recording for video. Saved prompts stay in this browser (prompt:saved).
+import Base from '../../layouts/Base.astro';
+import { entryData } from '../../lib/entries';
+import { getEntries, getStats } from '../../lib/journal';
+import { getLeetCode, getRecentSolved } from '../../lib/leetcode';
+import { getRecentCommits } from '../../lib/github';
+import HOOKS from '../../data/hooks.json';
+
+const entries = await entryData();
+const stats = getStats(await getEntries());
+const lc = await getLeetCode();
+const solved = await getRecentSolved();
+const gh = await getRecentCommits(7);
+const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+const week = entries.filter((e) => e.date >= weekAgo);
+const pickL = (sec: 'learned' | 'did' | 'reflection', re: RegExp) => week.flatMap((e) => e[sec].filter((x) => re.test(x.label)).map((x) => x.text));
+const data = {
+  facts: {
+    leet: lc ? lc.solved : null, streak: stats.current, days: stats.total,
+    solvedWeek: solved.filter((s) => s.at >= weekAgo).map((s) => ({ title: s.title, difficulty: s.difficulty, tags: s.tags })),
+    commits7: gh?.total7 ?? null, commitMsgs: (gh?.commits ?? []).slice(0, 12).map((c) => c.msg),
+  },
+  week: { wins: pickL('reflection', /^win$/i), hard: pickL('reflection', /^hard$/i), til: pickL('learned', /^til$/i), ai: pickL('learned', /vedantu|ai/i), built: pickL('did', /^built$/i).map((t) => t.slice(0, 160)) },
+  hooks: (HOOKS as { hooks: { id: number; name: string; template: string }[] }).hooks.map((h) => ({ id: h.id, name: h.name, template: h.template })),
+};
+---
+<Base title="Prompt Studio · Yantra" description="Turn an idea into ready-to-paste prompts for a visual LinkedIn post.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/journal/">← Yantra</a>
+      <p class="kicker">Yantra · Prompt Studio</p>
+      <h1>Ideas in, <em class="sun">ready prompts out.</em></h1>
+      <p class="lead">Type a topic, or let your week suggest one. You get the best visual format and a prompt for each free tool — Claude for the words, Gemini for the visuals.</p>
+    </div>
+  </section>
+
+  <section class="ysection">
+    <div class="wrap ps">
+      <div class="modes">
+        <form class="ycard mode" id="ideaf">
+          <p class="ylabel">✎ I have an idea</p>
+          <textarea id="topic" rows="3" placeholder="e.g. maine apni site pe ek 3D jaadui kitaab banayi" aria-label="Your post idea" required></textarea>
+          <div class="ybar">
+            <label class="fmt"><span class="ylabel">Format</span>
+              <select id="fmt" aria-label="Format"><option value="auto">Auto (best for this idea)</option></select>
+            </label>
+            <button class="ybtn primary" type="submit">Build prompt ✦</button>
+          </div>
+        </form>
+        <div class="ycard mode">
+          <div class="mh"><p class="ylabel">✦ Give me ideas</p><span class="src">from your journal · LeetCode · site changes</span></div>
+          <ul class="ideas" id="ideas"></ul>
+        </div>
+      </div>
+
+      <div class="ycard result" id="result" hidden>
+        <div class="rh">
+          <div>
+            <p class="ylabel" id="r-kicker">Result</p>
+            <h2 id="r-title">—</h2>
+            <p class="why" id="r-why"></p>
+          </div>
+          <div class="ybar"><button type="button" class="ybtn" id="r-save">☆ Save</button><button type="button" class="ybtn" id="r-post">Send outline to Post Studio →</button></div>
+        </div>
+        <div class="steps" id="steps"></div>
+      </div>
+
+      <div class="ycard saved" id="saved-box" hidden>
+        <p class="ylabel">Saved prompts · this browser only</p>
+        <ul class="ylist" id="saved"></ul>
+      </div>
+
+      <p class="fine note">Free tools only. Claude (claude.ai free has a daily message limit; Claude Code has your LinkedIn skills). Gemini (free image generation has a daily limit and adds a small ✦ mark). Canva free (some templates are Pro). Nothing here posts for you.</p>
+    </div>
+  </section>
+
+  <script type="application/json" id="ps-data" set:html={JSON.stringify(data)} />
+  <script>
+    type Fmt = 'carousel' | 'video' | 'beforeafter' | 'infographic' | 'quote' | 'image' | 'text';
+    type Data = { facts: { leet: { all: number; easy: number; medium: number; hard: number } | null; streak: number; days: number; solvedWeek: { title: string; difficulty: string; tags: string[] }[]; commits7: number | null; commitMsgs: string[] };
+      week: { wins: string[]; hard: string[]; til: string[]; ai: string[]; built: string[] }; hooks: { id: number; name: string; template: string }[] };
+    const D = JSON.parse(document.getElementById('ps-data')!.textContent!) as Data;
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    // ---------------- formats ----------------
+    const F: Record<Fmt, { name: string; why: string; hooks: number[]; slides?: number }> = {
+      carousel: { name: 'Carousel (PDF slides)', why: 'People swipe and save how-tos — each slide keeps them on your post longer.', hooks: [5, 2, 21], slides: 7 },
+      video: { name: 'Short screen recording (15–30 s)', why: 'Motion stops the scroll, and a live demo is proof — not a claim.', hooks: [9, 14, 19] },
+      beforeafter: { name: 'Before / after image', why: 'One glance shows the progress — nobody has to read to get it.', hooks: [4, 17, 10] },
+      infographic: { name: 'Infographic', why: 'One clear diagram teaches in ten seconds — the kind of post people share.', hooks: [21, 11, 16] },
+      quote: { name: 'Quote card', why: 'A bold one-liner in your brand style is easy to remember and react to.', hooks: [18, 1, 13] },
+      image: { name: 'Single image + short text', why: 'A real screenshot makes the story concrete and trustworthy.', hooks: [10, 9, 6] },
+      text: { name: 'Text + one image', why: 'A personal story or mistake reads best as words; one image anchors it.', hooks: [3, 9, 20] },
+    };
+    const RULES: [Fmt, RegExp][] = [
+      ['beforeafter', /before|after|day ?1\b|\bvs\.?\b|pehle|\bab\b|then and now|progress|transformation|journey from/i],
+      ['carousel', /\b\d+\s*(tips|tools|patterns|lessons|steps|things|mistakes|ways|ideas|rules)\b|how to|kaise\b|roadmap|checklist/i], // a numbered list beats everything else
+      ['video', /\bbuilt\b|banay|banai|\bsite\b|website|\b3d\b|animation|demo|launch|\bship(ped)?\b|\bapp\b|feature|\bui\b|design/i],
+      ['carousel', /\d+\s*(tips|tools|patterns|lessons|steps|things|mistakes|ways)|how to|kaise|seekh|learn(ed|t)? |roadmap|guide|tools|patterns|checklist|list/i],
+      ['infographic', /concept|explain|samjh|diagram|what is|kya hai|ai\b|ml\b|algorithm|system design|vs\b|difference/i],
+      ['text', /galti|mistake|fail|lesson|story|struggle|reject|lost|bura|hard/i],
+      ['quote', /discipline|belief|rule|niyam|mindset|consisten|motivat|quote|habit/i],
+    ];
+    const guess = (t: string): Fmt => (RULES.find(([, re]) => re.test(t))?.[0] ?? 'image');
+    Object.entries(F).forEach(([k, f]) => { const o = document.createElement('option'); o.value = k; o.textContent = f.name; $('fmt').append(o); });
+
+    // ---------------- the shared "training": voice + rules + real numbers ----------------
+    const facts = () => {
+      const f = D.facts, L: string[] = ['CSE student at ADYPU, building my portfolio site "Ascent" (aryanjainsoni.github.io) in public'];
+      if (f.leet) L.push(`LeetCode: ${f.leet.all} solved (${f.leet.easy} easy, ${f.leet.medium} medium, ${f.leet.hard} hard)`);
+      if (f.solvedWeek.length) L.push(`Solved this week: ${f.solvedWeek.slice(0, 6).map((s) => s.title).join(', ')}`);
+      if (f.commits7) L.push(`${f.commits7 >= 100 ? '100+' : f.commits7} commits to my site in the last 7 days`);
+      L.push(`Daily journal on my site: ${f.days} entries, current streak ${f.streak} days`);
+      L.push('Doing a Vedantu AI course (in progress — do NOT mention a certificate yet)');
+      return L.map((x) => '- ' + x).join('\n');
+    };
+    const VOICE = `ABOUT ME (write in my voice)
+- Aryan Jain, CSE student at ADYPU; I build in public. Audience: a mix of recruiters, CSE students and tech/AI people. I want an internship, a network, a personal brand and later freelance work.
+- Simple, honest, a bit casual. Short punchy lines, one longer line now and then. Contractions always (I'm, didn't).
+- Emoji: freely, but meaningful ones (📚 🧩 🛠️ 🏋️ 🧗 ✅) — never the AI-cliché set 🚀 🔥 💡 ✨ 🎯.
+- Belief I can use: small daily steps beat occasional big pushes.
+
+RULES
+- Never invent numbers, names or results. Use only the facts below; if something is missing write {{your number}}.
+- No em dashes, no curly quotes, no words like leverage / delve / game-changer / journey / unlock / seamless.
+- Max 3 hashtags at the very end. No "Thoughts?" / "Agree?" endings — ask a specific question instead.
+- Never mention my phone, address, health, weight, medicines or private goals.
+
+REAL FACTS YOU MAY USE
+${facts()}`;
+    const STYLE = `ASCENT brand look: near-black background (#0b0807) with a faint warm vignette, warm copper (#e0703a) and tarnished gold (#d9b98c) accents, a soft cinematic glow, elegant serif headings in the spirit of Cinzel / Fraunces, generous empty space, premium and minimal, slightly mysterious and magical. Optional tiny emblem in a corner: three interlocking copper triangles rising like mountain peaks with a small star above the apex. No stock-photo people, no clutter, no watermark text.`;
+    const hookLines = (f: Fmt) => F[f].hooks.map((id) => D.hooks.find((h) => h.id === id)).filter(Boolean).map((h) => `  - ${h!.name}: ${h!.template}`).join('\n');
+
+    // ---------------- prompt builders ----------------
+    type Step = { tool: 'Claude' | 'Gemini' | 'Canva' | 'Mac'; title: string; what: string; prompt?: string; href?: string };
+    function build(topic: string, f: Fmt): Step[] {
+      const T = topic.trim();
+      const claudeHead = (skill: string) => `${skill ? `(In Claude Code, use my ${skill} skill.)\n\n` : ''}${VOICE}\n\nPOST IDEA: ${T}\nFORMAT: ${F[f].name}\nHOOK: start with one of these hook formulas (give me 3 first-line options, then pick the best):\n${hookLines(f)}`;
+      const claude = (skill: string, ask: string): Step => ({ tool: 'Claude', title: 'Words', what: 'Paste into Claude → the copy', prompt: `${claudeHead(skill)}\n\n${ask}`, href: 'https://claude.ai/new' });
+      const canva = (what: string): Step => ({ tool: 'Canva', title: 'Put it together', what, href: 'https://www.canva.com/' });
+      switch (f) {
+        case 'carousel': {
+          const n = F.carousel.slides!;
+          return [
+            claude('li-carousel', `WRITE A ${n}-SLIDE CAROUSEL
+- Slide 1 = the hook (max 8 words) + a one-line promise.
+- Slides 2–${n - 1} = one idea each: a 2–5 word headline + max 20 words of body. Concrete, from my real facts.
+- Slide ${n} = a short recap + a specific question for the comments + "Follow for the next one".
+- Then the LinkedIn caption (max 120 words) with the same hook as line 1, and 3 hashtags.
+Return it as: SLIDE 1 … SLIDE ${n}, then CAPTION.`),
+            { tool: 'Gemini', title: 'Visuals', what: 'Paste into Gemini → one background per slide', href: 'https://gemini.google.com/app', prompt: `Create ${n} portrait images, 1080×1350 px (4:5), as a matching LinkedIn carousel set about: "${T}".
+${STYLE}
+Every slide shares the same style so they look like one deck. Leave a large clean area in the upper half for text — DO NOT write any words in the images (I add the text in Canva, because AI-made text often comes out misspelled).
+Slide 1: the most striking image — a symbolic illustration of the idea.
+Slides 2–${n - 1}: calmer backgrounds, each with one small visual hint of its point (an icon-like object, a diagram shape, a code-window silhouette).
+Slide ${n}: the emblem centred, softly glowing, lots of space.` },
+            canva(`Canva → "LinkedIn carousel" or a 1080×1350 custom size → drop one Gemini image per page → paste each slide's text from Claude (Cinzel / Fraunces style fonts, gold + copper) → Download as PDF → on LinkedIn: Start a post → "Add a document" → upload the PDF and paste the caption.`),
+          ];
+        }
+        case 'video':
+          return [
+            { tool: 'Mac', title: 'Record', what: 'Free screen recording on your Mac', prompt: `SHOT LIST (15–30 seconds, no voice needed)
+1. 0–3 s: the most impressive moment first (the hook) — e.g. the 3D effect moving.
+2. 3–20 s: 2–3 slow, smooth interactions that show what it does.
+3. 20–30 s: end on the site's name / the emblem.
+How: press Cmd + Shift + 5 → "Record Selected Portion" → frame the browser → record → trim in QuickTime (Edit → Trim). Record at 1080 px wide or more; keep the mouse slow.`, href: '' },
+            claude('li-post', `WRITE THE CAPTION FOR A SHORT SCREEN-RECORDING POST
+- Line 1: the hook (this shows before "…see more").
+- 4–8 short lines: what it is, the one hard part, what I learned, what's next.
+- 3 on-screen text overlays for the video (max 5 words each), with the second they should appear.
+- A specific question for the comments, then 3 hashtags.`),
+            { tool: 'Gemini', title: 'Cover frame (optional)', what: 'Paste into Gemini → a thumbnail', href: 'https://gemini.google.com/app', prompt: `Create a 1080×1350 (4:5) cover frame for a LinkedIn video about: "${T}". ${STYLE} Leave the centre clean for a play button and the top third clean for a 4-word title I will add myself. No text in the image.` },
+          ];
+        case 'beforeafter':
+          return [
+            claude('li-post', `WRITE A BEFORE / AFTER POST
+- Line 1: the hook (time anchor or the contrast in one line).
+- What "before" looked like, what changed, the one decision that made the difference.
+- Exact labels for the image: a BEFORE label and an AFTER label (max 3 words each), and a one-line footer.
+- A specific question for the comments, then 3 hashtags.`),
+            { tool: 'Gemini', title: 'The split image', what: 'Attach your 2 screenshots in Gemini, then paste', href: 'https://gemini.google.com/app', prompt: `I'm attaching two screenshots: the first is BEFORE, the second is AFTER. Combine them into one 1080×1350 (4:5) before/after image for LinkedIn about: "${T}".
+Layout: before on top (slightly desaturated), after below (full colour, subtle glow), a thin copper divider line between them. ${STYLE}
+Do not change what the screenshots show. Leave small empty spaces for the labels "BEFORE" and "AFTER" — I add the text in Canva.` },
+            canva('Canva → upload the Gemini image → add the BEFORE / AFTER labels and the footer from Claude in gold → Download PNG → post with the caption.'),
+          ];
+        case 'infographic':
+          return [
+            claude('li-post', `PLAN AN INFOGRAPHIC + CAPTION
+- A title (max 6 words) and 4–6 blocks: each a 1–3 word label + max 12 words. Keep it truly simple — a student should get it in 10 seconds.
+- Describe the layout (flow, steps, comparison or cycle) in one line.
+- Then the caption: hook line, 3–5 short lines, a specific question, 3 hashtags.`),
+            { tool: 'Gemini', title: 'The diagram', what: 'Paste into Gemini → the visual', href: 'https://gemini.google.com/app', prompt: `Create a clean 1080×1350 (4:5) infographic illustration about: "${T}". ${STYLE}
+Draw the structure only: 4–6 elegant copper-outlined boxes / nodes connected by thin gold lines in a clear flow, each with a simple icon. Leave every box EMPTY of text (I add the labels in Canva).` },
+            canva('Canva → upload the diagram → type each label and the title from Claude (gold, serif) → Download PNG → post with the caption.'),
+          ];
+        case 'quote':
+          return [
+            claude('li-post', `WRITE A QUOTE-CARD POST
+- 3 options for the one-liner on the card (max 12 words, in my words, no clichés).
+- The caption: why I believe it, one real example from my facts, a specific question, 3 hashtags.`),
+            { tool: 'Gemini', title: 'The card', what: 'Paste into Gemini → the background', href: 'https://gemini.google.com/app', prompt: `Create a 1080×1350 (4:5) quote-card background for LinkedIn on the theme: "${T}". ${STYLE} A wide empty centre area for a one-line quote (I add the text in Canva), the emblem small at the bottom, subtle copper light rays from the top.` },
+            canva('Canva → upload the background → add the quote from Claude in a large serif (gold) and "— Aryan Jain" small below → Download PNG → post.'),
+          ];
+        case 'text':
+          return [
+            claude('li-post', `WRITE A TEXT-FIRST STORY POST
+- Line 1: the hook. Then a short story: what happened, what it cost, what I do differently now.
+- 120–220 words, short lines, white space between beats.
+- Suggest ONE image to attach (a real screenshot I can take) in one line.
+- A specific question for the comments, then 3 hashtags.`),
+            { tool: 'Mac', title: 'The one image', what: 'A real screenshot (Cmd + Shift + 4)', prompt: 'Take the screenshot Claude suggests (Cmd + Shift + 4, then drag). Crop to 1080×1350 or 1200×1200. Real beats pretty for story posts.', href: '' },
+          ];
+        default:
+          return [
+            claude('li-post', `WRITE AN IMAGE + SHORT TEXT POST
+- Line 1: the hook. Then 4–8 short lines with one concrete detail from my facts.
+- Tell me exactly which screenshot of my site/code to attach.
+- A specific question for the comments, then 3 hashtags.`),
+            { tool: 'Gemini', title: 'Polish the screenshot (optional)', what: 'Attach your screenshot in Gemini, then paste', href: 'https://gemini.google.com/app', prompt: `I'm attaching a screenshot. Place it on a 1080×1350 (4:5) canvas as a floating, softly shadowed browser window. ${STYLE} Do not change or redraw the screenshot itself.` },
+          ];
+      }
+    }
+
+    // ---------------- render a result ----------------
+    let cur: { topic: string; fmt: Fmt } | null = null;
+    const ICON: Record<string, string> = { Claude: '✍️', Gemini: '🎨', Canva: '🧩', Mac: '🎬' };
+    function show(topic: string, f: Fmt, why = F[f].why) {
+      cur = { topic, fmt: f };
+      $('result').hidden = false;
+      $('r-kicker').textContent = `Format · ${F[f].name}`;
+      $('r-title').textContent = topic;
+      $('r-why').textContent = 'Why: ' + why;
+      $('steps').innerHTML = build(topic, f).map((s, i) => `<div class="step">
+          <div class="ps-h"><span class="ps-n">${i + 1}</span><span class="ps-t"><b>${ICON[s.tool]} ${esc(s.tool)}</b> · ${esc(s.title)}</span><span class="ps-w">${esc(s.what)}</span></div>
+          <div class="ybar">${s.prompt ? `<button type="button" class="ybtn primary" data-copy="${i}">Copy ${s.tool === 'Mac' ? 'steps' : 'prompt'}</button>` : ''}${s.href ? `<a class="ybtn" href="${s.href}" target="_blank" rel="noopener">Open ${esc(s.tool)} ↗</a>` : ''}</div>
+          ${s.prompt ? `<pre class="pp clip" tabindex="0">${esc(s.prompt)}</pre><button type="button" class="more" data-more>Show full ↓</button>` : ''}
+        </div>`).join('');
+      ($('steps') as HTMLElement).dataset.n = '';
+      $('r-save').textContent = saved().some((x) => x.topic === topic && x.fmt === f) ? '★ Saved' : '☆ Save';
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    $('steps').addEventListener('click', async (e) => {
+      const m = (e.target as HTMLElement).closest<HTMLElement>('[data-more]');
+      if (m) { const clipped = (m.previousElementSibling as HTMLElement).classList.toggle('clip'); m.textContent = clipped ? 'Show full ↓' : 'Show less ↑'; return; }
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-copy]'); if (!b || !cur) return;
+      const s = build(cur.topic, cur.fmt)[Number(b.dataset.copy)];
+      const label = b.textContent; try { await navigator.clipboard.writeText(s.prompt || ''); b.textContent = 'Copied ✓'; setTimeout(() => (b.textContent = label), 1600); } catch { /* clipboard blocked */ }
+    });
+
+    // ---------------- mode a: my idea ----------------
+    $('ideaf').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const t = ($('topic') as HTMLTextAreaElement).value.trim(); if (!t) return;
+      const v = ($('fmt') as HTMLSelectElement).value as Fmt | 'auto';
+      show(t, v === 'auto' ? guess(t) : v);
+    });
+
+    // ---------------- mode b: ideas from my week + the evergreen bank ----------------
+    const f = D.facts, w = D.week;
+    const fromWeek: { t: string; f: Fmt; why?: string }[] = [];
+    if (f.commitMsgs.length) fromWeek.push({ t: `What I shipped on my site this week (${f.commits7! >= 100 ? '100+' : f.commits7} commits) — a 20-second tour`, f: 'video', why: 'Fresh, real, and moving — a demo of this week’s changes.' });
+    if (f.solvedWeek.length >= 3) fromWeek.push({ t: `${f.solvedWeek.length} LeetCode problems this week — the patterns behind them (${[...new Set(f.solvedWeek.flatMap((s) => s.tags))].slice(0, 3).join(', ')})`, f: 'carousel' });
+    if (w.til[0]) fromWeek.push({ t: `One thing I learned this week: ${w.til[0]}`, f: 'quote' });
+    if (w.ai[0]) fromWeek.push({ t: `An AI concept from my Vedantu course, explained simply (${w.ai[0]})`, f: 'infographic' });
+    // (the journal's "Hard" line can hold sleep / diet / health notes — never put it in a public idea)
+    if (w.hard[0]) fromWeek.push({ t: 'One thing that went wrong this week, and what I am changing', f: 'text', why: 'Honest misses get more replies than wins — pick a work or study one, not health.' });
+    if (w.wins[0]) fromWeek.push({ t: `My win of the week: ${w.wins[0].slice(0, 90)}`, f: 'image' });
+    const BANK: { t: string; f: Fmt }[] = [
+      { t: 'I built a magical 3D book on my portfolio site (Rahasya)', f: 'video' },
+      { t: 'I built my whole website for ₹0 — the 7 free tools I used', f: 'carousel' },
+      { t: 'Day 1 vs today: building my site in public', f: 'beforeafter' },
+      { t: '5 LeetCode patterns I learned in my first month', f: 'carousel' },
+      { t: 'AI made my logo — but this is the part that was actually work', f: 'beforeafter' },
+      { t: 'The daily system of a CSE student (Basecamp + Yantra)', f: 'image' },
+      { t: 'I made one mistake and lost 3 hours — here is the lesson', f: 'text' },
+      { t: 'One AI concept from my course, in a single diagram', f: 'infographic' },
+      { t: 'Gym and coding run on the same rule: small daily steps', f: 'quote' },
+      { t: 'Looking for an internship: what I have built and learned so far', f: 'carousel' },
+    ];
+    const ideas = [...fromWeek, ...BANK].slice(0, 8);
+    $('ideas').innerHTML = ideas.map((x, i) => `<li><button type="button" data-idea="${i}"><span class="it">${esc(x.t)}</span><span class="im"><span class="chip">${esc(F[x.f].name.split(' (')[0])}</span>${i < fromWeek.length ? '<span class="chip wk">from your week</span>' : ''}</span></button></li>`).join('');
+    $('ideas').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-idea]'); if (!b) return; const x = ideas[Number(b.dataset.idea)]; show(x.t, x.f, x.why); });
+
+    // ---------------- save + send to Post Studio ----------------
+    const KEY = 'prompt:saved';
+    const saved = (): { topic: string; fmt: Fmt; at: string }[] => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+    function renderSaved() {
+      const s = saved(); $('saved-box').hidden = !s.length;
+      $('saved').innerHTML = s.map((x, i) => `<li class="sv"><button type="button" class="svo" data-open="${i}"><small>${esc(F[x.fmt]?.name || x.fmt)} · ${esc(x.at)}</small>${esc(x.topic)}</button><button type="button" class="svx" data-del="${i}" aria-label="Delete">✕</button></li>`).join('');
+    }
+    $('saved').addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, s = saved();
+      const o = t.closest<HTMLElement>('[data-open]'); if (o) { const x = s[Number(o.dataset.open)]; show(x.topic, x.fmt); return; }
+      const d = t.closest<HTMLElement>('[data-del]'); if (d) { s.splice(Number(d.dataset.del), 1); localStorage.setItem(KEY, JSON.stringify(s)); renderSaved(); }
+    });
+    $('r-save').addEventListener('click', () => {
+      if (!cur) return; const s = saved();
+      if (!s.some((x) => x.topic === cur!.topic && x.fmt === cur!.fmt)) s.unshift({ ...cur, at: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) });
+      localStorage.setItem(KEY, JSON.stringify(s.slice(0, 30))); $('r-save').textContent = '★ Saved'; renderSaved();
+    });
+    $('r-post').addEventListener('click', () => {
+      if (!cur) return;
+      const h = D.hooks.find((x) => x.id === F[cur.fmt].hooks[0]);
+      const outline = [h ? h.template : cur.topic, `(${cur.topic})`, '{{what happened, in 2–3 short lines}}', '{{the one thing I learned}}', '{{a specific question for the comments}}', '#BuildInPublic #LearningInPublic #CSE'].join('\n\n');
+      localStorage.setItem('post:incoming', outline); location.href = '/post/';
+    });
+    renderSaved();
+  </script>
+</Base>
+
+<style>
+  .ps { display: grid; gap: 18px; }
+  .modes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .mode { display: grid; gap: 12px; align-content: start; }
+  .mode textarea { width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 15px/1.5 'Inter', sans-serif; resize: vertical; }
+  .mode textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
+  .fmt { display: grid; gap: 4px; flex: 1; min-width: 200px; }
+  .fmt .ylabel { margin: 0; }
+  .fmt select { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 14px 'Inter', sans-serif; }
+  .mh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .mh .ylabel { margin: 0; }
+  .src { font-size: .78rem; color: var(--muted); }
+  .ideas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .ideas :global(button) { width: 100%; text-align: left; display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 55%, transparent); color: var(--ink); cursor: pointer; transition: border-color .2s, transform .2s; }
+  .ideas :global(button:hover) { border-color: color-mix(in srgb, #e8a86a 60%, var(--line)); transform: translateX(3px); }
+  .ideas :global(.it) { font: 500 .95rem/1.4 'Inter', sans-serif; }
+  .ideas :global(.im) { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ideas :global(.chip) { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; color: #e8b27a; background: rgba(232,178,122,.12); }
+  .ideas :global(.chip.wk) { color: #6fbf8e; background: rgba(111,191,142,.12); }
+  .result { border-color: color-mix(in srgb, #e8a86a 45%, var(--line)); background: radial-gradient(120% 100% at 0 0, rgba(240,121,76,.08), transparent 55%), var(--surface); }
+  .rh { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 14px; }
+  .rh h2 { font: 600 1.4rem/1.25 'Fraunces', serif; margin: 0 0 6px; max-width: 640px; }
+  .why { margin: 0; color: var(--muted); font-size: .92rem; }
+  .steps { display: grid; gap: 14px; }
+  .steps :global(.step) { padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 55%, transparent); display: grid; gap: 10px; }
+  .steps :global(.ps-h) { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+  .steps :global(.ps-n) { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 13px 'JetBrains Mono', monospace; color: #1a0f08; background: linear-gradient(135deg, #f3c88a, #e0703a); }
+  .steps :global(.ps-t) { font-size: .95rem; }
+  .steps :global(.ps-w) { font-size: .82rem; color: var(--muted); }
+  .steps :global(.pp) { margin: 0; overflow: auto; white-space: pre-wrap; word-break: break-word; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font: 400 12.5px/1.55 'JetBrains Mono', monospace; color: var(--ink); }
+  .saved .ylist :global(.sv) { display: flex; gap: 8px; align-items: center; padding: 6px 6px 6px 12px; }
+  .saved :global(.svo) { flex: 1; text-align: left; border: 0; background: none; color: var(--ink); cursor: pointer; font: 500 .95rem 'Inter', sans-serif; padding: 6px 0; }
+  .saved :global(.svx) { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+  .note { font-size: .8rem; color: var(--muted); margin: 0; }
+  @media (max-width: 820px) { .modes { grid-template-columns: minmax(0, 1fr); } }
+  .steps :global(.pp) { max-height: none; }
+  .steps :global(.pp.clip) { max-height: 150px; overflow: hidden; -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+  .steps :global(.more) { justify-self: start; border: 0; background: none; color: var(--accent); font: 600 12.5px 'Inter', sans-serif; cursor: pointer; padding: 4px 0; min-height: 32px; }
+</style>

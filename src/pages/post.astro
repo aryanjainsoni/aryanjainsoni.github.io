@@ -212,6 +212,9 @@ const siteUrl = (site as any).url ?? 'aryanjainsoni.github.io';
         catch { draft.select(); $('#msg').textContent = 'Select-all done — press Cmd/Ctrl+C to copy.'; }
       });
       build();
+      // an outline sent from Prompt Studio replaces the draft once
+      const inc = localStorage.getItem('post:incoming');
+      if (inc) { draft.value = inc; save(); count(); localStorage.removeItem('post:incoming'); $('#msg').textContent = 'Outline from Prompt Studio — fill each {{…}} in your own words.'; draft.dispatchEvent(new Event('ascent:draft')); }
     })();
   </script>
   <script>
