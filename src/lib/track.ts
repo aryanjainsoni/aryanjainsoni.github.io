@@ -25,7 +25,9 @@ export async function gcFetch(url: string, init?: RequestInit, tries = 3): Promi
 // no start date = GoatCounter returns 0, so "all time" = since tracking began (Nov 2026)
 export async function count(path = 'TOTAL', start = '2026-11-01', end?: string): Promise<{ views: number; visitors: number } | null> {
   try {
-    const q = `?start=${start}${end ? `&end=${end}` : ''}`;
+    // GoatCounter's end date is exclusive → ask up to the next day so `end` itself is counted
+    const nx = (d: string) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+    const q = `?start=${start}${end ? `&end=${nx(end)}` : ''}`;
     const r = await gcFetch(`${GC}/counter/${encodeURIComponent(path)}.json${q}`);
     if (r.status === 404) return { views: 0, visitors: 0 };
     if (!r.ok) return null;

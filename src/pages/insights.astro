@@ -71,17 +71,18 @@ import Base from '../layouts/Base.astro';
 
     async function load() {
       const tok = api?.get<string>('insights:token', '') || '';
-      if (tok) { try { await loadApi(tok); return; } catch { /* token problem → fall back to the public counter */ } }
+      let err = '';
+      if (tok) { try { await loadApi(tok); return; } catch (e) { err = (e as Error).message || String(e); } }
       await loadPublic();
-      deep();
+      deep(err);
     }
 
     // WITH token: everything from ~7 API calls (GoatCounter allows 4/second; gcFetch queues them)
     async function loadApi(tok: string) {
       const q = `start=${ago(29)}T00:00:00Z&end=${ago(0)}T23:59:59Z`;
       const get = async (what: string, extra = '') => {
-        const r = await gcFetch(`${GC}/api/v0/${what}?${q}${extra}`, { headers: { Authorization: `Bearer ${tok}` } });
-        if (!r.ok) throw new Error(String(r.status));
+        const r = await gcFetch(`${GC}/api/v0/${what}?${q}${extra}`, { headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json', Accept: 'application/json' } });
+        if (!r.ok) throw new Error(`${what} → ${r.status} ${(await r.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)}`);
         return r.json();
       };
       $('totals').innerHTML = '<p class="yempty">Loading…</p>';
@@ -123,11 +124,11 @@ import Base from '../layouts/Base.astro';
     }
 
     // no token yet → ask for it
-    function deep() {
+    function deep(err = '') {
       $('deep').innerHTML = `<p class="fine">Add your GoatCounter API token once to see referrers (LinkedIn, WhatsApp…), phone vs laptop and places. In GoatCounter: <b>Settings → API → New token</b> (tick “Read statistics”), copy it, paste here. It's saved encrypted on this device only.</p>
         <form class="tok" id="tokf"><input type="password" id="tok" placeholder="Paste API token" autocomplete="off" aria-label="GoatCounter API token" required /><button class="ybtn primary">Save</button></form>`;
       $('tokf').addEventListener('submit', (e) => { e.preventDefault(); const t = ($('tok') as HTMLInputElement).value.trim(); if (t && api) { api.set('insights:token', t); load(); } });
-      if (api?.get<string>('insights:token', '')) $('deep').insertAdjacentHTML('afterbegin', '<p class="yempty warn">GoatCounter did not accept the saved token — paste a new one (with “Read statistics” ticked).</p>');
+      if (api?.get<string>('insights:token', '')) $('deep').insertAdjacentHTML('afterbegin', `<p class="yempty warn">The saved token didn't work. Reason: <code>${esc(err || 'unknown')}</code></p>`);
     }
 
     const onVault = (a: Api | null) => { api = a; $('board').hidden = !a; if (a) load(); };
