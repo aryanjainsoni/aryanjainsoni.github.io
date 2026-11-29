@@ -455,6 +455,9 @@ import { BOOK } from '../data/bucket';
   .bq.single .bk-nav { grid-row: 2; grid-column: 1; width: 44px; height: 44px; margin-top: 22px; }
   .bq.single .bk-nav.prev { justify-self: start; } .bq.single .bk-nav.next { justify-self: end; }
   .bq.single .bk-bar { grid-column: 1; margin-top: 22px; padding: 0 52px; gap: 6px; }
+  /* phone: the arrows share a grid cell with the bottom bar — keep them on top and let taps pass through the bar's empty space */
+  .bq.single .bk-nav { position: relative; z-index: 3; touch-action: manipulation; }
+  .bq.single .bk-bar { pointer-events: none; } .bq.single .bk-bar > * { pointer-events: auto; }
   .bq.single .bk-btn span { display: none; }
   .bq.single .bk-btn { width: 36px; padding: 0; justify-content: center; }
   .bq.single .bk-tab { height: 32px; padding: 0 10px; font-size: 14px; }

@@ -491,6 +491,7 @@ const mark = (_id: string) => `<img src="/brand/emblem.webp" alt="" width="96" h
   .nbk-book.closed { transform: rotateX(calc(7deg + var(--rx))) rotateY(var(--ry)) rotateZ(-1deg) translateX(calc(var(--W) / -2)) translateZ(calc(var(--T) / 2));
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
   .nbk.single .nbk-book.closed { transform: rotateX(calc(6deg + var(--rx))) rotateY(var(--ry)) rotateZ(-1deg) translateZ(calc(var(--T) / 2)); }
+  @media (pointer: coarse) { .nbk-book.closed { touch-action: pan-y; } } /* page can still scroll over the closed book */
   .nbk-book.closed.tilt { transition: transform .45s cubic-bezier(.2,.7,.3,1), opacity .5s; }
   .nbk-book.closed.spin { transition: none; cursor: grabbing; }
   .nbk-book.closed .leaf ~ .leaf, .nbk-book.closed .nbk-spiral, .nbk-book.closed .nbk-edge { visibility: hidden; }

@@ -272,3 +272,13 @@ html.calm [data-reveal] { opacity: 1 !important; transform: none !important; fil
 html.privacy .fit :is(b, strong, td, .pv, .mk, .f-ring .in span, .f-ring em, .f-spark .dots, input[type='number']) { filter: blur(7px); transition: filter .2s; }
 html.privacy .fit :is(b, strong, td, .pv, .mk, em, input[type='number']):is(:hover, :focus),
 html.privacy .fit :is(.f-ring, .f-bar, tr, .f-spark):hover :is(b, strong, td, .mk, span, em, .dots) { filter: none; }
+
+/* ===== Phones / touch screens: every tap target at least ~40px tall (desktop look unchanged) ===== */
+@media (pointer: coarse) {
+  .sd-seg.mini button { min-height: 38px; padding-inline: 12px; }
+  button.link:not(p button.link) { min-height: 40px; }
+  input[type='date'], input[type='time'] { min-height: 36px; }
+  .f-link { padding: 10px 6px; margin: -10px -6px; }
+  /* no grey flash on tap, no double-tap zoom delay on controls */
+  a, button, [role='button'], label, summary, input, select { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+}

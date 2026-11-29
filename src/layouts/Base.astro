@@ -486,6 +486,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     .wl { font-size: 20px; } .ws { font-size: 8px; }
     .mark { width: 42px; height: 42px; }
     nav { gap: 12px; }
+    nav a { padding-block: 12px; } nav a::after { bottom: 6px; } /* taller tap area on phones */
     nav > a:first-child { display: none; } /* Home — the logo is home on phones */
     #theme-toggle { display: none; } /* theme lives in Settings on phones */
     nav a[href="/explore/"] { display: none; } /* the search icon opens the Index */

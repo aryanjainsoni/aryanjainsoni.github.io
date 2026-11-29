@@ -297,6 +297,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
   .suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0 22px; font-size: 14px; color: var(--muted); }
   .suggest button { border: none; background: none; color: var(--accent); font: 500 14px 'Inter', sans-serif; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
   .suggest button:hover { background: var(--accent-soft); }
+  @media (pointer: coarse) { .suggest button { min-height: 40px; padding: 8px 12px; } }
 
   /* View / sort / date controls */
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 18px; }

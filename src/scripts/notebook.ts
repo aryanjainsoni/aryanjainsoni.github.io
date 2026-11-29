@@ -320,7 +320,8 @@ function init(root: HTMLElement) {
     if (Date.now() - st < 700 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) { dx < 0 ? next() : prev(); }
   });
   // ---- the closed journal is a real 3D object: hover tilts it (mouse), press + drag turns it round (mouse or finger) ----
-  let rx = 0, ry = 0, spinning = false, moved = false, px0 = 0, py0 = 0, rx0 = 0, ry0 = 0, eatClick = false, settle = 0;
+  // phone: a vertical swipe on the book scrolls the PAGE; a sideways swipe turns the book; long-press, then drag any way
+  let rx = 0, ry = 0, spinning = false, moved = false, px0 = 0, py0 = 0, rx0 = 0, ry0 = 0, eatClick = false, settle = 0, held = false, holdT = 0, touch = false;
   const setRot = (x: number, y: number) => { rx = x; ry = y; book.style.setProperty('--rx', x.toFixed(2) + 'deg'); book.style.setProperty('--ry', y.toFixed(2) + 'deg'); };
   const glare = (gx: number, gy: number) => { const c = leaves[0]?.querySelector<HTMLElement>('.cv'); c?.style.setProperty('--gx', gx + '%'); c?.style.setProperty('--gy', gy + '%'); };
   const rest = () => {
@@ -330,14 +331,18 @@ function init(root: HTMLElement) {
   };
   book.addEventListener('pointerdown', (e) => {
     if (cur !== 0 || e.button > 0) return;
-    clearTimeout(settle); spinning = true; moved = false; px0 = e.clientX; py0 = e.clientY; rx0 = rx; ry0 = ry; book.classList.add('spin');
+    clearTimeout(settle); spinning = true; moved = false; held = false; touch = e.pointerType !== 'mouse';
+    px0 = e.clientX; py0 = e.clientY; rx0 = rx; ry0 = ry; book.classList.add('spin');
+    clearTimeout(holdT); if (touch) holdT = window.setTimeout(() => { if (spinning && !moved) { held = true; navigator.vibrate?.(10); } }, 320);
   });
+  book.addEventListener('touchmove', (e) => { if (cur === 0 && spinning && (held || moved)) e.preventDefault(); }, { passive: false });
   book.addEventListener('pointermove', (e) => {
     if (cur !== 0) return;
     if (spinning) {
       const dx = e.clientX - px0, dy = e.clientY - py0;
       if (!moved && Math.hypot(dx, dy) < 6) return;
-      if (!moved) { try { book.setPointerCapture(e.pointerId); } catch { /* fine */ } }
+      if (!moved && touch && !held && Math.abs(dy) > Math.abs(dx)) { spinning = false; clearTimeout(holdT); book.classList.remove('spin'); return; } // it's a page scroll
+      if (!moved) { clearTimeout(holdT); try { book.setPointerCapture(e.pointerId); } catch { /* fine */ } }
       moved = true; setRot(Math.max(-55, Math.min(55, rx0 - dy * 0.35)), ry0 + dx * 0.5); glare(30 - dx * 0.08, 22 + dy * 0.05); return;
     }
     if (e.pointerType !== 'mouse' || calm() || reduce.matches) return;
@@ -345,7 +350,7 @@ function init(root: HTMLElement) {
     const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1)), ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
     book.classList.add('tilt'); setRot(-ny * 12, nx * 20); glare(50 - nx * 35, 40 - ny * 30);
   });
-  const release = () => { if (!spinning) return; spinning = false; if (moved) eatClick = true; rest(); };
+  const release = () => { clearTimeout(holdT); if (!spinning) return; spinning = false; if (moved) eatClick = true; rest(); };
   book.addEventListener('pointerup', release); book.addEventListener('pointercancel', release); book.addEventListener('lostpointercapture', release);
   book.addEventListener('pointerleave', () => { if (!spinning && cur === 0) rest(); });
   book.addEventListener('click', (e) => { if (eatClick) { eatClick = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
