@@ -71,7 +71,7 @@ import TryTools from '../components/TryTools.astro';
           <a class="btn ghost" href="/explore/">Browse the index</a>
         </div>
         <dl class="facts">
-          {lc && <div><dt>{lc.solved.all}</dt><dd>LeetCode solved</dd></div>}
+          {lc && <div><dt data-lc="all">{lc.solved.all}</dt><dd>LeetCode solved</dd></div>}
           <div><dt>{journal.total}</dt><dd>days journaled</dd></div>
           <div><dt>{projects.length}</dt><dd>projects</dd></div>
         </dl>

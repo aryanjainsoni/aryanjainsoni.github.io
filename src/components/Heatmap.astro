@@ -51,6 +51,7 @@ const fmt = (k: string) =>
               data-d={fmt(c.key)}
               data-t={labels?.get(c.key) ?? (c.level ? 'logged' : empty)}
               data-l={c.level}
+              data-k={c.key}
             />
           ))}
         </div>

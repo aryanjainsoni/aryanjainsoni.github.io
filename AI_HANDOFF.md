@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · LIVE LEETCODE: supabase/leetcode.sql (lc_cache + leetcode_live() via pg_net, refreshed ≤ every 2 min when the site is opened) + scripts/lc-live.ts updates every [data-lc] (Home 'LeetCode solved', Consistency stats, easy/medium/hard, streak, active days, 'live · updated X min ago') and the LeetCode heatmap cells (Heatmap cells now carry data-k). Nightly build stays as fallback.
 - 2026-11-30 · PHONE: ASCENT wordmark back in the header (hidden only <340px); ☰ menu is a bottom sheet rising from 'More' (moved to <body> on phones — the header's backdrop-filter traps position:fixed); Home hero compact (96px photo + socials grid, lead hidden) + NEW components/ExploreGrid.astro: 3×N square tiles with live CSS-3D objects (Pitārā chest with opening lid + sparks, Sādhana dumbbell, Yantra disc w/ rim, Rahasya book3d, Panchāng desk calendar with today's date, Help/Insights coins), idle turntable + touch-drag 360° with momentum; phones only for now.
 - 2026-11-30 · Panchāng: 'Add your own' reminders now shown to everyone (owner too) with repeat-day toggles (M–S, 'every day' / 'weekdays'), exported as weekly RRULE; owner's personal list stays owner-only.
 - 2026-11-30 · Phone header: ☰ removed (it lives in the bottom bar's More), ⚙️ Settings shown instead; Settings item removed from the ☰ menu (no duplicates).
@@ -396,4 +397,5 @@ summarise in 5 bullets what you understood, remind me of open to-do #1, and ask 
 2. Project Settings → API: copy Project URL + publishable/anon key → put them in src/lib/help.ts (SB_URL, SB_KEY). Both are public by design.
 3. Alerts (SQL Editor): `select help_set_alerts('<ntfy topic>', '<+91 WhatsApp number>', '<CallMeBot apikey>');` — ntfy: install the ntfy app, subscribe to the same random topic name. CallMeBot: send "I allow callmebot to send me messages" to their WhatsApp number to get the apikey.
 4. Live visits: SQL Editor → paste all of supabase/live.sql → Run (after help.sql).
+4b. Live LeetCode: SQL Editor → paste all of supabase/leetcode.sql → Run.
 5. Owner inbox key: Insights → Inbox → Create inbox key → run the shown `select help_set_owner('…');` line in SQL Editor. Paste the same key on the phone's Insights.

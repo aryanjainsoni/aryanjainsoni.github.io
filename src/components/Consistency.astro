@@ -39,14 +39,14 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
       <div class="maphead">
         <h3>LeetCode</h3>
         <span class="muted">
-          <b class="e">{lc.solved.easy} easy</b> · <b class="m">{lc.solved.medium} medium</b> · <b class="h">{lc.solved.hard} hard</b> · auto-updated nightly
+          <b class="e" data-lc="easy" data-lc-fmt="# easy">{lc.solved.easy} easy</b> · <b class="m" data-lc="medium" data-lc-fmt="# medium">{lc.solved.medium} medium</b> · <b class="h" data-lc="hard" data-lc-fmt="# hard">{lc.solved.hard} hard</b> · <span data-lc="when">auto-updated nightly</span>
         </span>
       </div>
       <div class="mini">
         <Stats items={[
-          { value: lc.solved.all, label: 'problems solved ✅' },
-          { value: lcStreak!.current, label: 'day streak 🔥' },
-          { value: lc.activeDays, label: 'active days 📅' },
+          { value: lc.solved.all, label: 'problems solved ✅', lc: 'all' },
+          { value: lcStreak!.current, label: 'day streak 🔥', lc: 'streak' },
+          { value: lc.activeDays, label: 'active days 📅', lc: 'days' },
         ]} />
       </div>
       <Heatmap byDay={lcLevels} labels={lcLabels} empty="no submissions" />
