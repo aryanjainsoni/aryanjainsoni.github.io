@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · LIVE visits (supabase/live.sql + scripts/live-track.ts + scripts/live-card.ts): every visit counts (new visit after 30 min away), page views + people, 'X sec ago' feed and online-now in Insights → Live; header badge uses live visits today when set up (GoatCounter fallback). Owner devices skipped (skipgc). Needs Supabase setup.
 - 2026-11-30 · HELP system: ☰ menu + footer → Help drawer (searchable FAQ, message form Bug/Help/Idea/Connect, optional page+device details, draft autosave, honeypot) → Supabase (supabase/help.sql: RLS, SECURITY DEFINER rpc only, hashed secrets, ntfy + CallMeBot WhatsApp alerts via pg_net). Visitors read replies in Help → My messages (tools:help-threads). Owner: Insights → Inbox (scripts/inbox.ts; key in localStorage ascent:help-key) + red ✉ badge and hover card on the Insights icon. Not live until src/lib/help.ts SB_URL/SB_KEY are filled (see HELP SETUP below).
 - 2026-11-30 · Rahasya/vault lock: 5 wrong tries → 30s pause; 10 → SEALED for 24 h on that device (wax-seal + chains 3D card, no passcode box; fit-app.ts sealedCard).
 - 2026-11-30 · Insights fix: GoatCounter counter returns 0 for ranges ending today → count() now sends end=today+2 (past ranges end+1); hourly buckets read in site time zone (IST), not UTC; counting starts 29 Nov (SINCE); cards say 'visitors'.
@@ -383,4 +384,5 @@ summarise in 5 bullets what you understood, remind me of open to-do #1, and ask 
 1. supabase.com → free account → New project. SQL Editor → paste all of supabase/help.sql → Run.
 2. Project Settings → API: copy Project URL + publishable/anon key → put them in src/lib/help.ts (SB_URL, SB_KEY). Both are public by design.
 3. Alerts (SQL Editor): `select help_set_alerts('<ntfy topic>', '<+91 WhatsApp number>', '<CallMeBot apikey>');` — ntfy: install the ntfy app, subscribe to the same random topic name. CallMeBot: send "I allow callmebot to send me messages" to their WhatsApp number to get the apikey.
-4. Owner inbox key: Insights → Inbox → Create inbox key → run the shown `select help_set_owner('…');` line in SQL Editor. Paste the same key on the phone's Insights.
+4. Live visits: SQL Editor → paste all of supabase/live.sql → Run (after help.sql).
+5. Owner inbox key: Insights → Inbox → Create inbox key → run the shown `select help_set_owner('…');` line in SQL Editor. Paste the same key on the phone's Insights.

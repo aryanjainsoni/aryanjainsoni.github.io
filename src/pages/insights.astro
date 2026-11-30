@@ -20,6 +20,7 @@ import Base from '../layouts/Base.astro';
       <div class="gate"><div data-fit="bucket" class="panel fit"><p class="yempty">Finding the key…</p></div></div>
 
       <div class="board" id="board" hidden>
+        <div class="ycard live" id="live" hidden></div>
         <div class="ycard inbox" id="inbox"></div>
         <div class="ystats" id="totals"></div>
         <p class="lastv" id="lastv" hidden></p>
@@ -48,6 +49,7 @@ import Base from '../layouts/Base.astro';
     import '../scripts/fit-app';
     import { count, gcFetch, GC, SINCE } from '../lib/track';
     import { initInbox } from '../scripts/inbox';
+    import { initLive } from '../scripts/live-card';
     type Api = { get: <T>(k: string, d: T) => T; set: (k: string, v: unknown) => void };
     const $ = (id: string) => document.getElementById(id)!;
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -161,7 +163,7 @@ import Base from '../layouts/Base.astro';
     }
 
     let inboxOn = false;
-    const onVault = (a: Api | null) => { api = a; $('board').hidden = !a; if (a) { load(); if (!inboxOn) { inboxOn = true; initInbox($('inbox')); if (location.hash === '#inbox') setTimeout(() => $('inbox').scrollIntoView({ behavior: 'smooth' }), 300); } } };
+    const onVault = (a: Api | null) => { api = a; $('board').hidden = !a; if (a) { load(); if (!inboxOn) { inboxOn = true; initInbox($('inbox')); initLive($('live')); if (location.hash === '#inbox') setTimeout(() => $('inbox').scrollIntoView({ behavior: 'smooth' }), 300); } } };
     addEventListener('ascent:vault', (e) => onVault((e as CustomEvent<Api | null>).detail));
     queueMicrotask(() => onVault((window as unknown as { __ascentVault?: Api | null }).__ascentVault ?? null));
     $('refresh').addEventListener('click', () => load());
@@ -220,4 +222,25 @@ import Base from '../layouts/Base.astro';
   .inbox :global(.ib-sql) { padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font: 12.5px 'JetBrains Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
   .inbox :global(.linkbtn) { border: none; background: none; color: var(--accent); padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
   @media (max-width: 560px) { .inbox :global(.ib-body) { padding-left: 4px; } }
+  /* LIVE card (scripts/live-card.ts) */
+  .live :global(.lv-head) { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .live :global(.lv-head h2) { display: flex; align-items: center; gap: 10px; margin: 0; }
+  .live :global(.lv-dot) { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .live :global(.lv-dot.on) { background: #3ddc84; box-shadow: 0 0 0 0 rgba(61,220,132,.6); animation: lvping 1.8s ease-out infinite; }
+  @keyframes lvping { 70% { box-shadow: 0 0 0 10px rgba(61,220,132,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,132,0); } }
+  .live :global(.lv-on) { font-size: .9rem; color: var(--muted); } .live :global(.lv-on b) { color: #3ddc84; }
+  .live :global(.lv-last) { margin: 10px 0 14px; font-size: .95rem; } .live :global(.lv-last b) { color: #f3a35f; }
+  .live :global(.lv-grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .live :global(.lv-col) { padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 60%, transparent); }
+  .live :global(.lv-col .ylabel) { margin: 0 0 6px; }
+  .live :global(.lv-n) { display: flex; align-items: baseline; gap: 6px; } .live :global(.lv-n b) { font: 600 2.2rem/1 'Fraunces', serif; color: #f3a35f; } .live :global(.lv-n span) { color: var(--muted); font-size: .85rem; }
+  .live :global(.lv-s) { display: grid; gap: 2px; margin-top: 6px; font-size: .82rem; color: var(--muted); }
+  .live :global(.lv-feed) { margin-top: 14px; } .live :global(.lv-feed summary) { cursor: pointer; font-weight: 600; }
+  .live :global(.lv-feed ul) { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+  .live :global(.lv-feed li) { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 12px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: .88rem; }
+  .live :global(.lv-feed time) { grid-row: span 2; font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); }
+  .live :global(.lv-feed i) { font-style: normal; font: 600 10px 'JetBrains Mono', monospace; text-transform: uppercase; color: #3ddc84; }
+  .live :global(.lv-feed small) { color: var(--muted); font-size: .78rem; }
+  .live :global(.fine) { margin: 12px 0 0; }
+  @media (max-width: 640px) { .live :global(.lv-grid) { grid-template-columns: 1fr; } }
 </style>
