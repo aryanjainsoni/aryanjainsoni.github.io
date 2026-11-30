@@ -175,6 +175,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         </div>
         <nav class="mn-list" aria-label="Pages">
           {nav.map((item) => <a href={item.href} class={item.href === '/' || item.href === '/about/' ? undefined : 'mn-ph'} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) ? 'page' : undefined}><span>{item.label}{item.badge && <em class="mn-free">{item.badge}</em>}</span><span aria-hidden="true">→</span></a>)}
+          <button type="button" class="mn-help mn-set" data-settings-open><span><span aria-hidden="true">⚙️</span> Settings</span></button>
           <button type="button" class="mn-help" data-help-open><span><span aria-hidden="true">💬</span> Help &amp; contact</span><b class="mn-hb" data-help-badge hidden></b></button>
         </nav>
       </div>
@@ -380,6 +381,32 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         </div>
       </div>
     </footer>
+
+    <!-- PHONE BOTTOM BAR (≤560px): Home · Pitārā · Search · Panchāng · More (opens ☰). Header keeps logo · Pitārā · ☰. -->
+    <nav class="bnav" aria-label="Quick">
+      <a href="/" aria-current={path === '/' ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Home</span></a>
+      <a href="/tools/" class="bn-hot" aria-current={path.startsWith('/tools/') ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14" r="1.2"/></svg><span>Pitārā</span></a>
+      <a href="/explore/?focus" aria-current={path.startsWith('/explore/') ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></a>
+      <button type="button" data-cal-open><span class="bn-cal"><i data-bn-m>NOV</i><b data-bn-d>30</b></span><span>Panchāng</span></button>
+      <button type="button" data-bn-more aria-controls="mnav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>More</span><i class="bn-dot" hidden></i></button>
+    </nav>
+    <button type="button" class="totop" data-totop aria-label="Back to top" hidden>↑</button>
+    <script is:inline>
+      (function () { var d = new Date(), m = document.querySelector('[data-bn-m]'), b = document.querySelector('[data-bn-d]');
+        if (m) m.textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase(); if (b) b.textContent = d.getDate();
+        document.addEventListener('click', function (e) {
+          var t = e.target.closest && e.target.closest('[data-bn-more],[data-settings-open],[data-totop]'); if (!t) return;
+          if (t.hasAttribute('data-bn-more')) { e.stopImmediatePropagation(); document.getElementById('menu-open').click(); }
+          else if (t.hasAttribute('data-settings-open')) { document.getElementById('mnav').hidden = true; document.getElementById('settings-open').click(); }
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        var tt = document.querySelector('[data-totop]'), on = false;
+        addEventListener('scroll', function () { var v = scrollY > 1400; if (v !== on) { on = v; tt.hidden = !v; } }, { passive: true });
+        // red dot on More when ☰ has one (new messages / replies / visitors)
+        var md = document.querySelector('#menu-open .menu-dot'), bd = document.querySelector('.bn-dot');
+        if (md && bd) new MutationObserver(function () { bd.hidden = md.hidden; bd.className = 'bn-dot' + (md.classList.contains('help') ? ' help' : ''); }).observe(md, { attributes: true });
+      })();
+    </script>
 
     <script is:inline>
       // Search shortcut: "/" ya Cmd/Ctrl+K -> Index page ka search (typing ke beech nahi)
@@ -790,7 +817,28 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .mn-list a[aria-current='page'] span:first-child { color: #f0b27a; }
   .mn-list a.mn-ph { display: none; }           /* desktop: Yantra / Tools / Basecamp are already in the header */
   .mn-free { font: 700 9px 'Inter', sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; margin-left: 8px; padding: 3px 6px; border-radius: 999px; color: #2a1206; background: linear-gradient(135deg, #ffc58a, #e0703a); vertical-align: 2px; }
+  /* ===== phone bottom bar ===== */
+  .bnav { display: none; }
+  .totop { position: fixed; right: 16px; bottom: 24px; z-index: 40; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); font: 600 18px/1 'Inter', sans-serif; box-shadow: 0 10px 24px -10px rgba(0,0,0,.6); cursor: pointer; backdrop-filter: blur(10px); }
+  .totop[hidden] { display: none; }
+  .mn-set { border-style: solid; }
   @media (max-width: 560px) {
+    .bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); border-top: 1px solid var(--line); }
+    .bnav > a::after { display: none !important; }
+    .bnav > a, .bnav > button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 50px; padding: 4px 0; border: 0; border-radius: 14px; background: none; color: var(--muted); font: 600 10.5px 'Inter', sans-serif; text-decoration: none; cursor: pointer; }
+    .bnav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bnav [aria-current='page'] { color: var(--ink); } .bnav [aria-current='page'] svg { stroke: #f0b27a; }
+    .bnav [aria-current='page']::before { content: ''; position: absolute; top: 2px; width: 22px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #ffd9a0, #e0703a); }
+    .bnav .bn-hot span { color: #f0b27a; }
+    .bn-cal { display: grid; width: 24px; height: 23px; border-radius: 5px; overflow: hidden; border: 1.5px solid currentColor; text-align: center; }
+    .bn-cal i { font: 800 6px/7px 'Inter', sans-serif; font-style: normal; background: #e0503a; color: #fff; }
+    .bn-cal b { font: 700 11px/14px 'Inter', sans-serif; color: var(--ink); }
+    .bn-dot { position: absolute; top: 6px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: #f08a4b; box-shadow: 0 0 6px rgba(240,121,76,.8); } .bn-dot.help { background: #e0303a; }
+    .bn-dot[hidden] { display: none; }
+    :global(body) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+    .totop { bottom: calc(76px + env(safe-area-inset-bottom)); }
+    .searchbtn, .calbtn, #settings-open { display: none !important; }   /* → bottom bar / ☰ */
     nav[aria-label='Main'] > a:not(.nav-hot):not(.toggle) { display: none !important; }   /* Yantra · Basecamp → menu */
     .bucketbtn, .insbtn, .yantrabtn { display: none !important; }                                   /* owner's Rahasya / Insights → menu */
     .mnav:not([hidden]) { left: 12px; right: 12px; width: auto; padding: 14px; }
