@@ -101,9 +101,11 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined} class={item.badge ? 'nav-hot' : undefined}>{item.label}{item.badge && <span class="nav-free" aria-label="free">{item.badge}</span>}</a>
           ))}
           <!-- Insights: ONLY on the owner's devices (set once the passcode vault opens there). Page itself stays locked. -->
-          <a class="toggle insbtn" href="/insights/" hidden data-owner-only aria-label="Insights — visitors (private)" title="Insights (press I)" aria-current={path === '/insights/' ? 'page' : undefined}>
+          <a class="toggle insbtn" href="/insights/" hidden data-owner-only aria-label="Insights — visitors (private)" aria-current={path === '/insights/' ? 'page' : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V5M16 20v-7M21 20H3" /></svg>
             <span class="ins-n" hidden></span>
+            <span class="ins-m" hidden></span>
+            <span class="ins-card" aria-hidden="true"><span>👤 <b data-ic-v>—</b> visitors today</span><span>✉ <b data-ic-m>0</b> new messages</span><i data-ic-go>Open Insights →</i></span>
           </a>
           <a class="toggle searchbtn" href="/explore/?focus" aria-label="Search the site (press /)" title="Search  ( / or ⌘K )">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -169,10 +171,11 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       <div class="mnav" id="mnav" hidden>
         <div class="mn-quick">
           <a class="mn-q" href="/bucket/"><span class="mn-i" aria-hidden="true">📕</span><span>Rahasya</span></a>
-          <a class="mn-q" href="/insights/"><span class="mn-i" aria-hidden="true">📈</span><span>Insights <b data-mn-ins></b></span></a>
+          <a class="mn-q" href="/insights/"><span class="mn-i" aria-hidden="true">📈</span><span>Insights <b data-mn-ins></b><b class="mn-msg" data-mn-msg hidden></b></span></a>
         </div>
         <nav class="mn-list" aria-label="Pages">
           {nav.map((item) => <a href={item.href} class={item.href === '/' || item.href === '/about/' ? undefined : 'mn-ph'} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) ? 'page' : undefined}><span>{item.label}{item.badge && <em class="mn-free">{item.badge}</em>}</span><span aria-hidden="true">→</span></a>)}
+          <button type="button" class="mn-help" data-help-open><span><span aria-hidden="true">💬</span> Help &amp; contact</span><b class="mn-hb" data-help-badge hidden></b></button>
         </nav>
       </div>
     </header>
@@ -304,6 +307,66 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       </div>
     </aside>
 
+    <!-- HELP drawer (☰ → Help, footer → Help). FAQ first; then a message (Bug · Help · Idea · Connect) to Aryan, saved in
+         Supabase; replies come back here under "My messages" (this browser) and by email if they left one. Logic: scripts/help.ts -->
+    <div class="sd-scrim" data-help-close hidden></div>
+    <aside id="help" class="sd help-sd" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+      <div class="sd-head">
+        <div><p class="sd-kicker">Ascent · usually replies within 24 h</p><h2 id="help-title">Help</h2></div>
+        <button type="button" class="sd-x" data-help-close aria-label="Close help">×</button>
+      </div>
+      <div class="hp-tabs" role="tablist" aria-label="Help">
+        <button type="button" role="tab" aria-selected="true" data-hp-tab="ask">Ask</button>
+        <button type="button" role="tab" aria-selected="false" data-hp-tab="mine">My messages <b class="hp-badge" data-help-badge hidden></b></button>
+      </div>
+      <div class="sd-body hp-body">
+        <div data-hp-view="ask">
+          <section class="sd-sec">
+            <h3>Quick answers</h3>
+            <input class="hp-search" type="search" placeholder="Search — e.g. install, reminders, data" aria-label="Search quick answers" data-hp-search />
+            <div class="hp-faq" data-hp-faq>
+              <details><summary>Are the tools really free? Do I need an account?</summary><p>Yes, free forever — no login, no ads. Open Pitārā and start.</p></details>
+              <details><summary>Where is my data saved?</summary><p>Only in your own browser on this device. Nothing you type is sent to me. Clearing browser data deletes it — the Routine Builder has Backup to keep a copy.</p></details>
+              <details><summary>How do I install Ascent as an app?</summary><p>Phone: browser menu (⋮ or Share) → <b>Add to Home screen</b>. Laptop: the install icon at the right of the address bar. It works offline too.</p></details>
+              <details><summary>How do phone reminders work?</summary><p>Tap the calendar icon (Panchāng) at the top → tick or write reminders → <b>Add to my phone calendar</b>. Your phone rings at that time every day, even when this site is closed.</p></details>
+              <details><summary>How does the Post Checker score work?</summary><p>Five checks that run on your device — sentence rhythm, real numbers and names, stock AI words, AI typography and voice. Your post never leaves the page.</p></details>
+              <details><summary>Something looks broken — what should I try?</summary><p>Refresh the page once (pull down on a phone). Still broken? Send a <b>🐞 Bug</b> below with “Attach page &amp; device details” ticked — it tells me exactly where to look.</p></details>
+              <details><summary>How will I get a reply?</summary><p>Here, under <b>My messages</b> (on this browser) — you’ll see a dot when I reply. Add your email and I’ll reply there too.</p></details>
+              <p class="hp-none" data-hp-none hidden>No quick answer for that — send me a message below.</p>
+            </div>
+          </section>
+          <section class="sd-sec">
+            <h3>Message me</h3>
+            <form class="hp-form" data-hp-form novalidate>
+              <div class="hp-kinds" role="radiogroup" aria-label="What is it about?">
+                <label><input type="radio" name="kind" value="bug" /><span>🐞 Bug</span></label>
+                <label><input type="radio" name="kind" value="help" checked /><span>❓ Help</span></label>
+                <label><input type="radio" name="kind" value="idea" /><span>💡 Idea</span></label>
+                <label><input type="radio" name="kind" value="connect" /><span>🤝 Connect</span></label>
+              </div>
+              <p class="hp-hint" data-hp-hint></p>
+              <textarea name="body" rows="5" maxlength="3000" required aria-label="Your message" data-hp-body></textarea>
+              <div class="hp-two">
+                <input name="name" maxlength="60" placeholder="Your name (optional)" autocomplete="name" aria-label="Your name" />
+                <input name="email" type="email" maxlength="120" placeholder="Email for my reply (optional)" autocomplete="email" aria-label="Your email" />
+              </div>
+              <input class="hp-trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <label class="hp-meta"><input type="checkbox" name="meta" checked /> <span>Attach page &amp; device details <button type="button" class="hp-see" data-hp-see>see</button></span></label>
+              <pre class="hp-metav" data-hp-metav hidden></pre>
+              <div class="hp-send"><button class="btn hot" type="submit" data-hp-submit>Send</button><span class="hp-count" data-hp-count>0 / 3000</span></div>
+              <p class="hp-msg" data-hp-msg aria-live="polite"></p>
+              <p class="hp-fine">Your draft is saved on this device until you send it. I only see what you write here (and the details, if ticked) — no tracking.</p>
+            </form>
+            <div class="hp-done" data-hp-done hidden>
+              <p class="hp-tick">✓</p><h4>Sent — thank you!</h4><p>I usually reply within 24 hours. You’ll find my reply in <b>My messages</b> on this browser<span data-hp-mailnote>, and in your email</span>.</p>
+              <div class="hp-send"><button type="button" class="ybtn" data-hp-tab="mine">Open My messages</button><button type="button" class="ybtn" data-hp-again>Send another</button></div>
+            </div>
+          </section>
+        </div>
+        <div data-hp-view="mine" hidden><div class="hp-mine" data-hp-mine></div></div>
+      </div>
+    </aside>
+
     <main>
       <slot />
     </main>
@@ -312,7 +375,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       <div class="wrap foot">
         <p class="sign">Built in public, <em class="sun">one day at a time.</em></p>
         <div class="row">
-          <span class="muted">© {new Date().getFullYear()} {site.name} · <a href="/tools/">Pitārā · free tools</a></span>
+          <span class="muted">© {new Date().getFullYear()} {site.name} · <a href="/tools/">Pitārā · free tools</a> · <button type="button" class="foot-help" data-help-open>Help &amp; contact</button></span>
           <Socials size="sm" />
         </div>
       </div>
@@ -371,7 +434,8 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       import '../scripts/shortcuts.ts'; // keyboard shortcuts + cheat sheet (press ?)
       import '../scripts/pwa.ts'; // install button + offline mode (service worker)
       import '../scripts/menu.ts'; // phone menu (☰ next to Settings)
-      import '../scripts/owner-ins.ts'; // owner-only Insights icon in the header (+ visitors today)
+      import '../scripts/owner-ins.ts'; // owner-only Insights icon in the header (+ visitors today / new messages)
+      import '../scripts/help.ts'; // Help drawer: quick answers + messages to Aryan (Supabase)
       import '../scripts/volume-ui.ts'; // site volume: popover on the sound button + Settings → Sound
       // live 3D emblem: tilts toward the mouse while it is near the logo
       {
@@ -510,12 +574,29 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   /* ===== site volume ===== */
   .snd-wrap { position: relative; display: inline-flex; }
   .toggle.insbtn { position: relative; display: grid; place-items: center; color: #f0b27a; }
+  .toggle.insbtn:hover { transform: scale(1.06); border-color: #e8a86a; }
   /* phones: the owner's header has no room for one more icon → search button gives way (search still via the Index page) */
 
   .insbtn[hidden] { display: none !important; }
   .insbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   .ins-n { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: linear-gradient(135deg, #f3a35f, #e0603a); color: #1a0e08; font: 700 10px/18px 'Inter', sans-serif; text-align: center; box-shadow: 0 0 10px rgba(240,121,76,.55); }
   .ins-n[hidden] { display: none; }
+  /* new Help messages (owner): red envelope count, top-left — wins over the visitors badge for attention */
+  .ins-m { position: absolute; top: -6px; left: -8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #e0303a; color: #fff; font: 700 10.5px/20px 'Inter', sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--bg), 0 0 12px rgba(224,48,58,.6); animation: insm 2s ease-in-out infinite; }
+  .ins-m::before { content: '✉ '; font-size: 9px; }
+  .ins-m[hidden] { display: none; }
+  /* hover card: both numbers in words (visitors today · new messages) */
+  .ins-card { position: absolute; top: calc(100% + 12px); left: 50%; z-index: 70; display: grid; gap: 6px; min-width: 200px; padding: 12px 14px; border-radius: 14px; text-align: left;
+    border: 1px solid rgba(232,168,106,.3); background: linear-gradient(180deg, rgba(34,24,20,.96), rgba(16,11,9,.97)); color: #f3e6d6; font: 500 13px/1.3 'Inter', sans-serif; white-space: nowrap;
+    box-shadow: 0 18px 40px -12px rgba(0,0,0,.7), 0 0 24px -8px rgba(240,121,76,.35); opacity: 0; transform: translate(-50%, -6px); pointer-events: none; transition: opacity .18s, transform .2s; }
+  .ins-card::before { content: ''; position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: rgba(34,24,20,.97); border-left: 1px solid rgba(232,168,106,.3); border-top: 1px solid rgba(232,168,106,.3); }
+  .ins-card b { color: #f3a35f; font-weight: 700; } .ins-card span:nth-child(2) b { color: #ff6b6b; }
+  .ins-card i { font-style: normal; font-size: 12px; color: #e8a86a; padding-top: 4px; border-top: 1px dashed rgba(232,168,106,.25); }
+  .insbtn:hover .ins-card, .insbtn:focus-visible .ins-card { opacity: 1; transform: translate(-50%, 0); }
+  :global(:root[data-theme='light']) .ins-card { background: linear-gradient(180deg, rgba(255,250,242,.97), rgba(246,236,222,.98)); color: #3a2416; }
+  :global(:root[data-theme='light']) .ins-card::before { background: rgba(255,250,242,.98); }
+  @keyframes insm { 50% { transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .ins-m { animation: none; } }
   /* the button's rim fills with copper to the current level */
   .sound::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; padding: 2px;
     background: conic-gradient(from -90deg, #ffd9a0, #e8a86a calc(var(--vol, 0) * 100%), transparent 0);
@@ -699,6 +780,8 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .mn-i { width: 22px; text-align: center; color: #f0b27a; }
   .mn-q b { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #e0703a; color: #2a1206; font-size: 11px; }
   .mn-q b:empty { display: none; }
+  .mn-q b.mn-msg { background: #e0303a; color: #fff; }
+  .mn-q b.mn-msg[hidden] { display: none; }
   .mn-list { display: grid; gap: 2px; }
   .mn-list a { display: flex; justify-content: space-between; align-items: center; padding: 13px 12px; border-radius: 12px; color: var(--ink); font: 600 15px 'Inter', sans-serif; }
   .mn-list a::after { display: none; }

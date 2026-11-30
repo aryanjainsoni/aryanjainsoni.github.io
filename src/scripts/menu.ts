@@ -16,9 +16,9 @@ if (btn && panel) {
   });
   document.addEventListener('click', (e) => { if (!panel.hidden && !panel.contains(e.target as Node) && e.target !== btn) setOpen(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); } });
-  // owner: a small dot on ☰ when there are visitors today
+  // owner: a small dot on ☰ when there are visitors today (red .help = new messages / unread replies, set by help.ts / owner-ins.ts)
   const dot = btn.querySelector<HTMLElement>('.menu-dot');
-  new MutationObserver(() => { const n = document.querySelector('.insbtn .ins-n') as HTMLElement | null; if (dot) dot.hidden = !n || n.hidden; })
+  new MutationObserver(() => { const n = document.querySelector('.insbtn .ins-n') as HTMLElement | null; if (dot) dot.hidden = (!n || n.hidden) && !dot.classList.contains('help'); })
     .observe(document.querySelector('.insbtn') || document.body, { subtree: true, attributes: true, childList: true });
 }
 

@@ -2,6 +2,7 @@
 // (see isOwner). Badge = visitors today, from GoatCounter's public counter,
 // cached 5 min so page changes don't re-ask. Visitors never see the icon; /insights/ itself stays locked.
 import { count } from '../lib/track';
+import { ownerUnread } from '../lib/help';
 
 // Owner device = this browser already holds Aryan's passcode vault (fit:vault, or fit:plain if the lock is off).
 // Visitors can't create one (owner.json makes new devices ask for the passcode), so no unlock is needed to show the icon.
@@ -23,7 +24,25 @@ async function show() {
     n = r.visitors;
     try { sessionStorage.setItem('ins:today', JSON.stringify({ d: today, t: Date.now(), n })); } catch { /* ignore */ }
   }
+  const cv = btn.querySelector<HTMLElement>('[data-ic-v]'); if (cv) cv.textContent = String(n);
   if (n > 0) { badge.textContent = n > 99 ? '99+' : String(n); badge.hidden = false; btn.setAttribute('aria-label', `Insights — ${n} visitor${n === 1 ? '' : 's'} today (private)`); }
 }
+// new Help messages (needs the inbox key on this device — set once in Insights → Inbox)
+export async function showMsgs() {
+  const btn = document.querySelector<HTMLElement>('[data-owner-only]');
+  if (!btn || !isOwner()) return;
+  const n = await ownerUnread();
+  const m = btn.querySelector<HTMLElement>('.ins-m'), mn = document.querySelector<HTMLElement>('[data-mn-msg]'), dot = document.querySelector<HTMLElement>('#menu-open .menu-dot');
+  const has = !!n && n > 0, txt = n && n > 99 ? '99+' : String(n ?? '');
+  if (m) { m.textContent = txt; m.hidden = !has; }
+  if (mn) { mn.textContent = '✉ ' + txt; mn.hidden = !has; }
+  const cm = btn.querySelector<HTMLElement>('[data-ic-m]'), go = btn.querySelector<HTMLElement>('[data-ic-go]');
+  if (cm) cm.textContent = n == null ? '—' : String(n);
+  if (go) go.textContent = has ? 'Open inbox →' : 'Open Insights →';
+  (btn as HTMLAnchorElement).href = has ? '/insights/#inbox' : '/insights/';
+  if (has) { btn.setAttribute('aria-label', `Insights — ${n} new message${n === 1 ? '' : 's'} (private)`); if (dot) { dot.hidden = false; dot.classList.add('help'); } }
+}
 show();
-addEventListener('ascent:owner', show);
+showMsgs();
+addEventListener('ascent:owner', () => { show(); showMsgs(); });
+addEventListener('ascent:help-seen', showMsgs);

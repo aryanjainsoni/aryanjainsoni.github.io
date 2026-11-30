@@ -687,24 +687,31 @@ async function importData(file: File) {
 let lockMsg = '', screen: 'unlock' | 'recover' = 'unlock';
 // ---- guard: escalating lockout that survives refresh + a log of wrong attempts on THIS device ----
 type Attempt = { t: string; how: string; dev: string };
-type Guard = { fails: number; until: number; last?: string; log: Attempt[] };
+type Guard = { fails: number; until: number; last?: string; log: Attempt[]; sealed?: boolean };
 const guard = (): Guard => { try { return { fails: 0, until: 0, log: [], ...JSON.parse(localStorage.getItem(GUARD) || '{}') }; } catch { return { fails: 0, until: 0, log: [] }; } };
 const saveGuard = (g: Guard) => localStorage.setItem(GUARD, JSON.stringify(g));
-const PAUSES = [30, 60, 300, 900, 3600]; // seconds: after 5, 10, 15, 20, 25+ wrong tries in a row
+const PAUSES = [30]; // seconds: a short pause after 5 wrong tries in a row
+// 10 wrong tries in a row → the lock SEALS on this device for 24 hours: no passcode box at all, just the sealed lock (survives refresh)
+const SEAL_AT = 10, SEAL_MS = 24 * 3600 * 1000;
+const sealed = () => { const g = guard(); return !!g.sealed && g.until > Date.now(); };
 const waitLeft = () => Math.max(0, Math.ceil((guard().until - Date.now()) / 1000));
-const fmtWait = (sec: number) => (sec < 60 ? `${sec}s` : sec < 3600 ? `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, '0')}s` : `${Math.ceil(sec / 3600)}h`);
+const fmtWait = (sec: number) => (sec < 60 ? `${sec}s` : sec < 3600 ? `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, '0')}s` : `${Math.floor(sec / 3600)}h ${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}m`);
 const osTag = () => { const u = navigator.userAgent; return /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'unknown device'; };
 const deviceTag = () => `${browserTag()} on ${osTag()}`;
 let attemptAlert: Attempt[] = [], tick: number | undefined;
 function succeeded() {
   const g = guard(), since = g.last;
   attemptAlert = g.log.filter((e) => !since || e.t > since);
-  saveGuard({ ...g, fails: 0, until: 0, last: new Date().toISOString() });
+  saveGuard({ ...g, fails: 0, until: 0, sealed: false, last: new Date().toISOString() });
 }
 const fmtAttempt = (e: Attempt) => `${new Date(e.t).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${esc(e.how)} · ${esc(e.dev)}`;
 function ensureTick() {
   if (tick || waitLeft() === 0) return;
-  tick = window.setInterval(() => { if (mem || waitLeft() === 0) { clearInterval(tick); tick = undefined; lockMsg = ''; } render(); }, 1000);
+  tick = window.setInterval(() => {
+    if (mem || waitLeft() === 0) { clearInterval(tick); tick = undefined; lockMsg = ''; return render(); }
+    if (sealed()) { document.querySelectorAll('.f-sealtime b').forEach((b) => (b.textContent = fmtWait(waitLeft()))); return; } // just the clock — don't replay the stamp
+    render();
+  }, 1000);
 }
 let pendingCode = '', needNewPass = false, settingUp = false, offerFinger = false, fpAvail = false, secMsg = '';
 // owner key (public/owner.json): lets a NEW device tell the owner from a visitor
@@ -729,7 +736,18 @@ const passFields = (a = 'p1', b = 'p2') => `<div class="f-pass">
 const msg = () => { const w = waitLeft(); const m = w ? `Too many wrong tries — try again in ${fmtWait(w)}.` : lockMsg; return m ? `<p class="f-err" role="alert">${esc(m)}</p>` : ''; };
 
 
+// SEALED: 10 wrong tries → a wax-sealed, chained 3D lock for 24 h on this device. No passcode box until it opens.
+function sealedCard() {
+  const w = waitLeft();
+  return `<div class="card f-lock f-vault f-sealed" role="alert">
+    <div class="f-seal3d" aria-hidden="true"><span class="fs-chain a"></span><span class="fs-chain b"></span><span class="fs-wax"><img src="/brand/emblem-512.webp" alt="" width="64" height="64" /></span></div>
+    <p class="label">Sealed · too many wrong tries</p><h2>This lock is <em>sealed.</em></h2>
+    <p class="lead">Someone tried the wrong passcode 10 times on this device, so the lock has sealed itself. It can’t be opened from here for 24 hours.</p>
+    <p class="f-sealtime">Opens again in <b>${fmtWait(w)}</b></p>
+    <p class="fine">Just visiting? The <button type="button" class="f-link" data-act="go-steps">Steps</button> tab is public.</p></div>`;
+}
 function ownerGate() {
+  if (sealed()) { ensureTick(); return sealedCard(); }
   const wait = waitLeft();
   return `<form class="card f-lock f-vault" data-form="owner" autocomplete="off">
     <span class="f-lk" aria-hidden="true">🔒</span><p class="label">Private · owner only</p><h2>Locked.</h2>
@@ -779,6 +797,7 @@ function lockCard() {
     if (owner) return ownerGate();
     return ownerSetup ? setupCard() : privateCard();
   }
+  if (sealed()) { ensureTick(); return sealedCard(); }
   const wait = waitLeft();
   const keys = v.v === 2 ? v.keys ?? [] : [];
   if (screen === 'recover') return `<form class="card f-lock f-vault" data-form="recover" autocomplete="off">
@@ -832,7 +851,7 @@ function securityCard() {
       <button class="btn ghost sm" type="submit">${owner ? 'Re-publish' : 'Publish owner key'}</button><p class="f-err" role="alert"></p></form></details>
     ${(() => { const g = guard(), recent = g.log.filter((e) => Date.now() - Date.parse(e.t) < 30 * 864e5);
       return `<details class="f-secrow f-chg"><summary><b>Unlock activity</b><span>${recent.length ? `${recent.length} wrong attempt${recent.length > 1 ? 's' : ''} · 30 days` : 'No wrong attempts · 30 days'}</span></summary>
-      <p class="fine">Last unlock on this device: ${g.last ? new Date(g.last).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—'}. Wrong tries pause unlocking: 5 → 30s, 10 → 1m, 15 → 5m, 20 → 15m, 25+ → 1h (survives refresh).</p>
+      <p class="fine">Last unlock on this device: ${g.last ? new Date(g.last).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—'}. Wrong tries: 5 → 30s pause, 10 → the lock seals on that device for 24 hours (survives refresh).</p>
       ${g.log.length ? `<ul class="f-log-list">${g.log.slice(-15).reverse().map((e) => `<li>${fmtAttempt(e)}</li>`).join('')}</ul><button type="button" class="f-link" data-act="clear-log">Clear log</button>` : ''}</details>`; })()}
     <div class="f-secrow"><div><b>Recovery key</b><p>${v?.rec ? 'Saved at setup. Lost it? Make a new one — the old one stops working.' : 'None yet.'}</p></div><button class="btn ghost sm" data-act="new-code">New key</button></div>
     <details class="f-secrow f-chg"><summary><b>Passcode</b><span>Change</span></summary><form data-form="pass" class="f-grid4" autocomplete="off">
@@ -852,10 +871,11 @@ function lockNow() { if (lockOff()) return; mem = null; dk = null; editingGoal =
 function failed(how = 'passcode') {
   const g = guard(); g.fails++;
   g.log = [...g.log, { t: new Date().toISOString(), how, dev: deviceTag() }].slice(-50);
-  if (g.fails % 5 === 0) g.until = Date.now() + PAUSES[Math.min(g.fails / 5 - 1, PAUSES.length - 1)] * 1000;
+  if (g.fails >= SEAL_AT) { g.until = Date.now() + SEAL_MS; g.sealed = true; }
+  else if (g.fails % 5 === 0) g.until = Date.now() + PAUSES[0] * 1000;
   saveGuard(g);
-  const left = 5 - (g.fails % 5), next = PAUSES[Math.min(Math.floor(g.fails / 5), PAUSES.length - 1)];
-  lockMsg = g.fails % 5 === 0 ? '' : `That didn’t match${left <= 2 ? ` — ${left} more ${left === 1 ? 'try' : 'tries'} before a ${fmtWait(next)} pause` : ''}.`;
+  const left = SEAL_AT - g.fails;
+  lockMsg = g.sealed || g.fails % 5 === 0 ? '' : `That didn’t match${left <= 3 ? ` — ${left} more wrong ${left === 1 ? 'try' : 'tries'} and this lock seals for 24 hours` : ''}.`;
   render(); (document.querySelector('.panel:not([hidden]) form[data-form] input:not([type=file])') as HTMLInputElement | null)?.focus();
 }
 const busy = (form: HTMLFormElement | null, label: string) => { const b = form?.querySelector('button[type=submit]') as HTMLButtonElement | null; if (b) { b.disabled = true; b.textContent = label; } };

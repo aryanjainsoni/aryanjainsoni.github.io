@@ -20,6 +20,7 @@ import Base from '../layouts/Base.astro';
       <div class="gate"><div data-fit="bucket" class="panel fit"><p class="yempty">Finding the key…</p></div></div>
 
       <div class="board" id="board" hidden>
+        <div class="ycard inbox" id="inbox"></div>
         <div class="ystats" id="totals"></div>
         <p class="lastv" id="lastv" hidden></p>
         <div class="ycard">
@@ -37,7 +38,7 @@ import Base from '../layouts/Base.astro';
         <div class="ybar foot">
           <a class="ybtn" href="https://aryanjain.goatcounter.com" target="_blank" rel="noopener">Open full dashboard ↗</a>
           <button type="button" class="ybtn" id="refresh">↻ Refresh</button>
-          <p class="fine">Your own visits are never counted: devices that hold your passcode vault skip counting automatically. Numbers start from 30 Nov 2026.</p>
+          <p class="fine">Your own visits are never counted: devices that hold your passcode vault skip counting automatically. Numbers start from 29 Nov 2026.</p>
         </div>
       </div>
     </div>
@@ -46,6 +47,7 @@ import Base from '../layouts/Base.astro';
   <script>
     import '../scripts/fit-app';
     import { count, gcFetch, GC, SINCE } from '../lib/track';
+    import { initInbox } from '../scripts/inbox';
     type Api = { get: <T>(k: string, d: T) => T; set: (k: string, v: unknown) => void };
     const $ = (id: string) => document.getElementById(id)!;
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -158,7 +160,8 @@ import Base from '../layouts/Base.astro';
       if (api?.get<string>('insights:token', '')) $('deep').insertAdjacentHTML('afterbegin', `<p class="yempty warn">The saved token didn't work. Reason: <code>${esc(err || 'unknown')}</code></p>`);
     }
 
-    const onVault = (a: Api | null) => { api = a; $('board').hidden = !a; if (a) load(); };
+    let inboxOn = false;
+    const onVault = (a: Api | null) => { api = a; $('board').hidden = !a; if (a) { load(); if (!inboxOn) { inboxOn = true; initInbox($('inbox')); if (location.hash === '#inbox') setTimeout(() => $('inbox').scrollIntoView({ behavior: 'smooth' }), 300); } } };
     addEventListener('ascent:vault', (e) => onVault((e as CustomEvent<Api | null>).detail));
     queueMicrotask(() => onVault((window as unknown as { __ascentVault?: Api | null }).__ascentVault ?? null));
     $('refresh').addEventListener('click', () => load());
@@ -191,4 +194,30 @@ import Base from '../layouts/Base.astro';
   h2 small { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-left: 6px; }
   .foot .fine { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--muted); }
   @media (max-width: 760px) { .ins :global(.two) { grid-template-columns: minmax(0, 1fr); } .chart { gap: 2px; height: 120px; } }
+  /* INBOX (scripts/inbox.ts builds it → :global) */
+  .inbox :global(h2 small) { font: 500 12px 'Inter', sans-serif; color: var(--muted); margin-left: 6px; }
+  .inbox :global(.ib-new) { color: #e0603a; }
+  .inbox :global(.ib-head) { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .inbox :global(.ib-fs) { display: flex; gap: 6px; flex-wrap: wrap; }
+  .inbox :global(.ib-f) { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 6px 12px; font: 600 12px 'Inter', sans-serif; cursor: pointer; }
+  .inbox :global(.ib-f[aria-pressed='true']) { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .inbox :global(.ib-list) { list-style: none; margin: 0; padding: 0; display: grid; }
+  .inbox :global(.ib-row) { border-top: 1px solid var(--line); }
+  .inbox :global(.ib-sum) { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 4px; border: none; background: none; color: var(--ink); text-align: left; cursor: pointer; font: 400 14px 'Inter', sans-serif; }
+  .inbox :global(.ib-sum:hover) { background: color-mix(in srgb, #e8a86a 6%, transparent); }
+  .inbox :global(.ib-k) { font-size: 20px; text-align: center; }
+  .inbox :global(.ib-t span) { display: block; color: var(--muted); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inbox :global(.ib-row.unread .ib-t b) { color: #f0b27a; }
+  .inbox :global(.ib-a) { font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); display: grid; justify-items: end; gap: 4px; }
+  .inbox :global(.ib-a b) { min-width: 18px; height: 18px; border-radius: 999px; background: #e0303a; color: #fff; font: 700 10.5px/18px 'Inter', sans-serif; text-align: center; padding: 0 5px; }
+  .inbox :global(.ib-body) { padding: 4px 4px 16px 48px; display: grid; gap: 10px; }
+  .inbox :global(.ib-meta) { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); font: 12px/1.5 'JetBrains Mono', monospace; }
+  .inbox :global(.ib-meta dt) { color: var(--muted); } .inbox :global(.ib-meta dd) { margin: 0; overflow-wrap: anywhere; }
+  .inbox :global(.ib-chat) { display: grid; gap: 8px; }
+  .inbox :global(.ib-rep textarea) { width: 100%; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 14.5px/1.5 'Inter', sans-serif; resize: vertical; }
+  .inbox :global(.ib-rep .ybar) { margin-top: 8px; }
+  .inbox :global(.ybtn.danger) { color: #e0604c; }
+  .inbox :global(.ib-sql) { padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font: 12.5px 'JetBrains Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+  .inbox :global(.linkbtn) { border: none; background: none; color: var(--accent); padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+  @media (max-width: 560px) { .inbox :global(.ib-body) { padding-left: 4px; } }
 </style>

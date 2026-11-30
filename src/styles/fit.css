@@ -472,3 +472,25 @@ html.calm .panel.fit form.f-vault[data-form], html.calm .panel.fit form.f-vault[
 :root[data-theme='light'] .panel.fit form.f-vault[data-form] .f-finger { color: #6b2a14 !important; }
 :root[data-theme='light'] .panel.fit form.f-vault[data-form] h2 { background: linear-gradient(100deg, #1c1512 30%, #e2552f 70%, #e23d6d); -webkit-background-clip: text; background-clip: text; }
 
+
+/* ===== SEALED lock (10 wrong tries → 24 h): a red wax seal stamped over two crossed iron chains, slowly turning in 3D ===== */
+.f-sealed { text-align: center; }
+.f-sealed .label { display: block !important; margin-top: 6px !important; color: #e0604c; }
+.f-seal3d { position: relative; width: 170px; height: 170px; margin: 0 auto 10px; perspective: 700px; }
+.fs-chain { position: absolute; left: -30%; right: -30%; top: 50%; height: 16px; margin-top: -8px; border-radius: 8px;
+  background: repeating-linear-gradient(90deg, #6d6a66 0 10px, #2b2926 10px 12px, #9c978f 12px 20px, #2b2926 20px 22px);
+  box-shadow: inset 0 2px 1px rgba(255,255,255,.25), inset 0 -3px 2px rgba(0,0,0,.6), 0 4px 10px rgba(0,0,0,.6); }
+.fs-chain.a { transform: rotate(32deg); } .fs-chain.b { transform: rotate(-32deg); }
+.fs-wax { position: absolute; inset: 22px; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; display: grid; place-items: center; transform-style: preserve-3d;
+  background: radial-gradient(circle at 35% 30%, #e0565a, #a3141f 45%, #5e0810 80%);
+  box-shadow: inset 0 0 0 7px rgba(0,0,0,.18), inset 0 0 0 9px rgba(255,140,140,.16), inset -8px -10px 18px rgba(0,0,0,.45), inset 6px 8px 14px rgba(255,170,160,.3), 0 14px 30px rgba(0,0,0,.65), 0 0 40px rgba(200,30,40,.35);
+  animation: fsstamp .9s cubic-bezier(.2,.9,.25,1.3) both, fsturn 9s ease-in-out .9s infinite; }
+.fs-wax::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle at 20% 80%, #8a0f19 0 14px, transparent 15px), radial-gradient(circle at 85% 25%, #8a0f19 0 11px, transparent 12px), radial-gradient(circle at 70% 92%, #7a0c15 0 9px, transparent 10px); }
+.fs-wax img { width: 58%; height: auto; filter: grayscale(1) sepia(1) hue-rotate(-30deg) saturate(3) brightness(.55) contrast(1.4); mix-blend-mode: multiply; opacity: .9;
+  -webkit-mask: radial-gradient(circle, #000 60%, transparent 72%); mask: radial-gradient(circle, #000 60%, transparent 72%); }
+.f-sealtime { margin: 6px 0 12px; font: 500 13px 'JetBrains Mono', monospace; letter-spacing: .06em; color: var(--muted); }
+.f-sealtime b { color: #e0604c; font-size: 1.1rem; }
+@keyframes fsstamp { 0% { transform: translateZ(260px) scale(1.6) rotate(-20deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
+@keyframes fsturn { 0%, 100% { transform: rotateY(-14deg) rotateX(6deg); } 50% { transform: rotateY(14deg) rotateX(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .fs-wax { animation: none; } }
