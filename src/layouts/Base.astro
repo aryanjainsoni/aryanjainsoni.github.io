@@ -24,6 +24,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {!noindex && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site ?? 'https://aryanjainsoni.github.io').href} />}
     <meta name="theme-color" content="#0e0b0a" />
     <!-- App icon + "Add to Home screen" support -->
     <link rel="manifest" href="/manifest.webmanifest?v=3" />

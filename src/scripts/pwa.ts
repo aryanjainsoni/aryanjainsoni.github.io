@@ -37,3 +37,27 @@ document.addEventListener('click', async (e) => {
 });
 addEventListener('ascent:prefs', ui);
 ui();
+
+// SMART INSTALL CARD — phones only, from the 2nd visit, 8 s after load, never in the installed app, and at most once
+// every 14 days after "Not now". Android: the real install prompt. iPhone: the 3 Safari steps.
+(function smartInstall() {
+  try {
+    if (standalone() || innerWidth > 760) return;
+    const last = Number(localStorage.getItem('ascent:lastvisit') || 0), now = Date.now();
+    let n = Number(localStorage.getItem('ascent:visits') || 0);
+    if (now - last > 30 * 60 * 1000) { n++; localStorage.setItem('ascent:visits', String(n)); }
+    localStorage.setItem('ascent:lastvisit', String(now));
+    const snooze = Number(localStorage.getItem('ascent:install-snooze') || 0);
+    if (n < 2 || now < snooze) return;
+    setTimeout(() => {
+      if (standalone() || (!deferred && !ios)) return;
+      const el = document.createElement('div'); el.className = 'inst-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Install Ascent');
+      el.innerHTML = `<img src="/icons/icon-192.png?v=3" alt="" width="48" height="48" /><div><b>Install Ascent</b><span>${ios ? 'Tap <b>Share</b> ⬆︎ → <b>Add to Home Screen</b>' : 'Opens like an app · works offline · free tools in one tap'}</span></div>
+        ${ios ? '' : '<button type="button" class="inst-go">Install</button>'}<button type="button" class="inst-x" aria-label="Not now">×</button>`;
+      document.body.append(el); requestAnimationFrame(() => el.classList.add('in'));
+      const close = (snoozeDays: number) => { localStorage.setItem('ascent:install-snooze', String(Date.now() + snoozeDays * 864e5)); el.classList.remove('in'); setTimeout(() => el.remove(), 300); };
+      el.querySelector('.inst-x')!.addEventListener('click', () => close(14));
+      el.querySelector('.inst-go')?.addEventListener('click', async () => { if (!deferred) return close(14); deferred.prompt(); const r = await deferred.userChoice.catch(() => null); deferred = null; close(r?.outcome === 'accepted' ? 3650 : 14); ui(); });
+    }, 8000);
+  } catch { /* storage blocked */ }
+})();

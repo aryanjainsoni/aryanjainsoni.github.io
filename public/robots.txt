@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /bucket/
+Disallow: /insights/
+Disallow: /offline/
+
+Sitemap: https://aryanjainsoni.github.io/sitemap.xml

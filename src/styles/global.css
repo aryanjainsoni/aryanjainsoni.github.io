@@ -438,3 +438,13 @@ html.privacy .fit :is(.f-ring, .f-bar, tr, .f-spark):hover :is(b, strong, td, .m
   .xp-q { margin-inline: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .xp-img img + img { animation: none; } }
+
+/* smart install card (scripts/pwa.ts) — sits above the phone bottom bar */
+.inst-card { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 85; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 12px 12px 14px; border-radius: 18px;
+  border: 1px solid color-mix(in srgb, #e8a86a 40%, var(--line)); background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 20px 40px -14px rgba(0,0,0,.7);
+  transform: translateY(140%); opacity: 0; transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+.inst-card.in { transform: none; opacity: 1; }
+.inst-card img { border-radius: 12px; }
+.inst-card b { display: block; font: 700 14.5px 'Inter', sans-serif; } .inst-card span { font-size: 12px; color: var(--muted); line-height: 1.35; } .inst-card span b { display: inline; font-size: 12px; color: var(--ink); }
+.inst-go { border: 0; border-radius: 999px; padding: 9px 14px; font: 700 13px 'Inter', sans-serif; color: #1a0e08; background: linear-gradient(135deg, #ffd9a0, #e0703a); cursor: pointer; }
+.inst-x { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
