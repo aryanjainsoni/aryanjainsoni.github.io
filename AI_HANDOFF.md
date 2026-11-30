@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · Sādhana → Gym: each day has a 'My extras' block — ➕ Add muscle group → shared picker (scripts/ex-picker.ts: real-photo muscle tiles → 873-exercise library), per-muscle boxes, sets × reps, saved in localStorage fit:extras.
 - 2026-11-30 · 5 new Pitārā tools: /tools/focus/ (Pomodoro, tools:focus), /tools/habits/ (heatmap + streaks, tools:habits), /tools/attendance/ (can-miss / must-attend, tools:attendance), /tools/water/ (water + sleep, tools:water), /tools/bmi/ (BMI w/ South-Asian cut-offs, BMR, calories, protein, tools:bmi). Marked live in the hub (live tools listed first); Insights tool labels added.
 - 2026-11-30 · Gym tool: 🎯 My goal tab (sex/age/height/weight/waist/neck → BMI with WHO + South-Asian cut-offs, body fat (US Navy or estimate), BMR/TDEE, calories + macros, target weight + timeline, split by days/experience/goal → 'Use this workout plan'; weekly weight check-in; tools:gym-profile). Muscle picker tiles = real exercise photos. Week + Today grouped into one box per muscle with per-muscle progress.
 - 2026-11-30 · Pitārā hub rebuilt (tools/index.astro): featured Gym Plan Builder + 'Who are you?' picker (Student / Working / Homemaker / Healthcare / Fitness / Everyone, remembered in tools:persona, ?for=student) → live tools + 'Coming soon · I want this' (opens Help as an Idea).
