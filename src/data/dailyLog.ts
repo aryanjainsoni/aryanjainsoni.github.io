@@ -13,7 +13,7 @@ export type Q = {
   options?: string[]; out: 'meta' | 'learned' | 'did' | 'reflect' | 'tomorrow' | 'none';
   prefix?: string; tag?: string; required?: boolean; private?: boolean; unit?: string;
   step?: number; // number input ka step (default 0.5)
-  auto?: 'github' | 'win' | 'hard' | 'tomorrow'; // auto-filled from the day's data (GitHub, LeetCode, Goals, answers) until you edit it
+  auto?: 'github' | 'win' | 'hard' | 'tomorrow' | 'headline'; // auto-filled from the day's data (GitHub, LeetCode, Goals, answers) until you edit it
   fm?: boolean;  // true -> answer journal ke frontmatter mein bhi jaata hai (charts ke liye, e.g. steps)
 };
 export type Section = { id: string; title: string; intro: string; questions: Q[] };
@@ -22,7 +22,7 @@ export const dailyLog: Section[] = [
   {
     id: 'snapshot', title: 'Today in one line', intro: 'Start with the headline — it becomes the entry title.',
     questions: [
-      { id: 'headline', label: 'Aaj ka headline', hint: 'e.g. "Binary search clicked + first push day"', type: 'text', out: 'meta', required: true },
+      { id: 'headline', label: 'Aaj ka headline', hint: 'Auto-suggested from your day (GitHub, LeetCode, gym, goals, what you learned) — tap another idea below, or type your own', type: 'text', out: 'meta', required: true, auto: 'headline' },
       { id: 'mood', label: 'Mood', type: 'rate', out: 'meta' },
       { id: 'energy', label: 'Energy', type: 'rate', out: 'meta' },
       { id: 'sleep', label: 'Sleep last night', type: 'number', unit: 'hours', out: 'meta' },

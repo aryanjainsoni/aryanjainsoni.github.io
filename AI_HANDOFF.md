@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · Daily Log: headline is auto-suggested (auto: 'headline' in dailyLog.ts) from the day — latest GitHub commit idea, LeetCode count (now LIVE via leetcode_live), gym / PR, TIL, LinkedIn post, goals %, steps — and keeps updating until edited; 4 alternative ideas as tap-chips (#hl-sug).
 - 2026-11-30 · /resume/ (owner-only, vault-gated): A4 one-page resume from src/data/resume.ts + auto counts (tool pages + Panchāng, all pages) + live LeetCode (data-lc); phone/email only in the vault (key resume:contact); ⬇ Download PDF = print CSS. Yantra card 'My Resume'; Pitārā 'Resume builder' stays coming soon. RULE: when a project/skill/cert/achievement is added to the site, add it to src/data/resume.ts too.
 - 2026-11-30 · Sādhana → Notebook is now a SHELF: Altitude (gym) ⇄ new 'Interview Prep' notebook (components/InterviewNotebook.astro, data src/data/interview.ts: 8 topics, ~85 Q&A in Aryan's words; ready ticks in localStorage prep:ready; flashcard Practice; search; #prep deep link). Tabs, or swipe on a closed notebook.
 - 2026-11-30 · LIVE LEETCODE: supabase/leetcode.sql (lc_cache + leetcode_live() via pg_net, refreshed ≤ every 2 min when the site is opened) + scripts/lc-live.ts updates every [data-lc] (Home 'LeetCode solved', Consistency stats, easy/medium/hard, streak, active days, 'live · updated X min ago') and the LeetCode heatmap cells (Heatmap cells now carry data-k). Nightly build stays as fallback.

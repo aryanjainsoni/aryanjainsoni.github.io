@@ -7,6 +7,7 @@ import { dailyLog, repo } from '../data/dailyLog';
 import { getEntries } from '../lib/journal';
 import { getLeetCode } from '../lib/leetcode';
 import { goals } from '../data/profile';
+import { SB_URL, SB_KEY } from '../lib/help';
 
 const existing = (await getEntries()).map((e) => e.id);
 // LeetCode submissions per day (last 60 days, as of the last site build) — used by the auto-drafted reflection
@@ -51,6 +52,7 @@ const icons: Record<string, string> = {
                 {q.hint && <p class="hint">{q.hint}</p>}
                 {q.type === 'text' && <input id={`f-${q.id}`} name={q.id} type="text" />}
                 {(q.type === 'long' || q.type === 'list') && <textarea id={`f-${q.id}`} name={q.id} rows={q.type === 'list' ? 3 : 2} placeholder={q.type === 'list' ? 'One per line' : ''}></textarea>}
+                {q.auto === 'headline' && <div class="hl-sug" id="hl-sug" aria-label="Headline ideas"></div>}
                 {q.auto && q.auto !== 'github' && <div class="auto"><span class="ad" id={`ad-${q.id}`}>auto</span><button type="button" class="link" data-redraft={q.id}>⟳ Re-draft</button></div>}
                 {q.auto === 'github' && <div class="auto"><span class="ad" id="ad-github">auto</span><button type="button" class="link" id="gh-fetch">⟳ Fetch from GitHub</button><span id="gh-status" aria-live="polite"></span></div>}
                 {q.type === 'number' && <span class="num"><input id={`f-${q.id}`} name={q.id} type="number" min="0" step={q.step ?? 0.5} inputmode={q.step === 1 ? "numeric" : "decimal"} />{q.unit && <em>{q.unit}</em>}</span>}
@@ -93,7 +95,7 @@ const icons: Record<string, string> = {
     </div>
   </section>
 
-  <script type="application/json" id="log-config" set:html={JSON.stringify({ questions: all, repo, existing, leet, goals })} />
+  <script type="application/json" id="log-config" set:html={JSON.stringify({ questions: all, repo, existing, leet, goals, sb: { url: SB_URL, key: SB_KEY } })} />
 
   <script is:inline>
     (() => {
@@ -183,6 +185,7 @@ const icons: Record<string, string> = {
       // ---------- AUTO-DRAFT: win / hard / tomorrow from the day's data ----------
       // A field keeps updating itself while it still equals the last auto text. The moment you edit it, it's yours.
       let autoMem = {};            // id -> last auto text (saved with the draft as "_auto")
+      let headlineIdeas = [];      // alternative headline ideas for today (chips under the headline)
       const ghData = {};           // date -> { n, repos: [[name, count, [msgs]]] }
       const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
       const fmt12 = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`; };
@@ -226,7 +229,31 @@ const icons: Record<string, string> = {
         const label = (g) => g.name + (g.time ? ` · ${fmt12(g.time)}` : '');
         const picks = [...(goalsLogged ? missed : []).map(label), ...weeklyDue.map(label), '1 LeetCode question', 'GitHub commit', 'Gym · 5:30 PM'];
         const tomorrow = [...new Set(picks)].slice(0, 3).join('\n');
-        return { win, hard: hardTxt, tomorrow };
+        // HEADLINE — the 2 strongest things of the day, short; plus alternative ideas (shown as chips)
+        const hp = [];
+        // the latest commit's main idea: first line, before any "(…)", " — ", ":" or ","
+        const ghMsg = gh?.n ? cut((gh.repos[0][2].slice(-1)[0] || '').split('\n')[0].split(/\s*(?:\(| — | - |: |, )/)[0].replace(/[:.]+$/, '').trim(), 34) : '';
+        if (gh?.n) hp.push([30, ghMsg ? `Shipped ${ghMsg}` : `Shipped ${gh.n} commit${gh.n > 1 ? 's' : ''}`, 'build']);
+        const lcCount = dsaN || lcN;
+        if (lcCount) hp.push([18 + lcCount, `${lcCount} LeetCode ${lcCount > 1 ? 'problems' : 'problem'} solved`, 'dsa']);
+        if (v.gymNote) hp.push([22, cut(v.gymNote, 36), 'gym']); else if (trained) hp.push([12, `${v.gym} day`, 'gym']);
+        if (v.til) hp.push([16, cut(v.til, 40), 'learn']); else if (v.vedantu) hp.push([14, cut(v.vedantu.split(/[—-]/)[0].trim(), 34) + ' clicked', 'learn']);
+        if (v.linkedin === 'Posted') hp.push([15, 'Posted on LinkedIn', 'share']);
+        if (goalsLogged && done.length >= daily.length * 0.8) hp.push([14, `${done.length}/${daily.length} goals done`, 'goals']);
+        if (steps >= T.steps) hp.push([9, `${Math.round(steps / 1000)}k steps`, 'body']);
+        if (v.swim === 'Swam') hp.push([10, 'swam', 'body']);
+        hp.sort((a, b) => b[0] - a[0]);
+        const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+        const join2 = (a, b) => (b ? `${a[1]} + ${lower(b[1])}` : a[1]);
+        const ideas = [];
+        if (hp.length) ideas.push(join2(hp[0], hp[1]));
+        if (hp.length > 2) ideas.push(join2(hp[0], hp[2]));
+        if (hp.length > 1) ideas.push(join2(hp[1], hp[2]));
+        if (hp.length) ideas.push(`Day ${CFG.existing.length + 1}: ${lower(hp[0][1])}`);
+        if (hp.length > 2) ideas.push(hp.slice(0, 3).map((x) => x[1].split(' ').slice(0, 3).join(' ')).join(' · '));
+        if (!hp.length && (energy || mood)) ideas.push(energy >= 4 || mood >= 4 ? 'A good, steady day' : 'A slow day — still showed up');
+        headlineIdeas = [...new Set(ideas)].slice(0, 4);
+        return { win, hard: hardTxt, tomorrow, headline: headlineIdeas[0] || '' };
       };
       const applyAuto = () => {
         const v = read(), a = drafts(v);
@@ -237,7 +264,18 @@ const icons: Record<string, string> = {
           if (!mine) { el.value = a[id]; autoMem[id] = a[id]; }
           if (badge) { badge.textContent = mine ? 'your words ✓' : a[id] ? 'auto · updates as your day fills' : 'auto · fills in as you log'; badge.classList.toggle('mine', !!mine); }
         });
+        const hs = $('#hl-sug');
+        if (hs) { const cur = form.elements.headline.value; hs.innerHTML = headlineIdeas.length ? '<span>Ideas:</span>' + headlineIdeas.map((t) => `<button type="button" data-hl="${t.replace(/"/g, '&quot;')}" class="${t === cur ? 'on' : ''}">${t.replace(/</g, '&lt;')}</button>`).join('') : '<span>Ideas appear as your day fills in — GitHub, LeetCode, gym, goals…</span>'; }
       };
+      // headline ideas: tap one → it becomes your headline (then it stops auto-updating, like any edit)
+      $('#hl-sug')?.addEventListener('click', (e) => { const b = e.target.closest('[data-hl]'); if (!b) return; form.elements.headline.value = b.dataset.hl; update(); });
+      // live LeetCode for today (Supabase cache, ≤ 2 min old) — the page was built with last night's numbers
+      if (CFG.sb?.url) fetch(CFG.sb.url + '/rest/v1/rpc/leetcode_live', { method: 'POST', headers: { apikey: CFG.sb.key, 'Content-Type': 'application/json' }, body: '{}' })
+        .then((r) => (r.ok ? r.json() : null)).then((j) => {
+          const cal = j?.data?.userCalendar?.submissionCalendar; if (!cal) return;
+          Object.entries(JSON.parse(cal)).forEach(([ts, n]) => { CFG.leet[new Date(Number(ts) * 1000).toISOString().slice(0, 10)] = n; });
+          update(false);
+        }).catch(() => {});
       $$('[data-redraft]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.redraft, el = form.elements[id]; if (el.value.trim() && el.value !== autoMem[id] && !confirm('Replace your text with a fresh auto-draft?')) return; el.value = ''; autoMem[id] = ''; update(); }));
 
       let md = '';
@@ -424,4 +462,9 @@ const icons: Record<string, string> = {
     .side { position: static; order: 2; }
     .preview .md { max-height: none; }
   }
+  /* headline ideas (auto-suggested from the day) */
+  .hl-sug { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  .hl-sug :global(span) { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+  .hl-sug :global(button) { border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); background: none; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: 500 13px 'Inter', sans-serif; cursor: pointer; text-align: left; }
+  .hl-sug :global(button:hover), .hl-sug :global(button.on) { border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 </style>
