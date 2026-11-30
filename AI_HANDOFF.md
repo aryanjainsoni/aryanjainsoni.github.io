@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · Phone header: ☰ removed (it lives in the bottom bar's More), ⚙️ Settings shown instead; Settings item removed from the ☰ menu (no duplicates).
 - 2026-11-30 · Offline v20 (public/sw.js): precaches every tool page + /data/exercises.json, caches exercise photos (jsDelivr), unknown pages offline → new /offline/ page (not Home). Smart install card (pwa.ts: phones, 2nd visit, 8 s, snooze 14 d; iOS shows Share → Add to Home Screen). SEO: canonical links, /sitemap.xml (src/pages/sitemap.xml.ts), public/robots.txt. Gym: '📤 Share my week' 1080×1350 image via share sheet (event tool-gym-share).
 - 2026-11-30 · PHONE UI (≤560px): header = logo · Pitārā FREE · ☰ only; new fixed bottom bar (.bnav: Home · Pitārā · Search · Panchāng · More→☰, safe-area aware, dot mirrors ☰ dot); ☰ menu gains ⚙️ Settings; ↑ back-to-top after 1400px; smaller hero portrait; Home Try-it strip swipes sideways.
 - 2026-11-30 · Sādhana → Gym: each day has a 'My extras' block — ➕ Add muscle group → shared picker (scripts/ex-picker.ts: real-photo muscle tiles → 873-exercise library), per-muscle boxes, sets × reps, saved in localStorage fit:extras.

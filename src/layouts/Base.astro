@@ -176,7 +176,6 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         </div>
         <nav class="mn-list" aria-label="Pages">
           {nav.map((item) => <a href={item.href} class={item.href === '/' || item.href === '/about/' ? undefined : 'mn-ph'} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) ? 'page' : undefined}><span>{item.label}{item.badge && <em class="mn-free">{item.badge}</em>}</span><span aria-hidden="true">→</span></a>)}
-          <button type="button" class="mn-help mn-set" data-settings-open><span><span aria-hidden="true">⚙️</span> Settings</span></button>
           <button type="button" class="mn-help" data-help-open><span><span aria-hidden="true">💬</span> Help &amp; contact</span><b class="mn-hb" data-help-badge hidden></b></button>
         </nav>
       </div>
@@ -383,7 +382,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       </div>
     </footer>
 
-    <!-- PHONE BOTTOM BAR (≤560px): Home · Pitārā · Search · Panchāng · More (opens ☰). Header keeps logo · Pitārā · ☰. -->
+    <!-- PHONE BOTTOM BAR (≤560px): Home · Pitārā · Search · Panchāng · More (opens ☰). Header keeps logo · Pitārā · ⚙️ Settings. -->
     <nav class="bnav" aria-label="Quick">
       <a href="/" aria-current={path === '/' ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Home</span></a>
       <a href="/tools/" class="bn-hot" aria-current={path.startsWith('/tools/') ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14" r="1.2"/></svg><span>Pitārā</span></a>
@@ -839,7 +838,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     .bn-dot[hidden] { display: none; }
     :global(body) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
     .totop { bottom: calc(76px + env(safe-area-inset-bottom)); }
-    .searchbtn, .calbtn, #settings-open { display: none !important; }   /* → bottom bar / ☰ */
+    .searchbtn, .calbtn, .menubtn { display: none !important; }   /* → bottom bar (☰ lives in More) · header keeps ⚙️ Settings */
     nav[aria-label='Main'] > a:not(.nav-hot):not(.toggle) { display: none !important; }   /* Yantra · Basecamp → menu */
     .bucketbtn, .insbtn, .yantrabtn { display: none !important; }                                   /* owner's Rahasya / Insights → menu */
     .mnav:not([hidden]) { left: 12px; right: 12px; width: auto; padding: 14px; }
