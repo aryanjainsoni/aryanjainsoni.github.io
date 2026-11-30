@@ -247,7 +247,11 @@ html.sd-open .toggle.gear svg { transform: rotate(90deg); }
 .sd-rem .t { margin-left: auto; font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); }
 /* visitors' own reminders: tick · name · time · remove */
 .sd-vrem { display: grid; gap: 8px; margin: 12px 0; }
-.sd-vrem .vr { display: grid; grid-template-columns: 18px minmax(0, 1fr) 84px 30px; gap: 8px; align-items: center; }
+.sd-vrem .vr { display: grid; grid-template-columns: 18px minmax(0, 1fr) 84px 30px; gap: 8px; align-items: center; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 50%, transparent); }
+.sd-vrem .vd { grid-column: 2 / -1; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sd-vrem .vd button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font: 700 11px 'Inter', sans-serif; cursor: pointer; padding: 0; }
+.sd-vrem .vd button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sd-vrem .vd small { margin-left: 6px; font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); }
 .sd-vrem input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 .sd-vrem .vn, .sd-vrem .vt { min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 13px 'Inter', sans-serif; }
 .sd-vrem .vt { font-family: 'JetBrains Mono', monospace; font-size: 12px; padding-inline: 4px; text-align: center; }

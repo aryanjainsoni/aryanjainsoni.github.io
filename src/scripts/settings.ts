@@ -168,7 +168,8 @@ $('[data-ics]', cal)?.addEventListener('click', () => {
 });
 
 // ---- VISITORS' own reminders (their browser only, key tools:reminders) — examples to start from ----
-type VRem = { id: string; name: string; time: string; on: boolean };
+type VRem = { id: string; name: string; time: string; on: boolean; days?: string[] }; // no days = every day
+const WD = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const VKEY = 'tools:reminders';
 const VDEF: VRem[] = [
   { id: 'water', name: 'Drink a glass of water', time: '09:00', on: false },
@@ -180,19 +181,28 @@ const vload = (): VRem[] => { try { const v = JSON.parse(localStorage.getItem(VK
 const vsave = (v: VRem[]) => { try { localStorage.setItem(VKEY, JSON.stringify(v)); } catch { /* ignore */ } };
 function renderVRem() {
   const box = $('[data-vrem]', cal); if (!box || box.contains(document.activeElement)) return;
-  box.innerHTML = vload().map((r) => `<div class="vr" data-id="${escH(r.id)}"><input type="checkbox" ${r.on ? 'checked' : ''} aria-label="Use this reminder"><input class="vn" value="${escH(r.name)}" maxlength="60" aria-label="Reminder name"><input class="vt" type="time" value="${escH(r.time)}" aria-label="Time"><button type="button" class="vx" aria-label="Remove">×</button></div>`).join('') || '<p class="sd-note small">No reminders yet — add one.</p>';
+  box.innerHTML = vload().map((r) => `<div class="vr" data-id="${escH(r.id)}"><input type="checkbox" ${r.on ? 'checked' : ''} aria-label="Use this reminder"><input class="vn" value="${escH(r.name)}" maxlength="60" aria-label="Reminder name"><input class="vt" type="time" value="${escH(r.time)}" aria-label="Time"><button type="button" class="vx" aria-label="Remove">×</button>
+    <span class="vd" role="group" aria-label="Repeat on">${WD.map((d) => `<button type="button" data-d="${d}" aria-pressed="${!r.days?.length || r.days.includes(d)}">${d[0].toUpperCase()}</button>`).join('')}<small>${!r.days?.length || r.days.length === 7 ? 'every day' : r.days.length === 5 && !r.days.includes('sat') && !r.days.includes('sun') ? 'weekdays' : r.days.map((d) => d[0].toUpperCase() + d.slice(1, 3)).join(' ')}</small></span></div>`).join('') || '<p class="sd-note small">No reminders yet — add one.</p>';
 }
 const vread = (): VRem[] => [...cal.querySelectorAll<HTMLElement>('[data-vrem] .vr')].map((row) => ({
   id: row.dataset.id!, on: (row.querySelector('input[type=checkbox]') as HTMLInputElement).checked,
   name: (row.querySelector('.vn') as HTMLInputElement).value.trim() || 'Reminder', time: (row.querySelector('.vt') as HTMLInputElement).value || '09:00',
+  days: (() => { const d = [...row.querySelectorAll<HTMLElement>('.vd [aria-pressed="true"]')].map((b) => b.dataset.d!); return d.length && d.length < 7 ? d : undefined; })(),
 }));
 $('[data-vrem]', cal)?.addEventListener('input', () => vsave(vread()));
-$('[data-vrem]', cal)?.addEventListener('click', (e) => { const x = (e.target as HTMLElement).closest('.vx'); if (!x) return; x.closest('.vr')!.remove(); vsave(vread()); if (!vread().length) { localStorage.setItem(VKEY, '[]'); renderVRem(); } });
+$('[data-vrem]', cal)?.addEventListener('click', (e) => {
+  const dbtn = (e.target as HTMLElement).closest<HTMLElement>('.vd [data-d]');
+  if (dbtn) { // tap a day to switch it on / off (at least one stays on)
+    const row = dbtn.closest('.vd')!; dbtn.setAttribute('aria-pressed', String(dbtn.getAttribute('aria-pressed') !== 'true'));
+    if (!row.querySelector('[aria-pressed="true"]')) dbtn.setAttribute('aria-pressed', 'true');
+    vsave(vread()); (document.activeElement as HTMLElement)?.blur(); renderVRem(); return;
+  }
+  const x = (e.target as HTMLElement).closest('.vx'); if (!x) return; x.closest('.vr')!.remove(); vsave(vread()); if (!vread().length) { localStorage.setItem(VKEY, '[]'); renderVRem(); } });
 $('[data-vrem-add]', cal)?.addEventListener('click', () => { const v = vread(); v.push({ id: 'r' + Date.now().toString(36), name: 'New reminder', time: '08:00', on: true }); vsave(v); renderVRem(); (cal.querySelector('[data-vrem] .vr:last-child .vn') as HTMLInputElement | null)?.select(); });
 $('[data-vrem-ics]', cal)?.addEventListener('click', () => {
   const list = vread().filter((r) => r.on);
   if (!list.length) return toast('Tick at least one reminder');
-  download('my-reminders.ics', buildIcs(list.map((r) => ({ id: r.id, name: r.name, time: r.time })), { uid: 'visitor', cal: 'My reminders', desc: 'Made with the free tools at https://aryanjainsoni.github.io/tools/' }), 'text/calendar');
+  download('my-reminders.ics', buildIcs(list.map((r) => ({ id: r.id, name: r.name, time: r.time, days: r.days })), { uid: 'visitor', cal: 'My reminders', desc: 'Made with the free tools at https://aryanjainsoni.github.io/tools/' }), 'text/calendar');
   toast(`${list.length} reminder${list.length > 1 ? 's' : ''} ready — open the file to add them`);
 });
 renderVRem();

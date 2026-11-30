@@ -293,9 +293,10 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           <button type="button" class="sd-btn wide" data-ics>📅 Add to my phone calendar</button>
           <p class="sd-note small">Opens in Google Calendar / Apple Calendar. Re-download after changing times — import replaces the old ones.</p>
         </section>
-        <section class="sd-sec" data-visitor-sec>
-          <h3>Your reminders</h3>
-          <p class="sd-note">These are examples — change the name and time, tick the ones you want.</p>
+        <section class="sd-sec">
+          <h3 data-visitor-sec>Your reminders</h3>
+          <h3 data-owner-sec>Add your own</h3>
+          <p class="sd-note">Write any task, pick the time and the days it repeats, tick it — then add it to your phone calendar. <span data-visitor-sec>The first ones are examples; change or delete them.</span></p>
           <div class="sd-vrem" data-vrem></div>
           <button type="button" class="sd-btn" data-vrem-add>+ Add a reminder</button>
           <button type="button" class="sd-btn wide" data-vrem-ics>📅 Add to my phone calendar</button>
@@ -392,6 +393,8 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     </nav>
     <button type="button" class="totop" data-totop aria-label="Back to top" hidden>↑</button>
     <script is:inline>
+      // phones: the ☰ panel is a bottom sheet → move it out of the header (the header's blur makes `position: fixed` stick to it)
+      if (matchMedia('(max-width: 560px)').matches) { var mn = document.getElementById('mnav'); if (mn) document.body.appendChild(mn); }
       (function () { var d = new Date(), m = document.querySelector('[data-bn-m]'), b = document.querySelector('[data-bn-d]');
         if (m) m.textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase(); if (b) b.textContent = d.getDate();
         document.addEventListener('click', function (e) {
@@ -713,7 +716,9 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .sign { font: 700 clamp(1.8rem, 5vw, 3rem)/1.1 'Fraunces', serif; margin: 0 0 32px; letter-spacing: -0.02em; }
   .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; font-size: 14px; }
 
-  @media (max-width: 420px) { .word { display: none; } }
+  /* phones: the header now has room (search / calendar / menu moved to the bottom bar) → keep the ASCENT wordmark */
+  @media (max-width: 420px) { .logo { gap: 8px; } .wl { font-size: 17px !important; letter-spacing: .13em; } .ws { font-size: 7px !important; letter-spacing: .3em; } }
+  @media (max-width: 340px) { .word { display: none; } }
   @media (max-width: 400px) { nav { gap: 7px !important; } nav a { font-size: 13px; } .toggle { width: 30px !important; height: 30px !important; } .bar { gap: 6px !important; padding-inline: 10px !important; } .mark { width: 36px !important; height: 36px !important; } }
   @media (max-width: 480px) {
     .bar { padding-inline: 16px; gap: 10px; }
@@ -841,7 +846,11 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     .searchbtn, .calbtn, .menubtn { display: none !important; }   /* → bottom bar (☰ lives in More) · header keeps ⚙️ Settings */
     nav[aria-label='Main'] > a:not(.nav-hot):not(.toggle) { display: none !important; }   /* Yantra · Basecamp → menu */
     .bucketbtn, .insbtn, .yantrabtn { display: none !important; }                                   /* owner's Rahasya / Insights → menu */
-    .mnav:not([hidden]) { left: 12px; right: 12px; width: auto; padding: 14px; }
+    /* phones: the menu is a BOTTOM SHEET that rises from the More tab */
+    .mnav:not([hidden]) { position: fixed; top: auto; left: 10px; right: 10px; bottom: calc(70px + env(safe-area-inset-bottom)); width: auto; max-height: calc(100vh - 140px); overflow-y: auto; padding: 14px;
+      border-radius: 22px; z-index: 79; animation: mn-up .28s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -20px 60px -20px rgba(0,0,0,.7); }
+    .mnav:not([hidden])::before { content: ''; display: block; width: 40px; height: 4px; margin: -4px auto 10px; border-radius: 2px; background: var(--line); }
+    @keyframes mn-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
     :global(html.is-owner) .mn-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
     .mn-list a.mn-ph { display: flex; }
     .mn-list a { padding: 14px 12px; font-size: 16px; }

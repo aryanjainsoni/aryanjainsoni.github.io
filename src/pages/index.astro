@@ -8,6 +8,7 @@ import Heatmap from '../components/Heatmap.astro';
 import Stats from '../components/Stats.astro';
 import TopicCard from '../components/TopicCard.astro';
 import Socials from '../components/Socials.astro';
+import ExploreGrid from '../components/ExploreGrid.astro';
 import Consistency from '../components/Consistency.astro';
 import Aurora from '../components/bits/Aurora';
 import SplitText from '../components/bits/SplitText';
@@ -62,6 +63,7 @@ import TryTools from '../components/TryTools.astro';
           </span>
         </h1>
         <p class="tagline">Learning out loud — <em>one day at a time.</em></p>
+        <ExploreGrid />
         <p class="lead">CSE student at ADYPU, problem solver, athlete and artist. A living record of what I learn, build and achieve.</p>
         <div class="cta">
           <a class="btn hot" href="/tools/"><span class="hot-ico" aria-hidden="true">✦</span>Free tools for students</a>
@@ -390,6 +392,20 @@ import TryTools from '../components/TryTools.astro';
     .profile { order: -1; }
     .portrait { width: min(200px, 54vw); }
     .hero { gap: 28px; padding-block: 28px 48px; }
+  }
+  /* phones: photo + socials become one compact row, so Explore is on the first screen */
+  @media (max-width: 560px) {
+    .hero { gap: 18px; padding-block: 18px 40px; }
+    .profile { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 14px; margin: 0; }
+    .portrait { width: 96px; }
+    .portrait img { border-width: 4px; }
+    .portrait .hint { display: none; }
+    .profile figcaption { margin: 0; }
+    .profile :global(.socials) { display: grid !important; grid-template-columns: repeat(3, 40px); gap: 8px !important; justify-content: start; margin: 0 !important; }
+    .profile :global(.socials a) { width: 40px !important; height: 40px !important; }
+    .name { font-size: clamp(2.6rem, 13vw, 3.4rem) !important; }
+    .issue { margin-bottom: 8px; }
+    .lead { display: none; }
     .profile :global(.socials) { gap: 7px; flex-wrap: nowrap; }
     .profile :global(.socials a) { width: 44px; height: 44px; }
     .facts { gap: 28px; }

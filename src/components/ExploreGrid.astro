@@ -1,0 +1,173 @@
+---
+// HOME → EXPLORE (phones only, for now): square tiles, each with a LIVE 3D object built in CSS from the site's own art —
+// Pitārā (a chest whose lid opens with sparks), Sādhana (a dumbbell), Yantra (the brass disc: front · back · rim),
+// Rahasya (the sealed book: 6 faces), Panchāng (a desk calendar with today's date), Help (a copper coin).
+// Idle: each turns slowly. Touch-drag: spin it any way, 360°, it coasts and settles. Tap: open the page.
+// Owner phones also get Insights. Desktop keeps these in the header; if this works well we'll add it there too.
+const rim = (n: number) => [...Array(n)].map((_, i) => i);
+---
+<section class="xg" aria-labelledby="xg-h">
+  <h2 id="xg-h" class="xg-h">Explore</h2>
+  <div class="xg-grid">
+    <a class="xt hot" href="/tools/" data-xt><span class="xs"><span class="xo chest">
+      <span class="ch-box"><i class="f fr"></i><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f bt"></i></span>
+      <span class="ch-lid"><i class="f fr"></i><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f tp"></i><i class="f bt"></i></span>
+      <i class="ch-glow"></i><i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i>
+    </span></span><b>Pitārā</b><small>Free tools</small><em class="xt-free">FREE</em></a>
+
+    <a class="xt" href="/basecamp/" data-xt><span class="xs"><span class="xo dumb">
+      <i class="db-bar"></i>
+      {[-1, 1].map((side) => <span class="db-pl" style={`--x:${side}`}>{rim(5).map((i) => <i style={`--z:${i}`}></i>)}</span>)}
+    </span></span><b>Sādhana</b><small>Gym · goals · body</small></a>
+
+    <a class="xt" href="/journal/" data-xt><span class="xs"><span class="xo coin yantra">
+      <i class="cf front"></i><i class="cf back"></i>{rim(24).map((i) => <i class="ce" style={`--i:${i}`}></i>)}
+    </span></span><b>Yantra</b><small>Journal & tools</small></a>
+
+    <a class="xt" href="/bucket/" data-xt><span class="xs"><span class="xo book">
+      <i class="bf front"></i><i class="bf back"></i><i class="bf spine"></i><i class="bf edge"></i><i class="bf top"></i><i class="bf bot"></i>
+    </span></span><b>Rahasya</b><small>The sealed pages 🔒</small></a>
+
+    <button type="button" class="xt" data-cal-open data-xt><span class="xs"><span class="xo cal">
+      <span class="cl-f"><i data-xg-m>NOV</i><b data-xg-d>30</b><small data-xg-w>MON</small></span><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f tp"></i><i class="f bt"></i>
+    </span></span><b>Panchāng</b><small>Phone reminders</small></button>
+
+    <button type="button" class="xt" data-help-open data-xt data-visitor-sec><span class="xs"><span class="xo coin help">
+      <i class="cf front"></i><i class="cf back"></i>{rim(24).map((i) => <i class="ce" style={`--i:${i}`}></i>)}
+    </span></span><b>Help</b><small>Ask · bugs · ideas</small></button>
+
+    <a class="xt" href="/insights/" data-xt data-owner-sec><span class="xs"><span class="xo coin ins">
+      <i class="cf front"></i><i class="cf back"></i>{rim(24).map((i) => <i class="ce" style={`--i:${i}`}></i>)}
+    </span></span><b>Insights</b><small>Visitors · inbox</small></a>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    var d = new Date(), q = function (s) { return document.querySelector(s); };
+    if (q('[data-xg-m]')) { q('[data-xg-m]').textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase(); q('[data-xg-d]').textContent = d.getDate(); q('[data-xg-w]').textContent = d.toLocaleString('en', { weekday: 'short' }).toUpperCase(); }
+  })();
+</script>
+<script>
+  // touch / mouse drag → free 360° spin with momentum; a real drag cancels the tap; idle turntable resumes after
+  document.querySelectorAll<HTMLElement>('[data-xt]').forEach((t) => {
+    const o = t.querySelector<HTMLElement>('.xo')!;
+    let ax = 0, ay = 0, vx = 0, vy = 0, lx = 0, ly = 0, lt = 0, down = false, moved = false, raf = 0, idle = 0;
+    const set = () => { o.style.setProperty('--ax', `${ax}deg`); o.style.setProperty('--ay', `${ay}deg`); };
+    t.addEventListener('pointerdown', (e) => { down = true; moved = false; lx = e.clientX; ly = e.clientY; lt = performance.now(); vx = vy = 0; cancelAnimationFrame(raf); clearTimeout(idle); });
+    t.addEventListener('pointermove', (e) => {
+      if (!down) return; const dx = e.clientX - lx, dy = e.clientY - ly;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      if (!moved) { moved = true; t.classList.add('drag'); try { t.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
+      const now = performance.now(), dt = Math.max(8, now - lt);
+      ay += dx * 0.9; ax -= dy * 0.9; vy = (dx * 0.9) / dt * 16; vx = (-dy * 0.9) / dt * 16; lx = e.clientX; ly = e.clientY; lt = now; set();
+    });
+    const up = () => {
+      if (!down) return; down = false; if (!moved) return;
+      const step = () => { vx *= 0.94; vy *= 0.94; ax += vx; ay += vy; set(); if (Math.abs(vx) + Math.abs(vy) > 0.2) raf = requestAnimationFrame(step); else settle(); };
+      raf = requestAnimationFrame(step);
+    };
+    const settle = () => { idle = window.setTimeout(() => { t.classList.add('ease'); ax = 0; ay = Math.round(ay / 360) * 360; set(); window.setTimeout(() => { t.classList.remove('drag', 'ease'); ay = 0; set(); }, 700); }, 1500); };
+    t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
+    t.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopImmediatePropagation(); moved = false; } }, true);
+    t.style.touchAction = 'pan-y';
+  });
+</script>
+
+<style>
+  .xg { display: none; }
+  :global(html:not(.is-owner)) .xt[data-owner-sec], :global(html.is-owner) .xt[data-visitor-sec] { display: none; }
+  @media (max-width: 560px) {
+    .xg { display: block; margin: 4px 0 8px; }
+    .xg-h { margin: 0 0 12px; font: 600 1.35rem 'Fraunces', serif; }
+    .xg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  }
+  .xt { position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 0 4px 12px; border-radius: 20px; border: 1px solid color-mix(in srgb, #e8a86a 24%, var(--line));
+    background: radial-gradient(120% 90% at 50% 0%, rgba(240,121,76,.16), transparent 60%), linear-gradient(170deg, color-mix(in srgb, var(--surface) 88%, #3a2014), var(--surface));
+    color: var(--ink); text-align: center; font: inherit; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  .xt:hover, .xt:active { text-decoration: none; border-color: #e8a86a; }
+  .xt.hot { border-color: color-mix(in srgb, #e8a86a 55%, var(--line)); box-shadow: 0 0 24px -10px rgba(240,121,76,.6); }
+  .xt b { font: 700 13.5px 'Inter', sans-serif; margin-top: 2px; } .xt small { font-size: 10px; color: var(--muted); line-height: 1.25; }
+  .xt-free { position: absolute; top: 7px; right: 7px; font: 800 8px 'Inter', sans-serif; font-style: normal; letter-spacing: .08em; padding: 2px 5px; border-radius: 999px; color: #2a1206; background: linear-gradient(135deg, #ffc58a, #e0703a); }
+  /* the 3D stage: perspective + a soft floor shadow */
+  .xs { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1 / .86; perspective: 420px; }
+  .xs::after { content: ''; position: absolute; left: 28%; right: 28%; bottom: 10%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
+  .xo { --ax: 0deg; --ay: 0deg; position: relative; display: block; transform-style: preserve-3d; transform: rotateX(calc(-14deg + var(--ax))) rotateY(var(--ay)); animation: xturn 12s linear infinite; }
+  .xt.drag .xo { animation-play-state: paused; } .xt.ease .xo { transition: transform .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes xturn { from { transform: rotateX(calc(-14deg + var(--ax))) rotateY(var(--ay)); } to { transform: rotateX(calc(-14deg + var(--ax))) rotateY(calc(var(--ay) + 360deg)); } }
+  .xo :global(i), .xo span { position: absolute; display: block; }
+  .f, .cf, .bf { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+
+  /* ---- COIN (Yantra, Help, Insights): front · back · 24-slice rim ---- */
+  .coin { width: 62px; height: 62px; --T: 9px; --R: 30px; }
+  .cf { inset: 0; border-radius: 50%; background-size: cover; }
+  .cf.front { transform: translateZ(calc(var(--T) / 2)); } .cf.back { transform: rotateY(180deg) translateZ(calc(var(--T) / 2)); }
+  .ce { left: 50%; top: 50%; width: 8.2px; height: var(--T); margin: calc(var(--T) / -2) 0 0 -4.1px; transform: rotateZ(calc(var(--i) * 15deg)) translateY(calc(var(--R) * -1)) rotateX(90deg); background: linear-gradient(90deg, #6e4422, #c99a5c, #6e4422); }
+  .yantra .cf.front { background-image: url('/brand/yantra/yantra.webp'); } .yantra .cf.back { background-image: url('/brand/yantra/yantra-back.webp'); }
+  .yantra .ce { background: url('/brand/yantra/yantra-edge.webp') repeat-x; background-size: auto 100%; background-position: calc(var(--i) * -8px) 0; }
+  .help .cf, .ins .cf { background: radial-gradient(circle at 35% 30%, #ffe0b0, #d9894a 45%, #8a4520 80%); box-shadow: inset 0 0 0 3px rgba(255,220,170,.35), inset 0 0 0 5px rgba(90,40,15,.4); }
+  .help .cf::after, .ins .cf::after { position: absolute; inset: 0; display: grid; place-items: center; font: 700 26px/1 'Fraunces', serif; color: #4a2410; text-shadow: 0 1px 0 rgba(255,230,190,.6); }
+  .help .cf.front::after { content: '?'; } .help .cf.back::after { content: '✉'; font-size: 22px; }
+  .ins .cf.front::after { content: '↗'; } .ins .cf.back::after { content: '✉'; font-size: 22px; }
+
+  /* ---- BOOK (Rahasya): the same textures as the header book ---- */
+  .book { --W: 40px; --H: 60px; --T: 12px; width: var(--W); height: var(--H); }
+  .bf { background-size: 100% 100%; }
+  .bf.front, .bf.back { inset: 0; border-radius: 2px 4px 4px 2px; }
+  .bf.front { background-image: url('/images/bucket/book3d/front.webp'); background-color: #3e0d17; transform: translateZ(calc(var(--T) / 2)); }
+  .bf.back { background-image: url('/images/bucket/book3d/back.webp'); background-color: #2c0a12; transform: rotateY(180deg) translateZ(calc(var(--T) / 2)); }
+  .bf.spine, .bf.edge { left: 50%; top: 0; width: var(--T); height: var(--H); margin-left: calc(var(--T) / -2); }
+  .bf.spine { background-image: url('/images/bucket/book3d/spine.webp'); background-color: #4a1a12; transform: rotateY(-90deg) translateZ(calc(var(--W) / 2)); filter: brightness(.85); }
+  .bf.edge { background-image: url('/images/bucket/book3d/edge.webp'); background-color: #b89a68; transform: rotateY(90deg) translateZ(calc(var(--W) / 2 - 1px)); }
+  .bf.top, .bf.bot { left: 0; top: 50%; width: var(--W); height: var(--T); margin-top: calc(var(--T) / -2); background: repeating-linear-gradient(180deg, #e2cfa4 0 1px, #b99d6c 1px 2px); }
+  .bf.top { transform: rotateX(90deg) translateZ(calc(var(--H) / 2)); } .bf.bot { transform: rotateX(-90deg) translateZ(calc(var(--H) / 2)); filter: brightness(.6); }
+
+  /* ---- CHEST (Pitārā): a wooden box with brass bands; the lid swings open, gold light + sparks ---- */
+  .chest { --W: 58px; --D: 38px; --H: 30px; --L: 13px; width: var(--W); height: calc(var(--H) + var(--L)); }
+  .ch-box, .ch-lid { left: 0; width: var(--W); transform-style: preserve-3d; }
+  .ch-box { top: var(--L); height: var(--H); }
+  .ch-lid { top: 0; height: var(--L); transform-origin: 50% 100% calc(var(--D) / -2); animation: lid 5s ease-in-out infinite; }
+  .chest .f { background: linear-gradient(90deg, transparent 0 14%, #c9963f 14% 20%, transparent 20% 80%, #c9963f 80% 86%, transparent 86%), repeating-linear-gradient(0deg, #5a2e16 0 4px, #6b3a1d 4px 8px);
+    box-shadow: inset 0 0 0 2px #b98a3c; }
+  .ch-box .fr, .ch-box .bk { left: 0; top: 0; width: var(--W); height: var(--H); }
+  .ch-box .fr { transform: translateZ(calc(var(--D) / 2)); } .ch-box .bk { transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
+  .ch-box .lf, .ch-box .rt { left: 50%; top: 0; width: var(--D); height: var(--H); margin-left: calc(var(--D) / -2); }
+  .ch-box .lf { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2)); } .ch-box .rt { transform: rotateY(90deg) translateZ(calc(var(--W) / 2)); }
+  .ch-box .bt { left: 0; top: 50%; width: var(--W); height: var(--D); margin-top: calc(var(--D) / -2); transform: rotateX(-90deg) translateZ(calc(var(--H) / 2)); filter: brightness(.5); }
+  .ch-box .fr::after { content: ''; position: absolute; left: 50%; top: 2px; width: 10px; height: 12px; margin-left: -5px; border-radius: 3px 3px 5px 5px; background: radial-gradient(circle at 40% 35%, #ffe7a8, #d8a040 55%, #7a4d18); box-shadow: 0 0 6px rgba(255,200,100,.6); }
+  .ch-lid .fr, .ch-lid .bk { left: 0; top: 0; width: var(--W); height: var(--L); }
+  .ch-lid .fr { transform: translateZ(calc(var(--D) / 2)); } .ch-lid .bk { transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
+  .ch-lid .lf, .ch-lid .rt { left: 50%; top: 0; width: var(--D); height: var(--L); margin-left: calc(var(--D) / -2); }
+  .ch-lid .lf { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2)); } .ch-lid .rt { transform: rotateY(90deg) translateZ(calc(var(--W) / 2)); }
+  .ch-lid .tp, .ch-lid .bt { left: 0; top: 50%; width: var(--W); height: var(--D); margin-top: calc(var(--D) / -2); }
+  .ch-lid .tp { transform: rotateX(90deg) translateZ(calc(var(--L) / 2)); } .ch-lid .bt { transform: rotateX(-90deg) translateZ(calc(var(--L) / 2)); background: #ffd98a; box-shadow: 0 0 18px #ffb84d; }
+  .ch-glow { left: 10%; right: 10%; top: calc(var(--L) - 4px); height: 10px; border-radius: 50%; background: radial-gradient(closest-side, #fff1c8, rgba(255,190,90,.6), transparent); transform: rotateX(90deg); opacity: 0; animation: glow 5s ease-in-out infinite; }
+  .sp { left: 50%; top: 40%; width: 4px; height: 4px; border-radius: 50%; background: #ffe2a8; box-shadow: 0 0 6px 2px rgba(255,180,90,.9); opacity: 0; animation: spark 5s ease-out infinite; }
+  .sp.s2 { --sx: -16px; animation-delay: .25s; } .sp.s1 { --sx: 14px; } .sp.s3 { --sx: 3px; animation-delay: .5s; }
+  @keyframes lid { 0%, 35%, 100% { transform: rotateX(0deg); } 50%, 80% { transform: rotateX(-105deg); } }
+  @keyframes glow { 0%, 38%, 100% { opacity: 0; } 52%, 78% { opacity: 1; } }
+  @keyframes spark { 0%, 45% { opacity: 0; transform: translate(0, 0); } 55% { opacity: 1; } 80%, 100% { opacity: 0; transform: translate(var(--sx, 0), -34px); } }
+
+  /* ---- DUMBBELL (Sādhana): a steel bar + two stacked plates on each side ---- */
+  .dumb { width: 70px; height: 34px; }
+  .db-bar { left: 2px; right: 2px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: linear-gradient(180deg, #f2f2f2, #8a8a8a 50%, #c9c9c9); transform-style: preserve-3d; }
+  .db-pl { --x: 1; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: translateX(calc(var(--x) * 22px)) rotateY(90deg); }
+  .db-pl i { left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; transform: translateZ(calc((var(--z) - 2) * 2px));
+    background: radial-gradient(circle, #d6d6d6 0 3px, #2a2622 3.5px 9px, #1a1715 9px 14px, #c98a4a 14.5px 16px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+
+  /* ---- DESK CALENDAR (Panchāng): today's date on the front, pages on the sides, rings on top ---- */
+  .cal { --W: 52px; --H: 56px; --D: 12px; width: var(--W); height: var(--H); }
+  .cal .f, .cl-f { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .cl-f { inset: 0; display: grid; grid-template-rows: 15px 1fr 11px; border-radius: 7px; overflow: hidden; background: #fbf7f1; transform: translateZ(calc(var(--D) / 2)); box-shadow: inset 0 -2px 0 rgba(0,0,0,.08); text-align: center; }
+  .cl-f i { position: static !important; font: 800 9px/15px 'Inter', sans-serif; font-style: normal; color: #fff; background: linear-gradient(180deg, #e8553a, #c43a24); letter-spacing: .06em; }
+  .cl-f b { font: 700 24px/1 'Inter', sans-serif; color: #2a1a10; align-self: center; } .cl-f small { font: 700 7px 'Inter', sans-serif; color: #c43a24; letter-spacing: .1em; }
+  .cal .bk { inset: 0; border-radius: 7px; background: #e9dfd2; transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
+  .cal .lf, .cal .rt { left: 50%; top: 0; width: var(--D); height: var(--H); margin-left: calc(var(--D) / -2); background: repeating-linear-gradient(90deg, #f4ede2 0 1px, #d9cdbd 1px 2px); }
+  .cal .lf { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2)); } .cal .rt { transform: rotateY(90deg) translateZ(calc(var(--W) / 2)); }
+  .cal .tp, .cal .bt { left: 0; top: 50%; width: var(--W); height: var(--D); margin-top: calc(var(--D) / -2); background: #c43a24; }
+  .cal .tp { transform: rotateX(90deg) translateZ(calc(var(--H) / 2)); background: repeating-linear-gradient(90deg, #c43a24 0 8px, #d8d8d8 8px 11px, #c43a24 11px 14px); }
+  .cal .bt { transform: rotateX(-90deg) translateZ(calc(var(--H) / 2)); filter: brightness(.6); }
+
+  @media (prefers-reduced-motion: reduce) { .xo, .ch-lid, .ch-glow, .sp { animation: none !important; } }
+  :global(html.calm) .xo, :global(html.calm) .ch-lid, :global(html.calm) .sp { animation: none !important; }
+</style>
