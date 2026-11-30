@@ -51,7 +51,7 @@ import Base from '../layouts/Base.astro';
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     const day = (d: Date) => d.toISOString().slice(0, 10);
     const ago = (n: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return day(d); };
-    const PAGES: [string, string][] = [['/', 'Home'], ['/journal/', 'Yantra'], ['/basecamp/', 'Sādhana'], ['/about/', 'About'], ['/tools/', 'Tools'], ['/tools/routine/', 'Routine Builder'], ['/tools/post-checker/', 'Post Checker'], ['/explore/', 'Index'], ['/bucket/', 'Rahasya (locked)']];
+    const PAGES: [string, string][] = [['/', 'Home'], ['/journal/', 'Yantra'], ['/basecamp/', 'Sādhana'], ['/about/', 'About'], ['/tools/', 'Pitārā'], ['/tools/routine/', 'Routine Builder'], ['/tools/post-checker/', 'Post Checker'], ['/explore/', 'Index'], ['/bucket/', 'Rahasya (locked)']];
     const TOOLS: [string, string][] = [['tool-routine-pdf', 'Routine → PDF'], ['tool-routine-ics', 'Routine → calendar'], ['tool-routine-png', 'Routine → image'], ['tool-routine-tick', 'Routine → daily checklist used'], ['tool-post-check', 'Post Checker · checked'], ['tool-post-clean', 'Post Checker · humanized']];
     let api: Api | null = null;
 

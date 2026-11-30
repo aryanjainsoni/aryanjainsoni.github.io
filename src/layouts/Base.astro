@@ -146,14 +146,14 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             </div>
           </span>
           <!-- calendar icon = today's date (set before paint below); opens the Reminders panel -->
-          <button type="button" class="toggle calbtn" id="cal-open" aria-haspopup="dialog" aria-controls="cal" aria-label="Reminders" title="Phone reminders">
+          <button type="button" class="toggle calbtn" id="cal-open" aria-haspopup="dialog" aria-controls="cal" aria-label="Panchāng — reminders" title="Panchāng · phone reminders">
             <span class="cal-m" data-cal-m>NOV</span><span class="cal-d" data-cal-d>30</span>
           </button>
           <script is:inline>
             (function () { var d = new Date(), b = document.getElementById('cal-open'); if (!b) return;
               b.querySelector('[data-cal-m]').textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase();
               b.querySelector('[data-cal-d]').textContent = d.getDate();
-              b.setAttribute('aria-label', 'Reminders — today is ' + d.getDate() + ' ' + d.toLocaleString('en', { month: 'long' })); })();
+              b.setAttribute('aria-label', 'Panchāng — reminders · today is ' + d.getDate() + ' ' + d.toLocaleString('en', { month: 'long' })); })();
           </script>
           <button id="settings-open" class="toggle gear" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4Z" /></svg>
@@ -222,7 +222,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           </div>
         </section>
         <section class="sd-sec">
-          <h3>Reminders</h3>
+          <h3>Panchāng · reminders</h3>
           <div class="sd-row"><div><b>Phone reminders</b><p>Daily alarms in your Google or Apple Calendar — they ring even when this site is closed.</p></div><button type="button" class="sd-btn" data-cal-open>Open</button></div>
         </section>
         <section class="sd-sec" data-owner-sec>
@@ -272,8 +272,8 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     <div class="sd-scrim" data-cal-close hidden></div>
     <aside id="cal" class="sd cal-sd" role="dialog" aria-modal="true" aria-labelledby="cal-title" hidden>
       <div class="sd-head">
-        <div><p class="sd-kicker" data-cal-today>Today</p><h2 id="cal-title">Reminders</h2></div>
-        <button type="button" class="sd-x" data-cal-close aria-label="Close reminders">×</button>
+        <div><p class="sd-kicker" data-cal-today>Today</p><h2 id="cal-title">Panchāng <span class="cal-hi" lang="hi">पंचांग</span></h2><p class="cal-sub">Your daily reminders</p></div>
+        <button type="button" class="sd-x" data-cal-close aria-label="Close Panchāng">×</button>
       </div>
       <div class="sd-body">
         <p class="cal-lead">Set daily alarms on your phone in <b>1 minute</b> — they ring at the right time, every day, even when this site is closed.</p>
@@ -312,7 +312,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       <div class="wrap foot">
         <p class="sign">Built in public, <em class="sun">one day at a time.</em></p>
         <div class="row">
-          <span class="muted">© {new Date().getFullYear()} {site.name} · <a href="/tools/">Free tools</a></span>
+          <span class="muted">© {new Date().getFullYear()} {site.name} · <a href="/tools/">Pitārā · free tools</a></span>
           <Socials size="sm" />
         </div>
       </div>

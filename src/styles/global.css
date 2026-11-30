@@ -345,3 +345,6 @@ html.privacy .fit :is(.f-ring, .f-bar, tr, .f-spark):hover :is(b, strong, td, .m
 .yseg button.on { background: var(--ink); color: var(--bg); }
 .ymsg { font-size: .85rem; color: var(--muted); margin: 8px 0 0; min-height: 1.2em; }
 .ysection { padding-block: 10px 30px; }
+/* Panchāng panel title: Hindi name beside it + a plain-English line under it */
+#cal-title .cal-hi { font: 500 .62em 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif; color: #e8b27a; margin-left: 6px; letter-spacing: 0; }
+.cal-sub { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
