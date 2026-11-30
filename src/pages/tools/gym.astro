@@ -13,13 +13,50 @@ import Base from '../../layouts/Base.astro';
       <h1>Build your gym week. <em class="sun">Then show up.</em></h1>
       <p class="lead">Pick muscles for each day, choose exercises from a library of 870+ with photos, set your sets and reps — then tick them off every day. No login. Nothing leaves your device.</p>
       <div class="tabs" role="tablist" aria-label="Gym plan">
-        <button type="button" role="tab" data-tab="week" aria-selected="true">📅 Week plan</button>
+        <button type="button" role="tab" data-tab="goal" aria-selected="true">🎯 My goal</button>
+        <button type="button" role="tab" data-tab="week" aria-selected="false">📅 Week plan</button>
         <button type="button" role="tab" data-tab="today" aria-selected="false">✅ Today</button>
       </div>
     </div>
   </section>
 
-  <section class="ysection" data-pane="week">
+  <!-- 🎯 MY GOAL: body details → BMI (WHO + Asian cut-offs), body fat, calories, protein, timeline → a plan made for them -->
+  <section class="ysection" data-pane="goal">
+    <div class="wrap gy">
+      <form class="ycard gg-form" id="gform" autocomplete="off">
+        <h2>Tell me about you <small>— 1 minute, stays on your device</small></h2>
+        <div class="gg-grid">
+          <label class="gg-f wide"><span>Name (optional)</span><input name="name" maxlength="40" placeholder="e.g. Rahul" /></label>
+          <div class="gg-f"><span>I am</span><div class="gg-seg"><label><input type="radio" name="sex" value="m" checked /><b>Male</b></label><label><input type="radio" name="sex" value="f" /><b>Female</b></label></div></div>
+          <label class="gg-f"><span>Age</span><input name="age" type="number" min="13" max="80" required placeholder="20" inputmode="numeric" /></label>
+          <label class="gg-f"><span>Height (cm)</span><input name="h" type="number" min="120" max="230" step="0.5" required placeholder="175" inputmode="decimal" /><small data-ft></small></label>
+          <label class="gg-f"><span>Weight (kg)</span><input name="w" type="number" min="30" max="250" step="0.1" required placeholder="65" inputmode="decimal" /></label>
+          <label class="gg-f"><span>Waist (cm) <i>optional</i></span><input name="waist" type="number" min="40" max="200" step="0.5" placeholder="at the navel" inputmode="decimal" /></label>
+          <label class="gg-f"><span>Neck (cm) <i>optional</i></span><input name="neck" type="number" min="20" max="70" step="0.5" placeholder="below the Adam's apple" inputmode="decimal" /></label>
+          <label class="gg-f" data-hipf hidden><span>Hips (cm) <i>optional</i></span><input name="hip" type="number" min="50" max="200" step="0.5" placeholder="widest point" inputmode="decimal" /></label>
+          <label class="gg-f"><span>Body fat % <i>if you know it</i></span><input name="bf" type="number" min="3" max="60" step="0.5" placeholder="leave empty to estimate" inputmode="decimal" /></label>
+        </div>
+        <div class="gg-f wide"><span>My goal</span><div class="gg-goals">
+          <label><input type="radio" name="goal" value="lose" /><b>🔥 Lose fat</b><small>get leaner, lose belly</small></label>
+          <label><input type="radio" name="goal" value="gain" /><b>💪 Gain muscle</b><small>I’m skinny, want size</small></label>
+          <label><input type="radio" name="goal" value="aesthetic" checked /><b>🦅 Aesthetic / V-shape</b><small>lean, wide back, defined</small></label>
+          <label><input type="radio" name="goal" value="strength" /><b>🏋️ Get stronger</b><small>lift heavier</small></label>
+          <label><input type="radio" name="goal" value="fit" /><b>🌿 Stay fit & healthy</b><small>energy, posture, health</small></label>
+        </div></div>
+        <div class="gg-grid">
+          <label class="gg-f"><span>Target weight (kg) <i>optional</i></span><input name="tw" type="number" min="30" max="250" step="0.5" placeholder="I’ll suggest one" inputmode="decimal" /></label>
+          <label class="gg-f"><span>Days I can train</span><select name="days"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+          <label class="gg-f"><span>Experience</span><select name="exp"><option value="b">New (0–6 months)</option><option value="i" selected>Some (6 months – 2 years)</option><option value="a">Experienced (2+ years)</option></select></label>
+          <label class="gg-f"><span>Where</span><select name="place"><option value="gym">Gym</option><option value="home">Home · no equipment</option></select></label>
+          <label class="gg-f"><span>Daily activity (outside gym)</span><select name="act"><option value="1.2">Mostly sitting</option><option value="1.375" selected>Lightly active (walks)</option><option value="1.55">Active job / lots of walking</option><option value="1.725">Very active (sports daily)</option></select></label>
+        </div>
+        <div class="ybar"><button class="ybtn primary">Make my plan →</button><span class="fine">General guidance for healthy adults — not medical advice.</span></div>
+      </form>
+      <div id="greport"></div>
+    </div>
+  </section>
+
+  <section class="ysection" data-pane="week" hidden>
     <div class="wrap gy">
       <div class="gy-tpl">
         <p class="ylabel">Start from a plan (you can change everything)</p>
@@ -74,11 +111,14 @@ import Base from '../../layouts/Base.astro';
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     const IMG = (i: string, n = 0) => `https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/${encodeURIComponent(i)}/${n}.jpg`;
     const DAYS: [string, string][] = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
+    // [id, name, a real photo of a classic exercise for that muscle (free-exercise-db folder)]
     const MUSCLES: [string, string, string][] = [
-      ['chest', 'Chest', '🫁'], ['lats', 'Lats (back width)', '🦅'], ['middle back', 'Middle back', '🧗'], ['lower back', 'Lower back', '🧱'], ['traps', 'Traps', '⛰️'],
-      ['shoulders', 'Shoulders', '🥥'], ['biceps', 'Biceps', '💪'], ['triceps', 'Triceps', '🔱'], ['forearms', 'Forearms', '✊'], ['neck', 'Neck', '🦒'],
-      ['abdominals', 'Abs & core', '🍫'], ['quadriceps', 'Quads (front thigh)', '🦵'], ['hamstrings', 'Hamstrings', '🦿'], ['glutes', 'Glutes', '🍑'], ['calves', 'Calves', '🦶'],
-      ['adductors', 'Inner thigh', '↔️'], ['abductors', 'Outer thigh', '↕️'],
+      ['chest', 'Chest', 'Barbell_Bench_Press_-_Medium_Grip'], ['lats', 'Lats (back width)', 'Wide-Grip_Lat_Pulldown'], ['middle back', 'Middle back', 'Seated_Cable_Rows'],
+      ['lower back', 'Lower back', 'Hyperextensions_Back_Extensions'], ['traps', 'Traps', 'Barbell_Shrug'], ['shoulders', 'Shoulders', 'Side_Lateral_Raise'],
+      ['biceps', 'Biceps', 'Barbell_Curl'], ['triceps', 'Triceps', 'Triceps_Pushdown_-_Rope_Attachment'], ['forearms', 'Forearms', 'Palms-Up_Barbell_Wrist_Curl_Over_A_Bench'],
+      ['neck', 'Neck', 'Lying_Face_Down_Plate_Neck_Resistance'], ['abdominals', 'Abs & core', 'Hanging_Leg_Raise'], ['quadriceps', 'Quads (front thigh)', 'Barbell_Squat'],
+      ['hamstrings', 'Hamstrings', 'Lying_Leg_Curls'], ['glutes', 'Glutes', 'Barbell_Hip_Thrust'], ['calves', 'Calves', 'Standing_Calf_Raises'],
+      ['adductors', 'Inner thigh', 'Adductor'], ['abductors', 'Outer thigh', 'Thigh_Abductor'],
     ];
     const MNAME = Object.fromEntries(MUSCLES.map(([k, n]) => [k, n]));
     const EQ: [string, string][] = [['all', 'All'], ['bodyweight', 'No equipment'], ['dumbbell', 'Dumbbell'], ['barbell', 'Barbell'], ['cable', 'Cable'], ['machine', 'Machine'], ['kettlebells', 'Kettlebell'], ['bands', 'Bands'], ['other', 'Other']];
@@ -164,7 +204,7 @@ import Base from '../../layouts/Base.astro';
     function openMuscles(k: string) {
       curDay = k; const d = st.days[k];
       $('dm-day').textContent = DAYS.find(([x]) => x === k)![1];
-      $('mgrid').innerHTML = MUSCLES.map(([m, n, ic]) => `<button type="button" class="gm-t" aria-pressed="${d.muscles.includes(m)}" data-mu="${m}"><span>${ic}</span><b>${n}</b><small>${lib.filter((x) => x.m === m && x.c !== 'stretching').length || ''} exercises</small></button>`).join('');
+      $('mgrid').innerHTML = MUSCLES.map(([m, n, ph]) => `<button type="button" class="gm-t" aria-pressed="${d.muscles.includes(m)}" data-mu="${m}">${thumb(ph, 2, 'gm-ph')}<span class="gm-tx"><b>${n}</b><small>${lib.filter((x) => x.m === m && x.c !== 'stretching').length || ''} exercises</small></span><i class="gm-ok" aria-hidden="true">✓</i></button>`).join('');
       ($('m-rest') as HTMLButtonElement).textContent = d.rest ? '💪 Make it a training day' : '😴 Make it a rest day';
       dm.showModal();
     }
@@ -238,7 +278,9 @@ import Base from '../../layouts/Base.astro';
       const pct = Math.round((d.ex.filter((x) => done.has(x.i)).length / d.ex.length) * 100);
       $('today').innerHTML = `<div class="gt-head"><div><p class="ylabel">${name} · ${d.muscles.map((m) => MNAME[m] || m).join(' · ')}</p><h2>Today’s workout</h2></div>
           <div class="gt-ring" style="--p:${pct}"><b>${pct}%</b></div></div>
-        <ul class="gt-list">${d.ex.map((x) => `<li class="${done.has(x.i) ? 'done' : ''}"><label><input type="checkbox" data-tick="${esc(x.i)}" ${done.has(x.i) ? 'checked' : ''} />${thumb(x.i, 2, 'sm')}<span><b>${esc(x.n)}</b><small>${esc(x.sets)} sets × ${esc(x.reps)} · ${esc(MNAME[x.m] || x.m)}</small></span></label></li>`).join('')}</ul>
+        <div class="gt-groups">${[...d.muscles, ...new Set(d.ex.map((x) => x.m).filter((m) => !d.muscles.includes(m)))].map((m) => { const list = d.ex.filter((x) => x.m === m); if (!list.length) return ''; const dn = list.filter((x) => done.has(x.i)).length;
+          return `<section class="gt-box${dn === list.length ? ' full' : ''}"><header><b>${esc(MNAME[m] || m)}</b><span>${dn}/${list.length} done</span></header>
+          <ul class="gt-list">${list.map((x) => `<li class="${done.has(x.i) ? 'done' : ''}"><label><input type="checkbox" data-tick="${esc(x.i)}" ${done.has(x.i) ? 'checked' : ''} />${thumb(x.i, 2, 'sm')}<span><b>${esc(x.n)}</b><small>${esc(x.sets)} sets × ${esc(x.reps)}</small></span></label></li>`).join('')}</ul></section>`; }).join('')}</div>
         <p class="gt-streak">🔥 Streak: <b>${streak()}</b> day${streak() === 1 ? '' : 's'} <small>(a day counts when you finish 70%+)</small></p>`;
     }
     $('today').addEventListener('change', (e) => {
@@ -246,6 +288,141 @@ import Base from '../../layouts/Base.astro';
       const k = iso(), set = new Set(st.log[k] || []); t.checked ? set.add(t.dataset.tick) : set.delete(t.dataset.tick);
       st.log[k] = [...set]; save(); renderToday(); track('tool-gym-tick', 'Gym Plan · exercise ticked');
     });
+
+    // ---- 🎯 MY GOAL → numbers + a plan made for them ----
+    type Prof = { name: string; sex: 'm' | 'f'; age: number; h: number; w: number; waist?: number; neck?: number; hip?: number; bf?: number; goal: string; tw?: number; days: number; exp: string; place: string; act: number; log?: { d: string; w: number }[] };
+    const PKEY = 'tools:gym-profile';
+    let prof: Prof | null = (() => { try { return JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch { return null; } })();
+    const GOALS: Record<string, string> = { lose: '🔥 Lose fat', gain: '💪 Gain muscle', aesthetic: '🦅 Aesthetic / V-shape', strength: '🏋️ Get stronger', fit: '🌿 Stay fit & healthy' };
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    function numbers(p: Prof) {
+      const hm = p.h / 100, bmi = p.w / (hm * hm);
+      const who = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Overweight' : 'Obese';
+      const asia = bmi < 18.5 ? 'Underweight' : bmi < 23 ? 'Normal' : bmi < 27.5 ? 'Overweight' : 'Obese'; // WHO cut-offs for South Asians
+      const lo = 18.5 * hm * hm, hi = 24.9 * hm * hm, hiAsia = 22.9 * hm * hm;
+      let bf = p.bf, how = 'you entered it';
+      if (!bf && p.waist && p.neck && (p.sex === 'm' || p.hip)) {
+        bf = p.sex === 'm' ? 495 / (1.0324 - 0.19077 * Math.log10(p.waist - p.neck) + 0.15456 * Math.log10(p.h)) - 450
+          : 495 / (1.29579 - 0.35004 * Math.log10(p.waist + (p.hip || 0) - p.neck) + 0.221 * Math.log10(p.h)) - 450;
+        how = 'US Navy tape method';
+      }
+      if (!bf) { bf = 1.2 * bmi + 0.23 * p.age - 10.8 * (p.sex === 'm' ? 1 : 0) - 5.4; how = 'estimated from BMI + age (add waist & neck for a better guess)'; }
+      bf = Math.max(4, Math.min(55, bf));
+      const bfCat = p.sex === 'm' ? (bf < 6 ? 'Very lean' : bf < 14 ? 'Athletic' : bf < 18 ? 'Fit' : bf < 25 ? 'Average' : 'High')
+        : (bf < 14 ? 'Very lean' : bf < 21 ? 'Athletic' : bf < 25 ? 'Fit' : bf < 32 ? 'Average' : 'High');
+      const lean = p.w * (1 - bf / 100);
+      const bmr = 10 * p.w + 6.25 * p.h - 5 * p.age + (p.sex === 'm' ? 5 : -161); // Mifflin–St Jeor
+      const tdee = bmr * p.act;
+      // suggested target when none given
+      let tw = p.tw;
+      if (!tw) {
+        if (p.goal === 'lose') tw = Math.max(lo, Math.min(p.w - 3, 22.5 * hm * hm));
+        else if (p.goal === 'gain') tw = Math.max(p.w + 3, Math.min(22.5 * hm * hm, p.w + 10));
+        else if (p.goal === 'aesthetic') tw = bmi < 20 ? Math.min(p.w + 6, 22 * hm * hm) : bf > (p.sex === 'm' ? 15 : 24) ? p.w - (p.w * (bf - (p.sex === 'm' ? 13 : 22)) / 100) : p.w;
+        else tw = Math.min(Math.max(p.w, lo), hi);
+      }
+      tw = r1(tw);
+      const diff = tw - p.w;
+      const cut = diff < -0.5 || p.goal === 'lose', bulk = diff > 0.5 || p.goal === 'gain';
+      let kcal = tdee, phase = 'maintain';
+      if (cut) { kcal = Math.max(bmr * 1.05, tdee - Math.min(500, tdee * 0.2)); phase = 'cut'; }
+      else if (bulk) { kcal = tdee + (p.exp === 'b' ? 300 : 200); phase = 'lean bulk'; }
+      else if (p.goal === 'aesthetic') { kcal = tdee - 150; phase = 'recomp'; }
+      const protKg = cut ? 2.0 : bulk ? 1.8 : 1.8, protBase = bmi > 30 ? tw : p.w;
+      const protein = Math.round(protKg * protBase), fat = Math.round((kcal * 0.25) / 9), carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+      const perWeek = cut ? Math.max(0.3, Math.min(1, p.w * 0.0075)) : bulk ? (p.exp === 'b' ? 0.25 : 0.15) : 0;
+      const weeks = perWeek ? Math.ceil(Math.abs(diff) / perWeek) : 0;
+      const steps = cut ? '8–10k' : bulk ? '6–8k' : '7–9k';
+      return { bmi, who, asia, lo, hi, hiAsia, bf, bfCat, how, lean, bmr, tdee, tw, diff, kcal, phase, protein, fat, carbs, perWeek, weeks, steps };
+    }
+    // the split for their days, experience and goal
+    function planFor(p: Prof): { days: (string[] | null)[]; sets: string; reps: string; per: number } {
+      const d = p.exp === 'b' ? Math.min(p.days, 4) : p.days;
+      const A = p.goal === 'aesthetic' || p.goal === 'lose';
+      const S: Record<number, (string[] | null)[]> = {
+        3: [['chest', 'lats', 'quadriceps', 'shoulders', 'abdominals'], null, ['middle back', 'hamstrings', 'shoulders', 'biceps', 'triceps'], null, ['chest', 'lats', 'glutes', 'calves', 'abdominals'], null, null],
+        4: [['chest', 'lats', 'shoulders', 'biceps', 'triceps'], ['quadriceps', 'hamstrings', 'glutes', 'calves', 'abdominals'], null, ['middle back', 'chest', 'shoulders', 'biceps', 'triceps'], ['quadriceps', 'hamstrings', 'abdominals', ...(A ? ['shoulders'] : [])], null, null],
+        5: [['chest', 'shoulders', 'triceps'], ['lats', 'middle back', 'biceps', 'forearms'], ['quadriceps', 'hamstrings', 'calves', 'abdominals'], null, ['chest', 'lats', 'shoulders', 'biceps', 'triceps'], ['quadriceps', 'glutes', 'hamstrings', 'abdominals'], null],
+        6: A ? [['lats', 'middle back', 'biceps', 'abdominals'], ['chest', 'triceps', 'abdominals'], ['quadriceps', 'hamstrings', 'shoulders', 'neck'], ['lats', 'middle back', 'forearms'], ['chest', 'shoulders', 'triceps'], ['shoulders', 'abdominals', 'calves', 'glutes'], null]
+          : [['chest', 'shoulders', 'triceps'], ['lats', 'middle back', 'biceps'], ['quadriceps', 'hamstrings', 'calves'], ['chest', 'shoulders', 'triceps'], ['lats', 'middle back', 'biceps'], ['quadriceps', 'glutes', 'abdominals'], null],
+      };
+      const [sets, reps] = p.goal === 'strength' ? ['4', '5–6'] : p.goal === 'lose' ? ['3', '12–15'] : p.goal === 'fit' ? ['3', '10–12'] : [p.exp === 'b' ? '3' : '4', '8–12'];
+      return { days: S[d], sets, reps, per: d <= 3 ? 1 : 2 };
+    }
+    function usePlan(p: Prof) {
+      const pl = planFor(p), home = p.place === 'home';
+      if (Object.values(st.days).some((d) => d.ex.length) && !confirm('Replace your current week with this plan?')) return;
+      pl.days.forEach((ms, i) => {
+        const k = DAYS[i][0];
+        st.days[k] = ms ? { muscles: ms, ex: ms.flatMap((m) => autoPick(m, home, ['chest', 'lats', 'quadriceps', 'shoulders'].includes(m) && pl.per > 1 ? 2 : 1).map((x) => ({ ...x, sets: pl.sets, reps: m === 'abdominals' ? '15–20' : pl.reps }))) } : { rest: true, muscles: [], ex: [] };
+      });
+      save(); renderWeek(); tab('week'); $('msg').textContent = 'Your plan is ready — change anything: tap “Edit muscles” or “+ Exercises”.';
+      track('tool-gym-goal', 'Gym Plan · goal plan used');
+    }
+    function renderReport() {
+      const el = $('greport'); if (!prof) { el.innerHTML = ''; return; }
+      const p = prof, n = numbers(p), pl = planFor(p);
+      const hi = (p.sex === 'm' ? 'him' : 'her');
+      const bar = Math.max(0, Math.min(100, ((n.bmi - 15) / (35 - 15)) * 100));
+      const dir = n.diff < -0.5 ? `lose ${r1(-n.diff)} kg` : n.diff > 0.5 ? `gain ${r1(n.diff)} kg` : 'keep your weight and change your shape';
+      const log = (p.log || []).slice(-12);
+      const spark = log.length > 1 ? (() => { const ws = log.map((x) => x.w), mn = Math.min(...ws), mx = Math.max(...ws), sp = mx - mn || 1;
+        return `<svg viewBox="0 0 100 30" class="gg-spark" aria-hidden="true"><polyline fill="none" stroke="#e8a86a" stroke-width="2" points="${ws.map((w, i) => `${(i / (ws.length - 1)) * 100},${28 - ((w - mn) / sp) * 26}`).join(' ')}"/></svg>`; })() : '';
+      el.innerHTML = `<div class="gg-rep">
+        <div class="ycard gg-hero"><p class="ylabel">${p.name ? esc(p.name) + '’s' : 'Your'} plan · ${GOALS[p.goal]}</p>
+          <h2>${n.diff ? `${p.w} kg → <em>${n.tw} kg</em>` : `${p.w} kg`} <small>${n.weeks ? `in about ${n.weeks} weeks (~${Math.max(1, Math.round(n.weeks / 4.3))} months)` : ''}</small></h2>
+          <p>To reach your goal you need to <b>${dir}</b>. Eat about <b>${Math.round(n.kcal / 10) * 10} kcal</b> a day with <b>${n.protein} g protein</b>, train <b>${pl.days.filter(Boolean).length} days</b> a week, and walk <b>${n.steps} steps</b> daily.</p>
+          <div class="ybar"><button type="button" class="ybtn primary" data-use>✅ Use this workout plan</button><button type="button" class="ybtn" data-edit>Edit my details</button></div></div>
+        <div class="gg-cards">
+          <div class="ycard"><p class="ylabel">BMI</p><b class="gg-big">${r1(n.bmi)}</b><span class="gg-tag ${n.asia.toLowerCase()}">${n.asia}</span>
+            <div class="gg-bmi"><i style="left:${bar}%"></i></div><p class="fine">WHO: ${n.who}. For South Asians WHO advises lower cut-offs (normal 18.5–22.9), so we use those. Healthy weight for ${p.h} cm: <b>${r1(n.lo)}–${r1(n.hiAsia)} kg</b> (global range up to ${r1(n.hi)}).</p></div>
+          <div class="ycard"><p class="ylabel">Body fat</p><b class="gg-big">${r1(n.bf)}%</b><span class="gg-tag">${n.bfCat}</span>
+            <p class="fine">Lean mass ≈ <b>${r1(n.lean)} kg</b>. ${esc(n.how)}.</p></div>
+          <div class="ycard"><p class="ylabel">Daily food (${n.phase})</p><b class="gg-big">${Math.round(n.kcal / 10) * 10}</b><span class="gg-tag">kcal / day</span>
+            <div class="gg-mac"><span><b>${n.protein} g</b> protein</span><span><b>${n.carbs} g</b> carbs</span><span><b>${n.fat} g</b> fat</span></div>
+            <p class="fine">Your body burns ~${Math.round(n.tdee / 10) * 10} kcal a day (BMR ${Math.round(n.bmr)} × activity). Veg protein: paneer, dal, soya, curd, milk, whey.</p></div>
+          <div class="ycard"><p class="ylabel">Training</p><b class="gg-big">${pl.days.filter(Boolean).length}×</b><span class="gg-tag">a week · ${pl.sets} × ${pl.reps}</span>
+            <ul class="gg-days">${pl.days.map((ms, i) => `<li><b>${DAYS[i][1].slice(0, 3)}</b> ${ms ? ms.map((m) => MNAME[m] || m).join(' · ') : '<i>Rest</i>'}</li>`).join('')}</ul></div>
+          <div class="ycard"><p class="ylabel">The path</p><ol class="gg-path">
+            ${n.phase === 'cut' ? `<li>Weeks 1–2: learn the moves, ${Math.round(n.kcal / 10) * 10} kcal, ${n.steps} steps.</li><li>Lose ~${r1(n.perWeek)} kg a week. Slower is fine — faster loses muscle.</li><li>Every 4 weeks: if weight stalls 2 weeks, cut 100–150 kcal or add 2k steps.</li><li>Keep lifting heavy — it keeps muscle while fat goes.</li>`
+            : n.phase === 'lean bulk' ? `<li>Eat ${Math.round(n.kcal / 10) * 10} kcal — a small surplus, not junk.</li><li>Gain ~${r1(n.perWeek)} kg a week; more than that is mostly fat.</li><li>Add 2.5 kg or 1–2 reps when you hit the top of the rep range (progressive overload).</li><li>Sleep 7–9 h — muscle grows when you rest.</li>`
+            : `<li>Eat near maintenance with high protein — lose fat and build muscle together (recomposition).</li><li>Progressive overload every week: +1 rep or +2.5 kg.</li><li>Measure waist every 2 weeks — it tells more than the scale.</li><li>Prioritise lats, shoulders and upper chest for the V-shape.</li>`}
+            <li>Every 6–8 weeks: one lighter week (deload).</li></ol></div>
+          <div class="ycard"><p class="ylabel">Weekly check-in</p><form class="gg-log"><input name="lw" type="number" step="0.1" min="30" max="250" placeholder="Today’s weight (kg)" inputmode="decimal" required /><button class="ybtn">Log</button></form>
+            ${spark}${log.length ? `<p class="fine">${log.map((x) => `${x.d.slice(5)}: <b>${x.w}</b>`).join(' · ')}</p>` : '<p class="fine">Weigh in once a week, same time (morning, empty stomach). Your trend shows here.</p>'}</div>
+        </div></div>`;
+      void hi;
+    }
+    const gform = $('gform') as HTMLFormElement;
+    const fillForm = (p: Prof) => { for (const [k, v] of Object.entries(p)) { const f = gform.elements.namedItem(k) as HTMLInputElement | RadioNodeList | null; if (!f || v == null || typeof v === 'object') continue; if (f instanceof RadioNodeList) f.value = String(v); else f.value = String(v); } syncForm(); };
+    const syncForm = () => {
+      const sex = (gform.elements.namedItem('sex') as RadioNodeList).value; (gform.querySelector('[data-hipf]') as HTMLElement).hidden = sex !== 'f';
+      const h = Number((gform.elements.namedItem('h') as HTMLInputElement).value); const ft = gform.querySelector('[data-ft]')!;
+      ft.textContent = h > 100 ? `≈ ${Math.floor(h / 30.48)} ft ${Math.round((h / 2.54) % 12)} in` : '';
+    };
+    gform.addEventListener('input', syncForm);
+    gform.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = new FormData(gform), num = (k: string) => { const v = Number(f.get(k)); return v > 0 ? v : undefined; };
+      prof = { name: String(f.get('name') || '').trim().slice(0, 40), sex: f.get('sex') === 'f' ? 'f' : 'm', age: num('age')!, h: num('h')!, w: num('w')!, waist: num('waist'), neck: num('neck'), hip: num('hip'), bf: num('bf'),
+        goal: String(f.get('goal') || 'aesthetic'), tw: num('tw'), days: Number(f.get('days')) || 4, exp: String(f.get('exp') || 'i'), place: String(f.get('place') || 'gym'), act: Number(f.get('act')) || 1.375, log: prof?.log || [] };
+      try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch { /* full */ }
+      gform.hidden = true; renderReport(); $('greport').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      track('tool-gym-goal-report', 'Gym Plan · goal report');
+    });
+    $('greport').addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-use]') && prof) { if (!lib.length) { alert('Exercise library is still loading — try again in a second.'); return; } usePlan(prof); }
+      if (t.closest('[data-edit]')) { gform.hidden = false; gform.scrollIntoView({ behavior: 'smooth' }); }
+    });
+    $('greport').addEventListener('submit', (e) => {
+      e.preventDefault(); if (!prof) return;
+      const w = Number(((e.target as HTMLFormElement).elements.namedItem('lw') as HTMLInputElement).value); if (!(w > 0)) return;
+      prof.log = [...(prof.log || []).filter((x) => x.d !== iso()), { d: iso(), w }].slice(-52); prof.w = w;
+      try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch { /* full */ }
+      renderReport();
+    });
+    if (prof) { fillForm(prof); gform.hidden = true; renderReport(); } else syncForm();
 
     // ---- tabs ----
     function tab(w: string) {
@@ -285,7 +462,7 @@ import Base from '../../layouts/Base.astro';
     $('tpls').innerHTML = Object.keys(TPL).map((n) => `<button type="button" class="ybtn" data-tpl="${esc(n)}">${esc(n)}</button>`).join('');
     $('tpls').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tpl]'); if (b && lib.length) applyTpl(b.dataset.tpl!); });
     $('week').innerHTML = '<p class="yempty">Loading 870+ exercises…</p>';
-    fetch('/data/exercises.json').then((r) => r.json()).then((j: X[]) => { lib = j; renderWeek(); if (location.hash === '#today') tab('today'); })
+    fetch('/data/exercises.json').then((r) => r.json()).then((j: X[]) => { lib = j; renderWeek(); tab(location.hash === '#today' ? 'today' : location.hash === '#week' || Object.values(st.days).some((d) => d.ex.length) ? 'week' : 'goal'); })
       .catch(() => { $('week').innerHTML = '<p class="yempty">Couldn’t load the exercise library — check your internet and refresh.</p>'; });
   </script>
 </Base>
@@ -305,8 +482,10 @@ import Base from '../../layouts/Base.astro';
   .gy-week :global(.gw-day header span) { font-size: .8rem; color: var(--muted); } .gy-week :global(.gw-day header i) { font-style: normal; color: #f0b27a; font-weight: 700; }
   .gy-week :global(.gw-mb) { height: 34px; font-size: 12.5px; padding: 0 12px; }
   .gy-week :global(.gw-chips) { display: flex; flex-wrap: wrap; gap: 6px; } .gy-week :global(.gw-chips span) { font: 600 11px 'Inter', sans-serif; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, #e8a86a 14%, transparent); color: #f0b27a; }
-  .gy-week :global(.gw-m) { display: grid; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
-  .gy-week :global(.gw-mh) { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; }
+  .gy-week :global(.gw-m) { display: grid; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line)); background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .gy-week :global(.gw-body) { display: grid; gap: 10px; }
+  .gy-week :global(.gw-mh) { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+  .gy-week :global(.gw-mh b) { color: #f0b27a; font: 700 12px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
   .gy-week :global(.gw-add) { border: 0; background: none; color: var(--accent); font: 600 12.5px 'Inter', sans-serif; cursor: pointer; padding: 4px 0; }
   .gy-week :global(.gw-x) { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 24px; gap: 8px; align-items: center; font-size: .85rem; }
   .gy-week :global(.gw-xn) { line-height: 1.25; }
@@ -333,10 +512,16 @@ import Base from '../../layouts/Base.astro';
   .gd-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 20px 22px 12px; border-bottom: 1px solid var(--line); }
   .gd-head h2 { margin: 0; font: 600 1.5rem 'Fraunces', serif; } .gd-head .ylabel { margin: 0 0 2px; }
   .gd-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--line); }
-  .gm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding: 16px 22px; overflow-y: auto; }
-  .gm-grid :global(.gm-t) { display: grid; justify-items: start; gap: 2px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; }
-  .gm-grid :global(.gm-t span) { font-size: 22px; } .gm-grid :global(.gm-t b) { font: 600 13.5px 'Inter', sans-serif; } .gm-grid :global(.gm-t small) { font-size: 11px; color: var(--muted); }
-  .gm-grid :global(.gm-t[aria-pressed='true']) { border-color: #e8a86a; background: color-mix(in srgb, #e8a86a 16%, var(--bg)); box-shadow: inset 0 0 0 1px #e8a86a; }
+  .gm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 16px 22px; overflow-y: auto; }
+  .gm-grid :global(.gm-t) { position: relative; display: block; padding: 0; border-radius: 16px; overflow: hidden; border: 2px solid var(--line); background: #fff; color: #fff; cursor: pointer; text-align: left; aspect-ratio: 4 / 3.4; }
+  .gm-grid :global(.gm-t .gx-img) { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+  .gm-grid :global(.gm-t .gx-img img + img) { animation: none; opacity: 0; transition: opacity .4s; }
+  .gm-grid :global(.gm-t:hover .gx-img img + img) { animation: gxloop 2.4s ease-in-out infinite; }
+  .gm-grid :global(.gm-tx) { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: grid; gap: 1px; padding: 26px 10px 9px; background: linear-gradient(transparent, rgba(10,6,4,.92)); }
+  .gm-grid :global(.gm-tx b) { font: 700 13.5px 'Inter', sans-serif; text-shadow: 0 1px 2px #000; } .gm-grid :global(.gm-tx small) { font-size: 11px; color: #e8d8c8; }
+  .gm-grid :global(.gm-ok) { position: absolute; z-index: 3; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #e0703a; color: #fff; font: 700 13px/1 'Inter', sans-serif; font-style: normal; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .2s; }
+  .gm-grid :global(.gm-t[aria-pressed='true']) { border-color: #e8a86a; box-shadow: 0 0 0 3px rgba(232,168,106,.3); }
+  .gm-grid :global(.gm-t[aria-pressed='true'] .gm-ok) { opacity: 1; transform: none; }
   .gx-tools { display: grid; gap: 10px; padding: 14px 22px 4px; }
   .gx-tools input { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 15px 'Inter', sans-serif; }
   .gx-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
@@ -367,4 +552,47 @@ import Base from '../../layouts/Base.astro';
     .gm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .gy-dlg, .gy-dlg.wide { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 22px 22px 0 0; }
   }
+  /* 🎯 goal */
+  .gg-form h2 small { font: 400 .85rem 'Inter', sans-serif; color: var(--muted); }
+  .gg-form[hidden] { display: none; }
+  .gg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .gg-f { display: grid; gap: 6px; align-content: start; } .gg-f.wide { grid-column: 1 / -1; margin-bottom: 14px; }
+  .gg-f > span { font: 600 12.5px 'Inter', sans-serif; } .gg-f i { font-style: normal; font-weight: 400; color: var(--muted); }
+  .gg-f small { font-size: .75rem; color: var(--muted); }
+  .gg-f input:not([type=radio]), .gg-f select { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 15px 'Inter', sans-serif; }
+  .gg-f input:focus, .gg-f select:focus { outline: none; border-color: var(--accent); }
+  .gg-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; }
+  .gg-seg label, .gg-goals label { position: relative; cursor: pointer; } .gg-seg input, .gg-goals input { position: absolute; opacity: 0; pointer-events: none; }
+  .gg-seg b { display: block; text-align: center; padding: 8px; border-radius: 9px; font: 600 13.5px 'Inter', sans-serif; color: var(--muted); }
+  .gg-seg input:checked + b { background: var(--ink); color: var(--bg); }
+  .gg-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .gg-goals b { display: block; padding: 12px 12px 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; font: 600 14px 'Inter', sans-serif; }
+  .gg-goals small { display: block; padding: 2px 12px 12px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; color: var(--muted); font-size: .78rem; }
+  .gg-goals input:checked + b, .gg-goals input:checked + b + small { border-color: #e8a86a; background: color-mix(in srgb, #e8a86a 14%, transparent); }
+  .gg-goals input:focus-visible + b { outline: 2px solid var(--accent); }
+  #greport :global(.gg-rep) { display: grid; gap: 14px; }
+  #greport :global(.gg-hero) { border-color: #e8a86a; background: radial-gradient(120% 160% at 0% 0%, rgba(240,121,76,.18), transparent 55%), var(--surface); }
+  #greport :global(.gg-hero h2) { font: 600 clamp(1.7rem, 5vw, 2.4rem)/1.1 'Fraunces', serif; margin: 4px 0 10px; } #greport :global(.gg-hero h2 em) { color: #f3a35f; font-style: italic; }
+  #greport :global(.gg-hero h2 small) { display: block; font: 500 .95rem 'Inter', sans-serif; color: var(--muted); margin-top: 6px; }
+  #greport :global(.gg-hero p) { font-size: 1rem; line-height: 1.6; } #greport :global(.gg-hero b) { color: #f3a35f; }
+  #greport :global(.gg-cards) { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  #greport :global(.gg-big) { font: 600 2.2rem/1 'Fraunces', serif; color: #f3a35f; margin-right: 8px; }
+  #greport :global(.gg-tag) { font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, #e8a86a 14%, transparent); color: #f0b27a; vertical-align: 6px; }
+  #greport :global(.gg-tag.normal) { background: rgba(95,191,136,.14); color: #5fbf88; } #greport :global(.gg-tag.obese) { background: rgba(224,96,76,.14); color: #e0604c; }
+  #greport :global(.gg-bmi) { position: relative; height: 8px; margin: 14px 0 6px; border-radius: 999px; background: linear-gradient(90deg, #5aa0e0 0 17.5%, #5fbf88 17.5% 40%, #e0a050 40% 62.5%, #e0604c 62.5%); }
+  #greport :global(.gg-bmi i) { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+  #greport :global(.gg-mac) { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; } #greport :global(.gg-mac span) { font-size: .85rem; color: var(--muted); } #greport :global(.gg-mac b) { color: var(--ink); }
+  #greport :global(.gg-days) { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; font-size: .85rem; } #greport :global(.gg-days b) { display: inline-block; width: 36px; color: #f0b27a; } #greport :global(.gg-days i) { color: var(--muted); }
+  #greport :global(.gg-path) { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: .88rem; line-height: 1.5; }
+  #greport :global(.gg-log) { display: flex; gap: 8px; } #greport :global(.gg-log input) { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 15px 'Inter', sans-serif; }
+  #greport :global(.gg-spark) { width: 100%; height: 50px; margin-top: 10px; }
+  .gy-today :global(.gt-groups) { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
+  .gy-today :global(.gt-box) { padding: 14px; border-radius: 18px; border: 1px solid color-mix(in srgb, #e8a86a 25%, var(--line)); background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .gy-today :global(.gt-box.full) { border-color: #5fbf88; box-shadow: inset 0 0 0 1px rgba(95,191,136,.4); }
+  .gy-today :global(.gt-box header) { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+  .gy-today :global(.gt-box header b) { color: #f0b27a; font: 700 12px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
+  .gy-today :global(.gt-box header span) { font: 600 11px 'JetBrains Mono', monospace; color: var(--muted); }
+  .gy-today :global(.gt-box.full header span) { color: #5fbf88; }
+  .gy-today :global(.gt-box .gt-list) { margin-top: 10px; }
+  @media (max-width: 560px) { .gy-today :global(.gt-groups) { grid-template-columns: minmax(0, 1fr); } }
 </style>

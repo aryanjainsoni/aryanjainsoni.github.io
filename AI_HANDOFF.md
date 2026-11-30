@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · Gym tool: 🎯 My goal tab (sex/age/height/weight/waist/neck → BMI with WHO + South-Asian cut-offs, body fat (US Navy or estimate), BMR/TDEE, calories + macros, target weight + timeline, split by days/experience/goal → 'Use this workout plan'; weekly weight check-in; tools:gym-profile). Muscle picker tiles = real exercise photos. Week + Today grouped into one box per muscle with per-muscle progress.
 - 2026-11-30 · Pitārā hub rebuilt (tools/index.astro): featured Gym Plan Builder + 'Who are you?' picker (Student / Working / Homemaker / Healthcare / Fitness / Everyone, remembered in tools:persona, ?for=student) → live tools + 'Coming soon · I want this' (opens Help as an Idea).
 - 2026-11-30 · NEW tool /tools/gym/ — Gym Plan Builder: 17 muscle groups, 873 exercises (public/data/exercises.json built from free-exercise-db, Unlicense; photos via jsDelivr CDN, start/end frames loop), 6 templates, sets × reps, ✅ Today checklist + streak, PDF. localStorage tools:gym; events tool-gym-plan/-tick/-pdf.
 - 2026-11-30 · Supabase connected (project 'ascent'): help.sql + live.sql run; public URL + publishable key in src/lib/help.ts → Help messages and live visits are LIVE. Owner inbox key + phone alerts still to set.
