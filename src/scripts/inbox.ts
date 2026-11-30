@@ -47,7 +47,9 @@ export function initInbox(el: HTMLElement) {
     const shown = list.filter((t) => filter === 'all' || (filter === 'unread' ? t.unread > 0 : t.status === filter));
     const chip = (f: typeof filter, l: string) => `<button type="button" class="ib-f" aria-pressed="${filter === f}" data-f="${f}">${l}</button>`;
     el.innerHTML = `<div class="ib-head"><h2 id="inbox-h">Inbox <small>${list.length} conversation${list.length === 1 ? '' : 's'}${unread ? ` · <b class="ib-new">${unread} new</b>` : ''}</small></h2>
-      <div class="ib-fs">${chip('all', 'All')}${chip('unread', 'Unread')}${chip('open', 'Open')}${chip('done', 'Solved')}<button type="button" class="ib-f" data-ib-reload aria-label="Refresh">↻</button></div></div>
+      <div class="ib-fs">${chip('all', 'All')}${chip('unread', 'Unread')}${chip('open', 'Open')}${chip('done', 'Solved')}<button type="button" class="ib-f" data-ib-reload aria-label="Refresh">↻</button><button type="button" class="ib-f" data-ib-phone>📱 Use on phone</button></div></div>
+      <div class="ib-phone" data-ib-phonebox hidden><p class="fine"><b>Open the inbox on your phone too:</b> copy this key → send it to your phone (AirDrop / Notes) → on the phone open Insights → unlock → Inbox → <i>paste your key</i> → Use key. Keep it private.</p>
+        <div class="ybar"><code class="ib-key">${ownerKey().slice(0, 6)}••••••••••••${ownerKey().slice(-4)}</code><button type="button" class="ybtn primary" data-ib-copyk>Copy key</button><button type="button" class="ybtn" data-ib-forget>Remove from this device</button></div></div>
       ${shown.length ? `<ul class="ib-list">${shown.map(row).join('')}</ul>` : `<p class="yempty">${list.length ? 'Nothing here.' : 'No messages yet. When someone writes from ☰ → Help, it shows up here and pings your phone.'}</p>`}`;
   }
 
@@ -77,6 +79,9 @@ export function initInbox(el: HTMLElement) {
     const t = e.target as HTMLElement, k = ownerKey();
     const f = t.closest<HTMLElement>('[data-f]'); if (f) { filter = f.dataset.f as typeof filter; return render(); }
     if (t.closest('[data-ib-reload]')) return load();
+    if (t.closest('[data-ib-phone]')) { const b = el.querySelector<HTMLElement>('[data-ib-phonebox]'); if (b) b.hidden = !b.hidden; return; }
+    if (t.closest('[data-ib-copyk]')) { const b = t.closest<HTMLButtonElement>('button')!; navigator.clipboard?.writeText(ownerKey()).then(() => { b.textContent = 'Copied ✓'; setTimeout(() => (b.textContent = 'Copy key'), 2000); }); return; }
+    if (t.closest('[data-ib-forget]')) { if (confirm('Remove the inbox key from this device? You can paste it again any time.')) { localStorage.removeItem(OKEY); seen(); setup(); } return; }
     const li = t.closest<HTMLElement>('.ib-row'); if (!li) return;
     const id = li.dataset.id!, th = list.find((x) => x.id === id)!;
     if (t.closest('.ib-sum')) {
