@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · Rahasya header icon → real 3D book (front/back/spine/page-edge/top/bottom from public/images/bucket/book3d/), flips out on hover, hold-drag 360° with momentum; menu.ts spin3d() now drives both Yantra and the book.
 - 2026-11-30 App icon cache-bust: manifest link + every icon URL now ?v=3 (and manifest id '/'), so installed apps / Chrome re-fetch the new emblem icons (the files were already new; Aryan's installed Mac app still showed the old 'A' from install time). If an installed app still shows the old icon: uninstall it and install again. sw.js → v19.
 - 2026-11-30 Heatmap tooltip swatch renamed .sw → .ht-sw: the global .sw (Settings toggle switch) drew its black knob inside the tooltip. (Gotcha again: never use .sw for anything new.)
 - 2026-11-30 (a) HEATMAP dots: the browser title tooltip (≈1 s delay, unstyled) replaced by one shared instant bubble (.heat-tip on <body>, Heatmap.astro inline script): date bold + status in the dot's own colour + swatch; hovered dot scales + outline; tap on phones. Cells carry data-d/data-t/data-l. (b) Yantra: the overlaid 'यन्त्र' text was removed (looked fake); instead yantra-glow.webp itself was re-lit — only the engraved यन्त्र letters (box 160–262 × 36–82 px, r≥222) are brightened + a soft screen-blended bloom. sw.js → v18.

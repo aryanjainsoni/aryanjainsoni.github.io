@@ -121,9 +121,17 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
               <i class="yt-sp s1"></i><i class="yt-sp s2"></i><i class="yt-sp s3"></i><i class="yt-sp s4"></i>
             </span>
           </a>
-          <!-- Private bucket list book (locked with the Gym passcode) -->
-          <a class="toggle bucketbtn" href="/bucket/" aria-label="Bucket list — private, locked" title="Bucket list (private)" aria-current={path === '/bucket/' ? 'page' : undefined}>
-            <span class="bkimg" aria-hidden="true"></span>
+          <!-- RAHASYA — the private bucket-list book as a real 3D book (front · back · spine · page edge · top/bottom pages).
+               Hover: it flips out of its ring and tilts with the mouse. Hold & drag: turn it 360°, with momentum (menu.ts). -->
+          <a class="toggle bucketbtn" href="/bucket/" aria-label="Rahasya — private bucket list, locked" aria-current={path === '/bucket/' ? 'page' : undefined}>
+            <span class="bk" aria-hidden="true">
+              <span class="bk-shadow"></span>
+              <span class="bk-rot"><span class="bk-spin">
+                <span class="bk-f front"></span><span class="bk-f back"></span><span class="bk-f spine"></span>
+                <span class="bk-f edge"></span><span class="bk-f top"></span><span class="bk-f bot"></span>
+              </span></span>
+              <i class="bk-sp s1"></i><i class="bk-sp s2"></i><i class="bk-sp s3"></i>
+            </span>
           </a>
           <!-- ONE sound switch for the whole site: Basecamp music, the notebook page-flip, the bucket cove ambience -->
           <span class="snd-wrap">
@@ -549,17 +557,48 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   :global(:root[data-theme='light']) .vp-val { color: #8a4a1c; text-shadow: none; }
   :global(:root[data-theme='light']) .vp-hint { color: #8a7560; }
   @media (prefers-reduced-motion: reduce) { .vol-pop { transition: none; } }
-  /* bucket list: a tiny real photo of the Rahasya book; on hover ONLY the book pops out of the ring in 3D (the ring keeps its size) */
-  .bucketbtn { display: grid; place-items: center; position: relative; perspective: 260px; transition: border-color .3s, box-shadow .3s; }
-  .bucketbtn:hover, .bucketbtn:focus-visible { transform: none; }
-  .bucketbtn .bkimg { width: 15px; height: 23px; display: block; position: relative; z-index: 5; border-radius: 1px 2px 2px 1px; pointer-events: none;
-    background: url('/images/bucket/cover-icon.webp') center / 100% 100%, #3e0d17;
-    box-shadow: 1px 1px 0 #cbb084, 2px 2px 0 #6e5029, -1px 0 0 #2a0a10, 0 3px 5px rgba(0,0,0,.55);
-    transform: rotateY(-16deg) rotateX(4deg); transform-origin: 50% 40%; transition: transform .5s cubic-bezier(.2,.9,.25,1.25), box-shadow .5s, filter .5s; }
-  .bucketbtn:hover .bkimg, .bucketbtn:focus-visible .bkimg { transform: translateY(30px) translateZ(20px) scale(3.5) rotateY(-14deg) rotateX(6deg);
-    box-shadow: .4px .4px 0 #cbb084, .8px .8px 0 #a58a5c, 1.2px 1.2px 0 #6e5029, -.5px 0 0 #2a0a10, 2px 6px 7px rgba(0,0,0,.7); filter: brightness(1.08) contrast(1.05); }
-  .bucketbtn:hover, .bucketbtn[aria-current='page'] { border-color: #c9a24f; box-shadow: 0 0 0 3px rgba(224,178,94,.14), 0 0 18px rgba(224,178,94,.45); }
-  @media (prefers-reduced-motion: reduce) { .bucketbtn .bkimg { transition: none; } }
+  /* RAHASYA 3D book (same idea as the Yantra disc): drawn at full open size (104×158, 24 thick) and scaled down at rest.
+     Open = :hover / .open; .bk-rot = mouse tilt (--rx/--ry) + your drag (--ax/--ay, menu.ts); .bk-spin = the flip-out. */
+  .bucketbtn { display: grid; place-items: center; position: relative; perspective: 900px; transition: border-color .3s, box-shadow .3s;
+    --rx: 0deg; --ry: 0deg; --ax: 0deg; --ay: 0deg; --W: 104px; --H: 158px; --T: 24px; }
+  .bucketbtn::after { display: none !important; }
+  .bucketbtn:hover, .bucketbtn:focus-visible, .bucketbtn.open { transform: none; }
+  .bucketbtn:hover, .bucketbtn.open, .bucketbtn[aria-current='page'] { border-color: #c9a24f; box-shadow: 0 0 0 3px rgba(224,178,94,.14), 0 0 18px rgba(224,178,94,.45); }
+  .bk { position: absolute; z-index: 6; left: 50%; top: 50%; width: var(--W); height: var(--H); margin: calc(var(--H) / -2) 0 0 calc(var(--W) / -2); display: block;
+    transform-style: preserve-3d; transform: scale(.15); transition: transform .75s cubic-bezier(.18,.9,.22,1.15); pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .bk-rot, .bk-spin { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+  .bk-rot { transform: rotateX(calc(var(--ax) + var(--rx))) rotateY(calc(var(--ay) + var(--ry))); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+  .bucketbtn.dragging .bk-rot, .bucketbtn.coasting .bk-rot { transition: none; }
+  .bk-spin { transform: rotateY(-18deg) rotateX(6deg); }
+  .bk-f { position: absolute; left: 50%; top: 50%; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-size: 100% 100%; background-repeat: no-repeat; }
+  .bk-f.front, .bk-f.back { width: var(--W); height: var(--H); margin: calc(var(--H) / -2) 0 0 calc(var(--W) / -2); border-radius: 2px 5px 5px 2px; }
+  .bk-f.front { background-image: url('/images/bucket/book3d/front.webp'); background-color: #3e0d17; transform: translateZ(calc(var(--T) / 2)); }
+  .bk-f.back { background-image: url('/images/bucket/book3d/back.webp'); background-color: #2c0a12; transform: rotateY(180deg) translateZ(calc(var(--T) / 2)); border-radius: 5px 2px 2px 5px; }
+  .bk-f.spine, .bk-f.edge { width: var(--T); height: var(--H); margin: calc(var(--H) / -2) 0 0 calc(var(--T) / -2); }
+  .bk-f.spine { background-image: url('/images/bucket/book3d/spine.webp'); background-color: #4a1a12; transform: rotateY(-90deg) translateZ(calc(var(--W) / 2)); border-radius: 6px; filter: brightness(.85); }
+  .bk-f.edge { background-image: url('/images/bucket/book3d/edge.webp'); background-color: #b89a68; transform: rotateY(90deg) translateZ(calc(var(--W) / 2 - 2px)); filter: brightness(.95); }
+  .bk-f.top, .bk-f.bot { width: calc(var(--W) - 3px); height: var(--T); margin: calc(var(--T) / -2) 0 0 calc(var(--W) / -2 + 1px);
+    background: linear-gradient(90deg, #3a0f14 0 3px, transparent 3px), repeating-linear-gradient(180deg, #e2cfa4 0 1px, #b99d6c 1px 2px); border-block: 2px solid #34100f; }
+  .bk-f.top { transform: rotateX(90deg) translateZ(calc(var(--H) / 2 - 2px)); }
+  .bk-f.bot { transform: rotateX(-90deg) translateZ(calc(var(--H) / 2 - 2px)); filter: brightness(.6); }
+  .bk-shadow { position: absolute; left: 8%; right: 8%; bottom: -10%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); filter: blur(6px); opacity: 0; transform: translateZ(-60px); transition: opacity .6s; }
+  .bk-sp { position: absolute; left: 50%; top: 45%; width: 4px; height: 4px; border-radius: 50%; background: #ffe0a8; box-shadow: 0 0 8px 3px rgba(224,160,80,.85); opacity: 0; pointer-events: none; }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.bucketbtn:hover, .bucketbtn:focus-visible, .bucketbtn.open) .bk { transform: translateY(108px) scale(.74); pointer-events: auto; cursor: grab; }
+    .bucketbtn.dragging .bk { cursor: grabbing; }
+    .bk::after { content: ''; position: absolute; left: 25%; width: 50%; top: -80px; height: 82px; } /* bridge from the button down to the open book */
+    :is(.bucketbtn:hover, .bucketbtn:focus-visible, .bucketbtn.open) .bk-spin { animation: bkopen 1s cubic-bezier(.2,.8,.25,1) both; }
+    :is(.bucketbtn:hover, .bucketbtn:focus-visible, .bucketbtn.open) .bk-f.front { box-shadow: 0 0 34px rgba(224,170,90,.35); }
+    :is(.bucketbtn:hover, .bucketbtn:focus-visible, .bucketbtn.open) .bk-shadow { opacity: 1; }
+    :is(.bucketbtn:hover, .bucketbtn.open) .bk-sp { animation: ytspark 2.6s ease-out infinite; }
+    :is(.bucketbtn:hover, .bucketbtn.open) .bk-sp.s1 { --x: -46px; animation-delay: .7s; }
+    :is(.bucketbtn:hover, .bucketbtn.open) .bk-sp.s2 { --x: 40px; animation-delay: 1.3s; }
+    :is(.bucketbtn:hover, .bucketbtn.open) .bk-sp.s3 { --x: 8px; animation-delay: 2s; }
+  }
+  /* comes out like a book pulled off a shelf: a full turn, then settles showing its spine */
+  @keyframes bkopen { 0% { transform: rotateY(-340deg) rotateX(30deg) scale(.7); } 70% { transform: rotateY(-6deg) rotateX(-3deg) scale(1.03); } 100% { transform: rotateY(-24deg) rotateX(8deg); } }
+  @media (prefers-reduced-motion: reduce) { .bk, .bk-rot { transition: none; } .bk-spin, .bk-sp { animation: none !important; } }
+  :global(html.calm) .bk-spin, :global(html.calm) .bk-sp { animation: none !important; }
 
   footer { border-top: 1px solid var(--line); padding-block: 56px 32px; margin-top: 40px; }
   .sign { font: 700 clamp(1.8rem, 5vw, 3rem)/1.1 'Fraunces', serif; margin: 0 0 32px; letter-spacing: -0.02em; }
