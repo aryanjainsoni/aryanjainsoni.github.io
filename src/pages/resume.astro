@@ -1,0 +1,130 @@
+---
+// MY RESUME (owner only — locked with the passcode vault, like Insights). Always current: content from src/data/resume.ts,
+// tool + page counts from the site itself, LeetCode solved updates live. "⬇ Download PDF" prints the A4 sheet on one page.
+// Phone + email are typed once and kept ONLY in the encrypted vault on Aryan's devices (key "resume:contact").
+import Base from '../layouts/Base.astro';
+import { resume as R } from '../data/resume';
+import { getLeetCode } from '../lib/leetcode';
+
+// free tools = every page in src/pages/tools (except the hub) + Panchāng phone reminders
+const toolPages = Object.keys(import.meta.glob('./tools/*.astro')).filter((p) => !p.endsWith('/index.astro')).length + 1;
+const allPages = Object.keys(import.meta.glob('./**/*.astro')).length;
+const lc = await getLeetCode();
+const fill = (s: string) => s.replace('{tools}', String(toolPages)).replace('{pages}', String(allPages)).replace('{leetcode}', String(lc?.solved.all ?? 30));
+const built = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+---
+<Base title="My Resume" description="Private resume." noindex>
+  <section class="ytool-head rs-head">
+    <div class="wrap">
+      <a class="back" href="/journal/">← Yantra</a>
+      <p class="kicker">Private · Resume</p>
+      <h1>My resume. <em class="sun">Always up to date.</em></h1>
+      <p class="lead">Built from the site itself — new projects, skills and LeetCode count show up here automatically. Download a one-page PDF any time.</p>
+    </div>
+  </section>
+
+  <section class="ysection">
+    <div class="wrap rs">
+      <div class="gate"><div data-fit="bucket" class="panel fit"><p class="yempty">Finding the key…</p></div></div>
+
+      <div id="board" hidden>
+        <div class="ybar rs-bar">
+          <button type="button" class="ybtn primary" id="pdf">⬇ Download PDF</button>
+          <button type="button" class="ybtn" id="edit">✎ Phone &amp; email</button>
+          <span class="fine">Updated {built} · {toolPages} tools · LeetCode live</span>
+        </div>
+        <form class="ycard rs-contact" id="cform" hidden autocomplete="off">
+          <p class="fine">Saved only in your encrypted vault on this device — never on the site.</p>
+          <div class="rs-grid"><input name="phone" placeholder="+91 …" aria-label="Phone" /><input name="email" type="email" placeholder="you@gmail.com" aria-label="Email" /><button class="ybtn primary">Save</button></div>
+        </form>
+
+        <article class="cv" id="cv">
+          <h1 class="cv-name">{R.name.toUpperCase()}</h1>
+          <p class="cv-contact"><span>{R.place}</span><span data-cv-phone></span><span data-cv-email></span></p>
+          <p class="cv-contact">{R.links.map(([t, h], i) => <>{i > 0 && ' | '}<a href={h}>{t}</a></>)}</p>
+
+          <h2>Education</h2>
+          {R.education.map((e) => <>
+            <div class="cv-row"><span><b>{e.school}</b>{e.where && `, ${e.where}`} — {e.what}</span><span class="cv-r">{e.when}</span></div>
+            {e.note && <div set:html={e.note} />}
+          </>)}
+
+          <h2>Technical Skills</h2>
+          {R.skills.map(([k, v]) => <p class="cv-p"><b>{k}:</b> {v}</p>)}
+
+          <h2>Projects</h2>
+          {R.projects.map((p) => (
+            <div class="cv-proj">
+              <div class="cv-row"><span><b>{p.name}</b> | <i>{p.tech}</i></span><span class="cv-r">{p.when}</span></div>
+              {p.links.length > 0 && <div class="cv-links">{p.links.map(([t, h], i) => <>{i > 0 && ' | '}<a href={h}>{t}</a></>)}</div>}
+              <ul>{p.bullets.map((b) => <li set:html={fill(b)} />)}</ul>
+            </div>
+          ))}
+
+          <h2>Achievements &amp; Activities</h2>
+          <ul>{R.achievements.map((a) => <li set:html={fill(a)} />)}</ul>
+
+          <h2>Certifications &amp; Training</h2>
+          <ul>{R.certifications.map((c) => <li set:html={c} />)}</ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import '../scripts/fit-app';
+    type Api = { get: <T>(k: string, d: T) => T; set: (k: string, v: unknown) => void };
+    const $ = (id: string) => document.getElementById(id)!;
+    let api: Api | null = null;
+    const paint = () => {
+      const c = api?.get<{ phone?: string; email?: string }>('resume:contact', {}) || {};
+      const ph = document.querySelector<HTMLElement>('[data-cv-phone]')!, em = document.querySelector<HTMLElement>('[data-cv-email]')!;
+      ph.textContent = c.phone || ''; ph.hidden = !c.phone;
+      em.innerHTML = c.email ? `<a href="mailto:${c.email.replace(/"/g, '')}">${c.email.replace(/</g, '&lt;')}</a>` : ''; em.hidden = !c.email;
+      const f = $('cform') as HTMLFormElement; (f.elements.namedItem('phone') as HTMLInputElement).value = c.phone || ''; (f.elements.namedItem('email') as HTMLInputElement).value = c.email || '';
+      if (!c.phone && !c.email) f.hidden = false;
+    };
+    const onVault = (a: Api | null) => { api = a; $('board').hidden = !a; if (a) paint(); };
+    addEventListener('ascent:vault', (e) => onVault((e as CustomEvent<Api | null>).detail));
+    queueMicrotask(() => onVault((window as unknown as { __ascentVault?: Api | null }).__ascentVault ?? null));
+    $('edit').addEventListener('click', () => { const f = $('cform'); f.hidden = !f.hidden; });
+    $('cform').addEventListener('submit', (e) => {
+      e.preventDefault(); const f = e.target as HTMLFormElement;
+      api?.set('resume:contact', { phone: (f.elements.namedItem('phone') as HTMLInputElement).value.trim(), email: (f.elements.namedItem('email') as HTMLInputElement).value.trim() });
+      f.hidden = true; paint();
+    });
+    $('pdf').addEventListener('click', () => { const t = document.title; document.title = 'Aryan_Jain_Resume'; window.print(); setTimeout(() => (document.title = t), 1000); });
+  </script>
+</Base>
+
+<style>
+  .rs { display: grid; gap: 16px; }
+  .gate { max-width: 560px; } .gate:has(:global(.f-vault)) { margin-inline: auto; } .gate :global(.fit:empty) { display: none; }
+  #board[hidden] { display: none; }
+  .rs-bar { margin-bottom: 12px; }
+  .rs-contact[hidden] { display: none; }
+  .rs-grid { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 8px; }
+  .rs-grid input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 14px 'Inter', sans-serif; min-width: 0; }
+  /* the A4 sheet — same look on screen and on paper */
+  .cv { width: min(794px, 100%); margin: 0 auto; padding: 42px 50px; background: #fff; color: #111; border-radius: 4px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.8);
+    font: 400 10pt/1.3 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+  .cv a { color: #1a4fa0; text-decoration: none; }
+  .cv-name { margin: 0; text-align: center; font: 700 21pt 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: .06em; color: #111; }
+  .cv-contact { margin: 3px 0 0; text-align: center; font-size: 9.3pt; }
+  .cv-contact span:not(:empty):not(:first-child)::before { content: ' | '; }
+  .cv h2 { margin: 9px 0 4px; padding-bottom: 2px; font: 700 10.5pt 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #111; border-bottom: 1.2px solid #111; }
+  .cv-row { display: flex; justify-content: space-between; gap: 10px; } .cv-r { white-space: nowrap; }
+  .cv-p { margin: 1.5px 0; }
+  .cv-proj { margin-top: 5px; } .cv-links { font-size: 9.2pt; }
+  .cv ul { margin: 2px 0 5px; padding-left: 15px; } .cv li { margin: 1.5px 0; }
+  .cv i { color: #333; }
+  @media (max-width: 760px) { .cv { padding: 22px 18px; font-size: 8.6pt; } .rs-grid { grid-template-columns: 1fr; } }
+  @media print {
+    @page { size: A4; margin: 11mm 13mm; }
+    :global(html), :global(body) { background: #fff !important; }
+    :global(body *) { visibility: hidden !important; }
+    .cv, .cv :global(*) { visibility: visible !important; }
+    .cv { position: absolute; left: 0; top: 0; width: 100%; padding: 0; box-shadow: none; border-radius: 0; font-size: 10pt; }
+    :global(.bnav), :global(.totop), :global(header.top) { display: none !important; }
+  }
+</style>

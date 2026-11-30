@@ -10,6 +10,7 @@ import { getEntries } from '../lib/journal';
 import { stepStats, milestones, KM_PER_STEP, KCAL_PER_STEP } from '../lib/steps';
 import '../styles/fit.css';
 import Notebook from '../components/Notebook.astro';
+import InterviewNotebook from '../components/InterviewNotebook.astro';
 import GoalsBoard from '../components/GoalsBoard.astro';
 import WorkoutPlan from '../components/WorkoutPlan.astro';
 import { getCollection, render } from 'astro:content';
@@ -219,7 +220,44 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
   </section>
 
   <section class="panel" id="p-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
-    <div class="wrap nb"><Notebook chapters={chapters} /></div>
+    <!-- NOTEBOOK SHELF: Altitude (gym) ⇄ Interview Prep — tabs, ← → buttons, or swipe sideways on a closed notebook -->
+    <div class="wrap nb shelf" data-shelf>
+      <div class="sh-tabs" role="tablist" aria-label="Notebooks">
+        <button type="button" role="tab" data-sh="0" aria-selected="true"><span aria-hidden="true">📗</span> Altitude · Gym</button>
+        <button type="button" role="tab" data-sh="1" aria-selected="false"><span aria-hidden="true">📘</span> Interview Prep</button>
+      </div>
+      <div class="sh-track">
+        <div class="sh-slide on" data-slide="0"><Notebook chapters={chapters} /></div>
+        <div class="sh-slide" data-slide="1"><InterviewNotebook /></div>
+      </div>
+      <p class="sh-hint" data-sh-hint>Swipe ← for the next notebook: <b>Interview Prep</b></p>
+    </div>
+    <script is:inline>
+      (function () {
+        var shelf = document.querySelector('[data-shelf]'); if (!shelf) return;
+        var cur = 0, tabs = shelf.querySelectorAll('[data-sh]'), slides = shelf.querySelectorAll('[data-slide]'), hint = shelf.querySelector('[data-sh-hint]');
+        function show(i) {
+          if (i === cur || i < 0 || i > 1) return; var dir = i > cur ? 1 : -1; cur = i;
+          slides.forEach(function (s, k) { s.classList.toggle('on', k === i); s.style.setProperty('--from', (k === i ? dir * 40 : 0) + 'px'); });
+          tabs.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === i)); });
+          hint.innerHTML = i ? 'Swipe → to go back to <b>Altitude</b>' : 'Swipe ← for the next notebook: <b>Interview Prep</b>';
+          dispatchEvent(new Event('resize'));
+        }
+        tabs.forEach(function (t) { t.addEventListener('click', function () { show(Number(t.dataset.sh)); }); });
+        addEventListener('shelf:show', function (e) { show(e.detail); });
+        if (location.hash === '#prep') show(1);
+        // swipe only when the visible notebook is closed (open notebooks use swipes for their own pages)
+        var x0 = 0, y0 = 0, ok = false;
+        shelf.addEventListener('touchstart', function (e) {
+          var open = cur === 0 ? !shelf.querySelector('.nbk.is-closed') : shelf.querySelector('.ip.is-open');
+          ok = !open; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+        }, { passive: true });
+        shelf.addEventListener('touchend', function (e) {
+          if (!ok) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+          if (Math.abs(dx) > 60 && Math.abs(dy) < 50) show(dx < 0 ? 1 : 0);
+        }, { passive: true });
+      })();
+    </script>
   </section>
 
   <script is:inline type="application/json" id="steps-data" set:html={JSON.stringify({ goal, today: s.today, days: s.days, km: s.km, kmPerStep: KM_PER_STEP })}></script>
@@ -637,4 +675,16 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
   .orbs button:hover .d-light { opacity: 1; animation: d-rim 1.4s ease-out; }
   @keyframes d-breathe { 50% { transform: translate(0, -1px) scale(1.04); } }
   @keyframes d-rim { from { background-position: center, -160% 0; } to { background-position: center, 160% 0; } }
+  /* notebook shelf */
+  .shelf { display: grid; gap: 14px; }
+  .sh-tabs { display: inline-flex; justify-self: center; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+  .sh-tabs button { border: 0; background: none; color: var(--muted); font: 600 13.5px 'Inter', sans-serif; padding: 9px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .sh-tabs button[aria-selected='true'] { background: var(--ink); color: var(--bg); }
+  .sh-track { position: relative; }
+  .sh-slide { position: absolute; inset: 0 0 auto 0; visibility: hidden; pointer-events: none; opacity: 0; }
+  .sh-slide.on { position: relative; visibility: visible; pointer-events: auto; opacity: 1; animation: sh-in .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes sh-in { from { opacity: 0; transform: translateX(var(--from, 0)); } to { opacity: 1; transform: none; } }
+  .sh-hint { margin: 0; text-align: center; font-size: .8rem; color: var(--muted); }
+  @media (min-width: 761px) { .sh-hint { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .sh-slide.on { animation: none; } }
 </style>
