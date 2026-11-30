@@ -1,74 +1,162 @@
 ---
-// PUBLIC "FREE TOOLS" HUB — things visitors can use for themselves. No login; what they type stays on their device.
-// "used N times" comes from GoatCounter's public counter (anonymous event counts only).
+// PITĀRĀ — the free tools hub. Visitors first pick WHO they are (student, working, homemaker, healthcare, fitness…),
+// then see the tools for that life: live ones open, upcoming ones can be requested (opens Help with an Idea prefilled).
+// The Gym Plan Builder is featured on top for everyone. Choice is remembered on this device (localStorage tools:persona).
+// "used N×" = GoatCounter anonymous event counts. Nothing typed in any tool leaves the visitor's device.
 import Base from '../../layouts/Base.astro';
-const tools = [
-  { href: '/tools/routine/', name: 'Routine Builder', line: 'Plan your day, then tick it off every day like a checklist — with streaks and a month view. Take it as a PDF or into your phone’s calendar.', out: 'Daily checklist · PDF · Calendar', events: ['tool-routine-pdf', 'tool-routine-ics', 'tool-routine-png', 'tool-routine-tick'],
-    icon: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>' },
-  { href: '/tools/post-checker/', name: 'LinkedIn Post Checker', line: 'Paste a post. Get a Human Score, see what makes it sound like AI, and humanize it in one tap.', out: 'Score · Humanize · Copy', events: ['tool-post-check'],
-    icon: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/><path d="M15 20h6"/>' },
+
+type Tool = { name: string; line: string; href?: string; action?: string; icon: string; events?: string[] };
+const T: Record<string, Tool> = {
+  gym: { name: 'Gym Plan Builder', line: 'Pick muscles for each day, choose from 870+ exercises with photos, set sets × reps, tick it off daily.', href: '/tools/gym/', icon: '🏋️', events: ['tool-gym-plan', 'tool-gym-pdf', 'tool-gym-tick'] },
+  routine: { name: 'Routine Builder', line: 'Plan your day, then tick it off like a checklist — streaks, month view, PDF and phone calendar.', href: '/tools/routine/', icon: '🗓️', events: ['tool-routine-pdf', 'tool-routine-ics', 'tool-routine-png', 'tool-routine-tick'] },
+  post: { name: 'LinkedIn Post Checker', line: 'Paste a post, get a Human Score, see what sounds like AI, humanize it in one tap.', href: '/tools/post-checker/', icon: '✍️', events: ['tool-post-check'] },
+  remind: { name: 'Phone reminders (Panchāng)', line: 'Daily alarms in your Google / Apple Calendar — water, study, medicines, sleep. They ring even when this site is closed.', action: 'cal', icon: '⏰' },
+  exam: { name: 'Exam countdown + study plan', line: 'Days left for each exam, and a day-by-day revision plan.', icon: '⏳' },
+  pomodoro: { name: 'Focus timer (Pomodoro)', line: '25 / 5 focus sessions with a daily streak and focus hours.', icon: '🍅' },
+  attend: { name: 'Attendance calculator', line: 'How many classes can I miss and still stay above 75%?', icon: '🎒' },
+  cgpa: { name: 'CGPA / SGPA calculator', line: 'Semester and overall grade, and what you need next semester.', icon: '🎓' },
+  dsa: { name: 'DSA revision planner', line: 'Spaced repetition for the problems you solved — revise before you forget.', icon: '🧩' },
+  resume: { name: 'Resume builder (PDF)', line: 'A clean one-page resume in minutes.', icon: '📄' },
+  salary: { name: 'In-hand salary calculator', line: 'CTC → monthly in-hand, new vs old tax regime (India).', icon: '💰' },
+  meeting: { name: 'Meeting notes → action items', line: 'Paste notes, get a clean to-do list with owners and dates.', icon: '📝' },
+  email: { name: 'Email tone checker', line: 'Too rude? Too long? Fix the tone before you hit send.', icon: '📧' },
+  meal: { name: 'Indian meal planner', line: 'A week of veg / non-veg meals with a grocery list.', icon: '🍛' },
+  budget: { name: 'Home budget tracker', line: 'Monthly spends by category, simple and private.', icon: '🧾' },
+  kids: { name: 'Kids study timetable', line: 'A fun daily timetable for school kids, printable.', icon: '🧒' },
+  shift: { name: 'Shift & sleep planner', line: 'Plan sleep and meals around night or rotating shifts.', icon: '🌙' },
+  water: { name: 'Water & sleep tracker', line: 'Tap to log glasses and hours — weekly chart.', icon: '💧' },
+  bmi: { name: 'BMI · BMR · calories', line: 'Your numbers and a daily calorie + protein target.', icon: '⚖️' },
+  pace: { name: 'Running pace calculator', line: 'Pace, time and splits for 5K / 10K / half marathon.', icon: '🏃' },
+  training: { name: 'Training log', line: 'Sets, weights and PRs — watch your strength go up.', icon: '📈' },
+  habit: { name: 'Habit tracker', line: 'Daily habits with a GitHub-style heatmap.', icon: '✅' },
+};
+const P: { id: string; icon: string; name: string; line: string; tools: string[] }[] = [
+  { id: 'student', icon: '🎓', name: 'Student', line: 'School, college, exams, placements', tools: ['routine', 'post', 'gym', 'remind', 'exam', 'pomodoro', 'attend', 'cgpa', 'dsa', 'resume', 'habit'] },
+  { id: 'work', icon: '💼', name: 'Working professional', line: 'Office, meetings, career growth', tools: ['post', 'routine', 'gym', 'remind', 'salary', 'meeting', 'email', 'pomodoro', 'resume', 'habit'] },
+  { id: 'home', icon: '🏠', name: 'Homemaker', line: 'Home, family, kids, kitchen', tools: ['routine', 'remind', 'gym', 'meal', 'budget', 'kids', 'water', 'habit'] },
+  { id: 'health', icon: '🩺', name: 'Healthcare', line: 'Doctors, nurses, pharma, medical students', tools: ['routine', 'remind', 'gym', 'shift', 'water', 'bmi', 'pomodoro', 'habit'] },
+  { id: 'fit', icon: '🏋️', name: 'Fitness & sports', line: 'Gym, athletes, runners, players', tools: ['gym', 'routine', 'remind', 'training', 'bmi', 'pace', 'water', 'habit'] },
+  { id: 'other', icon: '✨', name: 'Just exploring', line: 'Show me everything', tools: Object.keys(T) },
 ];
-const soon = ['Exam countdown + study plan', 'DSA revision planner', 'Habit tracker printable', 'V-shape gym plan PDF'];
 ---
-<Base title="Pitārā · Free tools" description="Pitārā — free tools for students by Aryan Jain — routine builder, LinkedIn post checker and more. No login, nothing leaves your device.">
+<Base title="Pitārā · Free tools" description="Pitārā — free tools by Aryan Jain for students, professionals, homemakers, healthcare and fitness: gym plan builder, routine builder, LinkedIn post checker and more. No login.">
   <section class="ytool-head">
     <div class="wrap">
       <p class="kicker">Pitārā · पिटारा · Free tools</p>
-      <h1>Made for students. <em class="sun">Free forever.</em></h1>
-      <p class="lead">Small, useful tools I built for myself — now yours. No login, no ads, and nothing you type ever leaves your device.</p>
+      <h1>Pick your life. <em class="sun">Get your tools.</em></h1>
+      <p class="lead">Small, useful tools — free, no login, no ads, and nothing you type ever leaves your device. Tell me who you are and I’ll show what helps you most.</p>
     </div>
   </section>
 
   <section class="ysection">
-    <div class="wrap">
-      <div class="grid">
-        {tools.map((t) => (
-          <a class="tool" href={t.href} data-events={t.events.join(',')}>
-            <span class="t-top"><span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={t.icon} /></span><span class="used" data-used hidden></span></span>
-            <span class="t-name">{t.name}</span>
-            <span class="t-line">{t.line}</span>
-            <span class="t-out">{t.out}</span>
-            <span class="t-go" aria-hidden="true">Open →</span>
-          </a>
-        ))}
+    <div class="wrap pt">
+      <a class="pt-feat" href="/tools/gym/" data-events="tool-gym-plan,tool-gym-pdf,tool-gym-tick">
+        <span class="pf-ico" aria-hidden="true">🏋️</span>
+        <span class="pf-txt"><span class="pf-new">New · Fitness</span><b>Gym Plan Builder</b><span>Pick muscles for each day → choose from 870+ exercises with photos → sets × reps → tick it off daily.</span></span>
+        <span class="pf-go">Build my week →</span>
+        <span class="used" data-used hidden></span>
+      </a>
+
+      <div class="pt-who" id="who">
+        <h2>Who are you?</h2>
+        <div class="pw-grid">
+          {P.map((p) => <button type="button" class="pw" data-p={p.id}><span class="pw-i" aria-hidden="true">{p.icon}</span><b>{p.name}</b><small>{p.line}</small></button>)}
+        </div>
       </div>
-      <div class="soon">
-        <p class="ylabel">Coming next</p>
-        <ul>{soon.map((s) => <li>{s}</li>)}</ul>
-      </div>
-      <p class="fine priv">🔒 Privacy: each tool saves your work only in your own browser. I only see anonymous counts (like “a PDF was downloaded”) — never names or what you wrote.</p>
+
+      {P.map((p) => (
+        <div class="pt-list" data-list={p.id} hidden>
+          <div class="pl-head"><h2><span aria-hidden="true">{p.icon}</span> For {p.id === 'other' ? 'everyone' : p.name.toLowerCase()}</h2><button type="button" class="pl-change" data-change>Change ↺</button></div>
+          <div class="pl-grid">
+            {p.tools.map((k) => T[k]).map((t) => t.href ? (
+              <a class="tc live" href={t.href} data-events={t.events?.join(',')}><span class="tc-i" aria-hidden="true">{t.icon}</span><span class="tc-t"><b>{t.name}</b><span>{t.line}</span></span><span class="tc-go">Open →</span><span class="used" data-used hidden></span></a>
+            ) : t.action ? (
+              <button type="button" class="tc live" data-cal-open><span class="tc-i" aria-hidden="true">{t.icon}</span><span class="tc-t"><b>{t.name}</b><span>{t.line}</span></span><span class="tc-go">Set up →</span></button>
+            ) : (
+              <div class="tc soon"><span class="tc-i" aria-hidden="true">{t.icon}</span><span class="tc-t"><b>{t.name}</b><span>{t.line}</span></span><button type="button" class="tc-req" data-req={t.name}>Coming soon · I want this</button></div>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      <p class="fine priv">🔒 Each tool saves your work only in your own browser. I only see anonymous counts (like “a PDF was downloaded”) — never names or what you wrote. Missing something? <button type="button" class="linkb" data-help-open>Ask for a tool</button>.</p>
     </div>
   </section>
 
   <script>
     import { count } from '../../lib/track';
-    // "used N times" — sum of each tool's anonymous event counts (hidden until there is something to show)
-    document.querySelectorAll<HTMLElement>('[data-events]').forEach(async (card) => {
-      const n = (await Promise.all(card.dataset.events!.split(',').map((e) => count(e)))).reduce((a, x) => a + (x?.views ?? 0), 0);
-      const tag = card.querySelector<HTMLElement>('[data-used]');
-      if (tag && n > 0) { tag.textContent = `used ${n.toLocaleString('en-IN')}×`; tag.hidden = false; }
+    const KEY = 'tools:persona';
+    const show = (p: string | null) => {
+      document.getElementById('who')!.hidden = !!p;
+      document.querySelectorAll<HTMLElement>('[data-list]').forEach((l) => (l.hidden = l.dataset.list !== p));
+      try { if (p) localStorage.setItem(KEY, p); else localStorage.removeItem(KEY); } catch { /* ignore */ }
+      if (p) loadCounts();
+    };
+    document.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const b = t.closest<HTMLElement>('[data-p]'); if (b) { show(b.dataset.p!); document.querySelector(`[data-list="${b.dataset.p}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (t.closest('[data-change]')) { show(null); document.getElementById('who')!.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      const r = t.closest<HTMLElement>('[data-req]');
+      if (r) { // open Help as an 💡 Idea with the tool name filled in
+        try { localStorage.setItem('tools:help-draft', JSON.stringify({ kind: 'idea', body: `I'd use “${r.dataset.req}” — please build it! `, name: '', email: '' })); } catch { /* ignore */ }
+        document.querySelector<HTMLElement>('.foot-help')?.click();
+      }
     });
+    let p: string | null = null; try { p = localStorage.getItem(KEY); } catch { /* ignore */ }
+    const q = new URLSearchParams(location.search).get('for'); if (q) p = q;
+    show(p && document.querySelector(`[data-list="${p}"]`) ? p : null);
+    // "used N×" — anonymous counts, only for what's on screen
+    const done = new Set<HTMLElement>();
+    function loadCounts() {
+      document.querySelectorAll<HTMLElement>('[data-events]').forEach(async (card) => {
+        if (done.has(card) || card.closest('[hidden]') || !card.dataset.events) return; done.add(card);
+        const n = (await Promise.all(card.dataset.events.split(',').map((ev) => count(ev)))).reduce((a, x) => a + (x?.views ?? 0), 0);
+        const tag = card.querySelector<HTMLElement>('[data-used]');
+        if (tag && n > 0) { tag.textContent = `used ${n.toLocaleString('en-IN')}×`; tag.hidden = false; }
+      });
+    }
+    loadCounts();
   </script>
 </Base>
 
 <style>
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-  .tool { position: relative; display: grid; gap: 10px; padding: 24px; border-radius: 22px; color: var(--ink); border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line));
-    background: radial-gradient(120% 140% at 0% 0%, rgba(240,121,76,.12), transparent 55%), linear-gradient(160deg, color-mix(in srgb, var(--surface) 90%, #3a2014), var(--surface));
-    box-shadow: 0 20px 40px -24px rgba(0,0,0,.6); transition: transform .3s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .3s; }
-  .tool:hover { text-decoration: none; transform: translateY(-3px); border-color: color-mix(in srgb, #e8a86a 60%, var(--line)); box-shadow: 0 26px 50px -22px rgba(0,0,0,.7), 0 0 30px -10px rgba(240,121,76,.35); }
-  .t-top { display: flex; justify-content: space-between; align-items: center; }
-  .t-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: #f0b27a; background: radial-gradient(circle at 35% 30%, rgba(255,200,140,.18), rgba(240,121,76,.06)); border: 1px solid rgba(232,168,106,.25); }
-  .t-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .used { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; color: #6fbf8e; background: rgba(111,191,142,.12); }
+  .pt { display: grid; gap: 26px; }
+  .pt-feat { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 22px 24px; border-radius: 24px; color: var(--ink);
+    border: 1px solid color-mix(in srgb, #e8a86a 45%, var(--line)); background: radial-gradient(120% 160% at 0% 0%, rgba(240,121,76,.22), transparent 55%), linear-gradient(160deg, color-mix(in srgb, var(--surface) 86%, #3a2014), var(--surface));
+    box-shadow: 0 24px 50px -26px rgba(0,0,0,.7), 0 0 40px -18px rgba(240,121,76,.45); transition: transform .3s, box-shadow .3s; }
+  .pt-feat:hover { text-decoration: none; transform: translateY(-3px); box-shadow: 0 30px 60px -24px rgba(0,0,0,.75), 0 0 50px -14px rgba(240,121,76,.55); }
+  .pf-ico { width: 64px; height: 64px; display: grid; place-items: center; font-size: 34px; border-radius: 18px; background: radial-gradient(circle at 35% 30%, rgba(255,200,140,.28), rgba(240,121,76,.08)); border: 1px solid rgba(232,168,106,.35); }
+  .pf-txt { display: grid; gap: 4px; } .pf-txt b { font: 600 1.6rem/1.15 'Fraunces', serif; } .pf-txt > span:last-child { color: var(--muted); font-size: .95rem; line-height: 1.45; }
+  .pf-new { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #f0b27a; }
+  .pf-go { font: 700 14px 'Inter', sans-serif; color: #1a0e08; background: linear-gradient(135deg, #ffd9a0, #e0703a); padding: 12px 18px; border-radius: 999px; white-space: nowrap; }
+  .used { position: absolute; top: 12px; right: 14px; font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; color: #6fbf8e; background: rgba(111,191,142,.12); }
   .used[hidden] { display: none; }
-  .t-name { font: 600 1.45rem/1.15 'Fraunces', serif; }
-  .t-line { color: var(--muted); font-size: .96rem; line-height: 1.5; }
-  .t-out { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: #e8b27a; }
-  .t-go { font: 600 13px 'Inter', sans-serif; color: var(--accent); transition: transform .25s; }
-  .tool:hover .t-go { transform: translateX(4px); }
-  .soon { margin-top: 28px; }
-  .soon ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .soon li { font-size: .88rem; color: var(--muted); padding: 7px 12px; border-radius: 999px; border: 1px dashed var(--line); }
-  .priv { margin-top: 20px; font-size: .85rem; color: var(--muted); max-width: 640px; }
+  .pt-who h2, .pl-head h2 { font: 600 clamp(1.5rem, 4vw, 2rem)/1.1 'Fraunces', serif; margin: 0 0 14px; }
+  .pw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .pw { display: grid; justify-items: start; gap: 4px; padding: 18px; border-radius: 20px; border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line)); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; transition: transform .25s, border-color .25s; }
+  .pw:hover { transform: translateY(-3px); border-color: #e8a86a; }
+  .pw-i { font-size: 30px; margin-bottom: 4px; } .pw b { font: 600 1.15rem 'Fraunces', serif; } .pw small { color: var(--muted); font-size: .85rem; }
+  .pt-list[hidden], .pt-who[hidden] { display: none; }
+  .pl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .pl-change, .linkb { border: 0; background: none; color: var(--accent); font: 600 14px 'Inter', sans-serif; cursor: pointer; padding: 0; }
+  .pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .tc { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 14px; align-items: start; padding: 18px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; font: inherit; }
+  .tc.live { border-color: color-mix(in srgb, #e8a86a 30%, var(--line)); cursor: pointer; transition: transform .25s, border-color .25s; }
+  .tc.live:hover { text-decoration: none; transform: translateY(-3px); border-color: #e8a86a; }
+  .tc-i { grid-row: span 2; width: 48px; height: 48px; display: grid; place-items: center; font-size: 24px; border-radius: 14px; background: color-mix(in srgb, #e8a86a 10%, var(--bg)); }
+  .tc-t { display: grid; gap: 4px; } .tc-t b { font: 600 1.05rem 'Inter', sans-serif; } .tc-t span { color: var(--muted); font-size: .88rem; line-height: 1.45; }
+  .tc-go { font: 600 13px 'Inter', sans-serif; color: var(--accent); }
+  .tc.soon { opacity: .8; } .tc.soon .tc-i { filter: grayscale(.4); }
+  .tc-req { justify-self: start; border: 1px dashed color-mix(in srgb, #e8a86a 45%, var(--line)); background: none; color: #f0b27a; border-radius: 999px; padding: 6px 12px; font: 600 12px 'Inter', sans-serif; cursor: pointer; }
+  .tc-req:hover { background: color-mix(in srgb, #e8a86a 10%, transparent); }
+  .priv { font-size: .85rem; color: var(--muted); max-width: 680px; }
+  @media (max-width: 560px) {
+    .pt-feat { grid-template-columns: auto minmax(0, 1fr); padding: 18px; gap: 14px; }
+    .pf-ico { width: 52px; height: 52px; font-size: 28px; }
+    .pf-txt b { font-size: 1.3rem; }
+    .pf-go { grid-column: 1 / -1; text-align: center; }
+    .pw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .pw { padding: 14px; } .pw small { font-size: .78rem; }
+    .pl-grid { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
