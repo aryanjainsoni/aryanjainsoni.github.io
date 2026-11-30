@@ -12,8 +12,8 @@ const T: Record<string, Tool> = {
   post: { name: 'LinkedIn Post Checker', line: 'Paste a post, get a Human Score, see what sounds like AI, humanize it in one tap.', href: '/tools/post-checker/', icon: '✍️', events: ['tool-post-check'] },
   remind: { name: 'Phone reminders (Panchāng)', line: 'Daily alarms in your Google / Apple Calendar — water, study, medicines, sleep. They ring even when this site is closed.', action: 'cal', icon: '⏰' },
   exam: { name: 'Exam countdown + study plan', line: 'Days left for each exam, and a day-by-day revision plan.', icon: '⏳' },
-  pomodoro: { name: 'Focus timer (Pomodoro)', line: '25 / 5 focus sessions with a daily streak and focus hours.', icon: '🍅' },
-  attend: { name: 'Attendance calculator', line: 'How many classes can I miss and still stay above 75%?', icon: '🎒' },
+  pomodoro: { name: 'Focus timer (Pomodoro)', line: '25 / 5 focus sessions with a daily streak and focus hours.', icon: '🍅', href: '/tools/focus/', events: ['tool-focus-done'] },
+  attend: { name: 'Attendance calculator', line: 'How many classes can I miss and still stay above 75%?', icon: '🎒', href: '/tools/attendance/', events: ['tool-attendance'] },
   cgpa: { name: 'CGPA / SGPA calculator', line: 'Semester and overall grade, and what you need next semester.', icon: '🎓' },
   dsa: { name: 'DSA revision planner', line: 'Spaced repetition for the problems you solved — revise before you forget.', icon: '🧩' },
   resume: { name: 'Resume builder (PDF)', line: 'A clean one-page resume in minutes.', icon: '📄' },
@@ -24,11 +24,11 @@ const T: Record<string, Tool> = {
   budget: { name: 'Home budget tracker', line: 'Monthly spends by category, simple and private.', icon: '🧾' },
   kids: { name: 'Kids study timetable', line: 'A fun daily timetable for school kids, printable.', icon: '🧒' },
   shift: { name: 'Shift & sleep planner', line: 'Plan sleep and meals around night or rotating shifts.', icon: '🌙' },
-  water: { name: 'Water & sleep tracker', line: 'Tap to log glasses and hours — weekly chart.', icon: '💧' },
-  bmi: { name: 'BMI · BMR · calories', line: 'Your numbers and a daily calorie + protein target.', icon: '⚖️' },
+  water: { name: 'Water & sleep tracker', line: 'Tap to log glasses and hours — weekly chart.', icon: '💧', href: '/tools/water/', events: ['tool-water'] },
+  bmi: { name: 'BMI · BMR · calories', line: 'Your numbers and a daily calorie + protein target.', icon: '⚖️', href: '/tools/bmi/', events: ['tool-bmi'] },
   pace: { name: 'Running pace calculator', line: 'Pace, time and splits for 5K / 10K / half marathon.', icon: '🏃' },
   training: { name: 'Training log', line: 'Sets, weights and PRs — watch your strength go up.', icon: '📈' },
-  habit: { name: 'Habit tracker', line: 'Daily habits with a GitHub-style heatmap.', icon: '✅' },
+  habit: { name: 'Habit tracker', line: 'Daily habits with a GitHub-style heatmap.', icon: '✅', href: '/tools/habits/', events: ['tool-habit-tick'] },
 };
 const P: { id: string; icon: string; name: string; line: string; tools: string[] }[] = [
   { id: 'student', icon: '🎓', name: 'Student', line: 'School, college, exams, placements', tools: ['routine', 'post', 'gym', 'remind', 'exam', 'pomodoro', 'attend', 'cgpa', 'dsa', 'resume', 'habit'] },
@@ -68,7 +68,7 @@ const P: { id: string; icon: string; name: string; line: string; tools: string[]
         <div class="pt-list" data-list={p.id} hidden>
           <div class="pl-head"><h2><span aria-hidden="true">{p.icon}</span> For {p.id === 'other' ? 'everyone' : p.name.toLowerCase()}</h2><button type="button" class="pl-change" data-change>Change ↺</button></div>
           <div class="pl-grid">
-            {p.tools.map((k) => T[k]).map((t) => t.href ? (
+            {[...p.tools.filter((k) => T[k].href || T[k].action), ...p.tools.filter((k) => !T[k].href && !T[k].action)].map((k) => T[k]).map((t) => t.href ? (
               <a class="tc live" href={t.href} data-events={t.events?.join(',')}><span class="tc-i" aria-hidden="true">{t.icon}</span><span class="tc-t"><b>{t.name}</b><span>{t.line}</span></span><span class="tc-go">Open →</span><span class="used" data-used hidden></span></a>
             ) : t.action ? (
               <button type="button" class="tc live" data-cal-open><span class="tc-i" aria-hidden="true">{t.icon}</span><span class="tc-t"><b>{t.name}</b><span>{t.line}</span></span><span class="tc-go">Set up →</span></button>

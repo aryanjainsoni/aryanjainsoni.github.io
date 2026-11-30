@@ -1,0 +1,76 @@
+---
+// PUBLIC TOOL → BMI · BMR · CALORIES. Height + weight (+ age/sex/activity) → BMI with WHO and South-Asian cut-offs,
+// healthy weight range, BMR (Mifflin–St Jeor), daily calories to lose / keep / gain, protein target. Runs on-device.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="BMI & Calorie Calculator · Pitārā · Free tools" description="Free BMI, BMR and daily calorie calculator with Indian (South-Asian) BMI cut-offs, healthy weight range and protein target.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/tools/">← Pitārā</a>
+      <p class="kicker">Free tool · BMI · BMR · Calories</p>
+      <h1>Know your <em class="sun">numbers.</em></h1>
+      <p class="lead">BMI, healthy weight for your height, how many calories your body burns, and how much to eat to lose, keep or gain weight. Uses WHO’s cut-offs for South Asians too.</p>
+    </div>
+  </section>
+  <section class="ysection">
+    <div class="wrap bm">
+      <form class="ycard bm-f" id="f">
+        <div class="bm-seg"><label><input type="radio" name="sex" value="m" checked /><b>Male</b></label><label><input type="radio" name="sex" value="f" /><b>Female</b></label></div>
+        <label>Age <input name="age" type="number" min="13" max="90" value="21" inputmode="numeric" /></label>
+        <label>Height (cm) <input name="h" type="number" min="120" max="230" value="172" inputmode="decimal" /></label>
+        <label>Weight (kg) <input name="w" type="number" min="30" max="250" step="0.1" value="65" inputmode="decimal" /></label>
+        <label>Activity <select name="act"><option value="1.2">Mostly sitting</option><option value="1.375" selected>Light (walks, 1–3 workouts/week)</option><option value="1.55">Moderate (3–5 workouts/week)</option><option value="1.725">Very active (daily sport)</option></select></label>
+      </form>
+      <div class="bm-out" id="out"></div>
+    </div>
+  </section>
+  <script>
+    import { track } from '../../lib/track';
+    const f = document.getElementById('f') as HTMLFormElement, out = document.getElementById('out')!;
+    const KEY = 'tools:bmi'; let counted = false;
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) for (const [k, v] of Object.entries(s)) { const el = f.elements.namedItem(k) as HTMLInputElement | RadioNodeList | null; if (el) el.value = String(v); } } catch { /* ignore */ }
+    function calc() {
+      const d = Object.fromEntries(new FormData(f)) as Record<string, string>;
+      const age = +d.age, h = +d.h, w = +d.w, act = +d.act, m = d.sex !== 'f';
+      if (!(age > 0 && h > 100 && w > 20)) { out.innerHTML = ''; return; }
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* full */ }
+      const hm = h / 100, bmi = w / (hm * hm);
+      const asia = bmi < 18.5 ? ['Underweight', 'u'] : bmi < 23 ? ['Normal', 'n'] : bmi < 27.5 ? ['Overweight', 'o'] : ['Obese', 'x'];
+      const who = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Overweight' : 'Obese';
+      const bmr = 10 * w + 6.25 * h - 5 * age + (m ? 5 : -161), tdee = bmr * act;
+      const r = (n: number) => Math.round(n / 10) * 10, lo = 18.5 * hm * hm, hiA = 22.9 * hm * hm;
+      const pos = Math.max(0, Math.min(100, ((bmi - 15) / 20) * 100));
+      out.innerHTML = `<div class="ycard"><p class="ylabel">Your BMI</p><b class="bm-big ${asia[1]}">${bmi.toFixed(1)}</b><span class="bm-tag ${asia[1]}">${asia[0]}</span>
+          <div class="bm-scale"><i style="left:${pos}%"></i></div><div class="bm-lg"><span>Under</span><span>Normal</span><span>Over</span><span>Obese</span></div>
+          <p class="fine">WHO global: ${who}. For South Asians (India) WHO advises lower cut-offs — normal is 18.5–22.9 — because health risks start at a lower BMI.</p>
+          <p>Healthy weight for ${h} cm: <b>${lo.toFixed(1)} – ${hiA.toFixed(1)} kg</b>${w > hiA ? ` · you are ${(w - hiA).toFixed(1)} kg above` : w < lo ? ` · you are ${(lo - w).toFixed(1)} kg below` : ' · you are in range ✓'}</p></div>
+        <div class="ycard"><p class="ylabel">Calories a day</p>
+          <div class="bm-cal"><div><span>Lose fat</span><b>${r(Math.max(bmr * 1.05, tdee - 500))}</b><small>~0.5 kg / week</small></div><div class="keep"><span>Keep weight</span><b>${r(tdee)}</b><small>maintenance</small></div><div><span>Gain muscle</span><b>${r(tdee + 300)}</b><small>lean bulk</small></div></div>
+          <p class="fine">Your body burns ~${r(bmr)} kcal at complete rest (BMR, Mifflin–St Jeor) and ~${r(tdee)} kcal on a normal day.</p>
+          <p>Protein: <b>${Math.round(w * 1.6)}–${Math.round(w * 2)} g a day</b> if you train (1.6–2 g per kg). Veg sources: paneer, soya, dal, curd, milk, tofu, whey.</p>
+          <p class="fine">Want a full workout plan for your goal? <a href="/tools/gym/#goal">Open Gym Plan Builder → My goal</a></p></div>`;
+      if (!counted) { counted = true; track('tool-bmi', 'BMI calculator · used'); }
+    }
+    f.addEventListener('input', calc); calc();
+  </script>
+</Base>
+<style>
+  .bm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; }
+  .bm-f { display: grid; gap: 12px; } .bm-f label { display: grid; gap: 6px; font: 600 12.5px 'Inter', sans-serif; }
+  .bm-f input, .bm-f select { padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 15px 'Inter', sans-serif; }
+  .bm-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; }
+  .bm-seg label { position: relative; cursor: pointer; } .bm-seg input { position: absolute; opacity: 0; } .bm-seg b { display: block; text-align: center; padding: 8px; border-radius: 9px; color: var(--muted); font-size: 13.5px; }
+  .bm-seg input:checked + b { background: var(--ink); color: var(--bg); }
+  .bm-out { display: grid; gap: 16px; }
+  .bm-out :global(.bm-big) { font: 600 3.2rem/1 'Fraunces', serif; margin-right: 10px; }
+  .bm-out :global(.u) { color: #5aa0e0; } .bm-out :global(.n) { color: #5fbf88; } .bm-out :global(.o) { color: #e0a050; } .bm-out :global(.x) { color: #e0604c; }
+  .bm-out :global(.bm-tag) { font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; vertical-align: 10px; }
+  .bm-out :global(.bm-scale) { position: relative; height: 10px; margin: 16px 0 4px; border-radius: 999px; background: linear-gradient(90deg, #5aa0e0 0 17.5%, #5fbf88 17.5% 40%, #e0a050 40% 62.5%, #e0604c 62.5%); }
+  .bm-out :global(.bm-scale i) { position: absolute; top: -5px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); transition: left .3s; }
+  .bm-out :global(.bm-lg) { display: grid; grid-template-columns: 17.5% 22.5% 22.5% 1fr; font: 500 10px 'JetBrains Mono', monospace; color: var(--muted); }
+  .bm-out :global(.bm-cal) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 12px; }
+  .bm-out :global(.bm-cal div) { display: grid; gap: 2px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); text-align: center; }
+  .bm-out :global(.bm-cal .keep) { border-color: #e8a86a; } .bm-out :global(.bm-cal span) { font-size: .78rem; color: var(--muted); } .bm-out :global(.bm-cal b) { font: 600 1.6rem 'Fraunces', serif; color: #f3a35f; } .bm-out :global(.bm-cal small) { font-size: .72rem; color: var(--muted); }
+  .bm-out :global(a) { color: var(--accent); }
+  @media (max-width: 760px) { .bm { grid-template-columns: minmax(0, 1fr); } .bm-out :global(.bm-cal) { grid-template-columns: 1fr; } }
+</style>

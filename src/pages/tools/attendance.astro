@@ -1,0 +1,86 @@
+---
+// PUBLIC TOOL → ATTENDANCE CALCULATOR. Per subject: classes held + attended + required % → current %, how many classes
+// you can still miss, or how many in a row you must attend. Saved only in this browser (tools:attendance).
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Attendance Calculator · Pitārā · Free tools" description="How many classes can I bunk and still stay above 75%? Free attendance calculator for every subject. No login.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/tools/">← Pitārā</a>
+      <p class="kicker">Free tool · Attendance calculator</p>
+      <h1>Can I bunk <em class="sun">this class?</em></h1>
+      <p class="lead">Add your subjects with classes held and attended. See your % — and exactly how many classes you can miss, or must attend, to stay above the limit.</p>
+    </div>
+  </section>
+  <section class="ysection">
+    <div class="wrap at">
+      <div class="ycard">
+        <div class="at-req"><label>Required attendance <select id="req"><option>65</option><option selected>75</option><option>80</option><option>85</option></select> %</label></div>
+        <div class="at-list" id="list"></div>
+        <div class="ybar"><button type="button" class="ybtn primary" id="add">+ Add subject</button><span class="fine">Tip: after each class tap ✓ (attended) or ✗ (missed).</span></div>
+      </div>
+      <div class="ycard at-sum" id="sum"></div>
+    </div>
+  </section>
+  <script>
+    import { track } from '../../lib/track';
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const KEY = 'tools:attendance';
+    type Sub = { id: string; n: string; held: number; att: number };
+    let st: { req: number; subs: Sub[] } = (() => { try { return { req: 75, subs: [], ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { req: 75, subs: [] }; } })();
+    if (!st.subs.length) st.subs = [{ id: 'a', n: 'Maths', held: 30, att: 24 }, { id: 'b', n: 'Physics', held: 28, att: 19 }];
+    let counted = false;
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* full */ } if (!counted) { counted = true; track('tool-attendance', 'Attendance · used'); } };
+    const calc = (s: Sub) => {
+      const r = st.req / 100, pct = s.held ? (s.att / s.held) * 100 : 100;
+      if (pct >= st.req) { const can = Math.floor(s.att / r - s.held); return { pct, ok: true, n: Math.max(0, can) }; }
+      const need = Math.ceil((r * s.held - s.att) / (1 - r)); return { pct, ok: false, n: need };
+    };
+    function render() {
+      ($('req') as HTMLSelectElement).value = String(st.req);
+      $('list').innerHTML = st.subs.map((s) => { const c = calc(s);
+        return `<div class="at-row ${c.ok ? 'ok' : 'bad'}" data-id="${s.id}">
+          <input class="at-n" value="${esc(s.n)}" data-f="n" aria-label="Subject" maxlength="30" />
+          <label>Attended <input type="number" min="0" value="${s.att}" data-f="att" inputmode="numeric" /></label>
+          <label>Held <input type="number" min="0" value="${s.held}" data-f="held" inputmode="numeric" /></label>
+          <div class="at-pct"><b>${Math.round(c.pct * 10) / 10}%</b><span>${c.ok ? (c.n ? `You can miss <b>${c.n}</b> more` : 'On the edge — don’t miss the next one') : `Attend the next <b>${c.n}</b> in a row`}</span></div>
+          <div class="at-btns"><button type="button" data-a="in" aria-label="Attended a class">✓</button><button type="button" data-a="out" aria-label="Missed a class">✗</button><button type="button" data-a="del" aria-label="Delete subject">🗑</button></div>
+        </div>`; }).join('');
+      const held = st.subs.reduce((a, s) => a + s.held, 0), att = st.subs.reduce((a, s) => a + s.att, 0), all = held ? (att / held) * 100 : 100;
+      const bad = st.subs.filter((s) => !calc(s).ok);
+      $('sum').innerHTML = `<p class="ylabel">Overall</p><b class="at-big ${all >= st.req ? 'ok' : 'bad'}">${Math.round(all * 10) / 10}%</b><p>${att} of ${held} classes attended.</p>
+        ${bad.length ? `<p class="at-warn">⚠ Below ${st.req}% in: <b>${bad.map((s) => esc(s.n)).join(', ')}</b></p>` : `<p class="at-good">✓ All subjects are above ${st.req}%.</p>`}`;
+    }
+    $('list').addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement, row = t.closest<HTMLElement>('[data-id]'); if (!row) return; const s = st.subs.find((x) => x.id === row.dataset.id)!;
+      if (t.dataset.f === 'n') s.n = t.value.trim() || 'Subject'; else (s as Record<string, unknown>)[t.dataset.f!] = Math.max(0, Number(t.value) || 0);
+      if (s.att > s.held) s.held = s.att; save(); render();
+    });
+    $('list').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (!b) return;
+      const id = b.closest<HTMLElement>('[data-id]')!.dataset.id, s = st.subs.find((x) => x.id === id)!;
+      if (b.dataset.a === 'in') { s.held++; s.att++; } else if (b.dataset.a === 'out') s.held++; else if (confirm(`Delete ${s.n}?`)) st.subs = st.subs.filter((x) => x.id !== id);
+      save(); render();
+    });
+    $('add').addEventListener('click', () => { st.subs.push({ id: Math.random().toString(36).slice(2, 8), n: `Subject ${st.subs.length + 1}`, held: 0, att: 0 }); save(); render(); (document.querySelector('.at-row:last-child .at-n') as HTMLInputElement)?.select(); });
+    $('req').addEventListener('change', (e) => { st.req = Number((e.target as HTMLSelectElement).value); save(); render(); });
+    render();
+  </script>
+</Base>
+<style>
+  .at { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .at-req { margin-bottom: 14px; font-weight: 600; } .at-req select { margin: 0 4px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .at-list { display: grid; gap: 10px; margin-bottom: 14px; }
+  .at-list :global(.at-row) { display: grid; grid-template-columns: minmax(0, 1.3fr) auto auto minmax(0, 1.6fr) auto; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; border: 1px solid var(--line); border-left: 4px solid #5fbf88; }
+  .at-list :global(.at-row.bad) { border-left-color: #e0604c; }
+  .at-list :global(input) { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 14px 'Inter', sans-serif; min-width: 0; }
+  .at-list :global(.at-n) { font-weight: 600; }
+  .at-list :global(label) { display: grid; gap: 2px; font-size: .72rem; color: var(--muted); } .at-list :global(label input) { width: 70px; }
+  .at-list :global(.at-pct b) { display: block; font: 600 1.3rem 'Fraunces', serif; } .at-list :global(.at-row.ok .at-pct b) { color: #5fbf88; } .at-list :global(.at-row.bad .at-pct b) { color: #e0604c; }
+  .at-list :global(.at-pct span) { font-size: .8rem; color: var(--muted); } .at-list :global(.at-pct span b) { display: inline; font: inherit; color: var(--ink); font-weight: 700; }
+  .at-list :global(.at-btns) { display: flex; gap: 4px; } .at-list :global(.at-btns button) { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; font-size: 14px; }
+  .at-sum :global(.at-big) { display: block; font: 600 3rem/1 'Fraunces', serif; margin: 6px 0; } .at-sum :global(.at-big.ok) { color: #5fbf88; } .at-sum :global(.at-big.bad) { color: #e0604c; }
+  .at-sum :global(.at-warn) { color: #e0a050; } .at-sum :global(.at-good) { color: #5fbf88; }
+  @media (max-width: 820px) { .at { grid-template-columns: minmax(0, 1fr); } .at-list :global(.at-row) { grid-template-columns: 1fr 1fr; } .at-list :global(.at-n), .at-list :global(.at-pct) { grid-column: 1 / -1; } }
+</style>

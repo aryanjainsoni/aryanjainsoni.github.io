@@ -1,0 +1,94 @@
+---
+// PUBLIC TOOL → WATER & SLEEP TRACKER. Tap a glass to log water (goal from body weight, default 8 glasses), log last
+// night's sleep (bed + wake time → hours), 7-day charts for both. Saved only in this browser (tools:water).
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Water & Sleep Tracker · Pitārā · Free tools" description="Free water and sleep tracker: tap to log glasses, log sleep hours, see your week. No login.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/tools/">← Pitārā</a>
+      <p class="kicker">Free tool · Water & sleep</p>
+      <h1>Drink. Sleep. <em class="sun">Repeat.</em></h1>
+      <p class="lead">Tap a glass every time you drink water, and log your sleep each morning. Two simple habits that change everything.</p>
+    </div>
+  </section>
+  <section class="ysection">
+    <div class="wrap ws">
+      <div class="ycard">
+        <div class="ws-h"><h2>💧 Water today</h2><span id="wcount"></span></div>
+        <div class="ws-glasses" id="glasses"></div>
+        <div class="ws-bar"><i id="wbar"></i></div>
+        <p class="fine">Goal: <select id="goal"></select> glasses (250 ml each). Your weight × 35 ml is a good daily target: <input id="kg" type="number" min="30" max="200" placeholder="kg" inputmode="numeric" /> <span id="sug"></span></p>
+      </div>
+      <div class="ycard">
+        <div class="ws-h"><h2>😴 Last night’s sleep</h2><span id="shrs"></span></div>
+        <div class="ws-sleep"><label>Slept at <input type="time" id="bed" value="23:00" /></label><label>Woke at <input type="time" id="wake" value="07:00" /></label><button type="button" class="ybtn primary" id="logsleep">Save</button></div>
+        <p class="fine" id="sleepmsg">Adults need 7–9 hours. Teens 8–10.</p>
+      </div>
+      <div class="ycard ws-wk">
+        <h2>This week</h2>
+        <div class="ws-chart" id="chart"></div>
+        <p class="fine"><span class="k w"></span> water (glasses) <span class="k s"></span> sleep (hours)</p>
+      </div>
+    </div>
+  </section>
+  <script>
+    import { track } from '../../lib/track';
+    const $ = (id: string) => document.getElementById(id)!;
+    const KEY = 'tools:water';
+    const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    type S = { goal: number; kg?: number; w: Record<string, number>; s: Record<string, number> };
+    let st: S = (() => { try { return { goal: 8, w: {}, s: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { goal: 8, w: {}, s: {} }; } })();
+    let counted = false;
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* full */ } if (!counted) { counted = true; track('tool-water', 'Water & sleep · logged'); } };
+    ($('goal') as HTMLSelectElement).innerHTML = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) => `<option ${n === st.goal ? 'selected' : ''}>${n}</option>`).join('');
+    if (st.kg) ($('kg') as HTMLInputElement).value = String(st.kg);
+    function render() {
+      const n = st.w[iso()] || 0, g = st.goal;
+      $('glasses').innerHTML = [...Array(Math.max(g, n))].map((_, i) => `<button type="button" class="gl ${i < n ? 'on' : ''}" data-g="${i}" aria-label="Glass ${i + 1}"><svg viewBox="0 0 24 30"><path d="M3 3h18l-2.2 23a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path class="fill" d="M4.6 12h14.8l-1.6 14a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/></svg></button>`).join('') + `<button type="button" class="gl plus" data-g="+" aria-label="One more glass">+</button>`;
+      $('wcount').textContent = `${n} / ${g} glasses · ${(n * 0.25).toFixed(2).replace(/\.?0+$/, '')} L`;
+      ($('wbar') as HTMLElement).style.width = `${Math.min(100, (n / g) * 100)}%`;
+      const sh = st.s[iso()]; $('shrs').textContent = sh ? `${sh} h` : '';
+      if (st.kg) $('sug').textContent = `→ about ${Math.round((st.kg * 35) / 250)} glasses for you`;
+      const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+      $('chart').innerHTML = days.map((d) => { const w = st.w[iso(d)] || 0, s = st.s[iso(d)] || 0;
+        return `<div><span class="bars"><i class="w" style="height:${Math.min(100, (w / 12) * 100)}%" title="${w} glasses"></i><i class="s" style="height:${Math.min(100, (s / 12) * 100)}%" title="${s} h sleep"></i></span><small>${d.toLocaleDateString('en-IN', { weekday: 'short' })}</small></div>`; }).join('');
+    }
+    $('glasses').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-g]'); if (!b) return; const n = st.w[iso()] || 0;
+      st.w[iso()] = b.dataset.g === '+' ? n + 1 : Number(b.dataset.g) + 1 === n ? n - 1 : Number(b.dataset.g) + 1; save(); render();
+    });
+    $('goal').addEventListener('change', (e) => { st.goal = Number((e.target as HTMLSelectElement).value); save(); render(); });
+    $('kg').addEventListener('change', (e) => { const v = Number((e.target as HTMLInputElement).value); if (v > 0) { st.kg = v; st.goal = Math.min(16, Math.max(6, Math.round((v * 35) / 250))); ($('goal') as HTMLSelectElement).value = String(st.goal); save(); render(); } });
+    $('logsleep').addEventListener('click', () => {
+      const [bh, bm] = ($('bed') as HTMLInputElement).value.split(':').map(Number), [wh, wm] = ($('wake') as HTMLInputElement).value.split(':').map(Number);
+      let mins = wh * 60 + wm - (bh * 60 + bm); if (mins <= 0) mins += 1440;
+      const h = Math.round((mins / 60) * 10) / 10; st.s[iso()] = h; save(); render();
+      $('sleepmsg').textContent = h < 6 ? `${h} h — too little. Try to sleep 30 min earlier tonight.` : h < 7 ? `${h} h — almost there. 7–9 h is ideal.` : h <= 9 ? `${h} h — great sleep! 🌙` : `${h} h — a lot. Oversleeping often means you need a steadier routine.`;
+    });
+    render();
+  </script>
+</Base>
+<style>
+  .ws { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .ws-wk { grid-column: 1 / -1; }
+  .ws-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .ws-h span { font: 600 13px 'JetBrains Mono', monospace; color: #5aa0e0; }
+  .ws-glasses { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .ws-glasses :global(.gl) { width: 40px; height: 50px; padding: 0; border: 0; background: none; cursor: pointer; color: color-mix(in srgb, var(--ink) 35%, transparent); }
+  .ws-glasses :global(.gl svg) { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; }
+  .ws-glasses :global(.gl .fill) { fill: transparent; stroke: none; transition: fill .25s; }
+  .ws-glasses :global(.gl.on) { color: #5aa0e0; } .ws-glasses :global(.gl.on .fill) { fill: #5aa0e0; }
+  .ws-glasses :global(.gl.plus) { border: 1px dashed var(--line); border-radius: 10px; font: 600 20px 'Inter', sans-serif; color: var(--muted); }
+  .ws-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; } .ws-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #9fd0ff, #5aa0e0); transition: width .4s; }
+  .ws select, .ws input { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 14px 'Inter', sans-serif; }
+  #kg { width: 70px; }
+  .ws-sleep { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin: 12px 0; } .ws-sleep label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
+  .ws-sleep input { padding: 10px 12px; font-size: 16px; }
+  .ws-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; height: 160px; align-items: end; }
+  .ws-chart :global(div) { height: 100%; display: grid; grid-template-rows: 1fr auto; gap: 4px; justify-items: center; }
+  .ws-chart :global(.bars) { display: flex; gap: 3px; align-items: end; height: 100%; }
+  .ws-chart :global(i) { width: 12px; border-radius: 4px 4px 1px 1px; min-height: 2px; } .ws-chart :global(i.w) { background: #5aa0e0; } .ws-chart :global(i.s) { background: #9b8cf0; }
+  .ws-chart :global(small) { font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); }
+  .k { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; } .k.w { background: #5aa0e0; } .k.s { background: #9b8cf0; }
+  @media (max-width: 760px) { .ws { grid-template-columns: minmax(0, 1fr); } }
+</style>

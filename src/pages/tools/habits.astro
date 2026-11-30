@@ -1,0 +1,86 @@
+---
+// PUBLIC TOOL → HABIT TRACKER. Add habits (emoji + name), tick them each day, see a GitHub-style heatmap per habit
+// (last 20 weeks) and streaks. Saved only in this browser (localStorage tools:habits). Events: tool-habit-tick.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Habit Tracker · Pitārā · Free tools" description="Free habit tracker with daily ticks, streaks and a GitHub-style heatmap. No login, nothing leaves your device.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/tools/">← Pitārā</a>
+      <p class="kicker">Free tool · Habit tracker</p>
+      <h1>Small habits. <em class="sun">Every day.</em></h1>
+      <p class="lead">Tick your habits each day and watch the squares fill up. Don’t break the chain.</p>
+    </div>
+  </section>
+  <section class="ysection">
+    <div class="wrap hb">
+      <div class="ycard">
+        <div class="hb-top"><h2 id="dayh">Today</h2><div class="ybar"><button type="button" class="ybtn" id="prev" aria-label="Previous day">←</button><button type="button" class="ybtn" id="next" aria-label="Next day">→</button></div></div>
+        <ul class="hb-list" id="list"></ul>
+        <form class="hb-add" id="add"><input name="e" maxlength="4" placeholder="📚" aria-label="Emoji" /><input name="n" maxlength="40" placeholder="New habit — e.g. Read 10 pages" aria-label="Habit name" required /><button class="ybtn primary">Add</button></form>
+        <div class="hb-sug" id="sug"></div>
+      </div>
+      <div id="maps"></div>
+    </div>
+  </section>
+  <script>
+    import { track } from '../../lib/track';
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const KEY = 'tools:habits';
+    type H = { id: string; e: string; n: string; done: string[] };
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    let hs: H[] = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } })();
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(hs)); } catch { /* full */ } };
+    let day = new Date(); let counted = false;
+    const SUG: [string, string][] = [['💧', 'Drink 8 glasses of water'], ['🏋️', 'Workout'], ['📚', 'Read 10 pages'], ['🧘', 'Meditate 10 min'], ['🚶', '8,000 steps'], ['📵', 'No phone after 11 pm'], ['🧩', 'Solve 1 DSA problem'], ['😴', 'Sleep by 11 pm']];
+    const streak = (h: H) => { let n = 0; const d = new Date(); if (!h.done.includes(iso(d))) d.setDate(d.getDate() - 1); while (h.done.includes(iso(d))) { n++; d.setDate(d.getDate() - 1); } return n; };
+    function render() {
+      const k = iso(day), today = iso(new Date());
+      $('dayh').textContent = k === today ? 'Today' : day.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+      ($('next') as HTMLButtonElement).disabled = k >= today;
+      $('list').innerHTML = hs.length ? hs.map((h) => `<li class="${h.done.includes(k) ? 'on' : ''}"><label><input type="checkbox" data-t="${h.id}" ${h.done.includes(k) ? 'checked' : ''} /><span class="hb-e">${esc(h.e || '✅')}</span><b>${esc(h.n)}</b><small>🔥 ${streak(h)}</small></label><button type="button" class="hb-x" data-x="${h.id}" aria-label="Delete ${esc(h.n)}">×</button></li>`).join('')
+        : '<li class="hb-empty">No habits yet — add one below, or tap a suggestion.</li>';
+      $('sug').innerHTML = SUG.filter(([, n]) => !hs.some((h) => h.n === n)).slice(0, 6).map(([e, n]) => `<button type="button" data-s="${esc(e)}|${esc(n)}">${e} ${esc(n)}</button>`).join('');
+      const days = [...Array(140)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 139 + i); return iso(d); });
+      $('maps').innerHTML = hs.map((h) => { const set = new Set(h.done), n30 = days.slice(-30).filter((d) => set.has(d)).length;
+        return `<div class="ycard hb-map"><div class="hb-mh"><b>${esc(h.e || '✅')} ${esc(h.n)}</b><span>${n30}/30 days · best ${best(h)} · now 🔥${streak(h)}</span></div><div class="hb-grid">${days.map((d) => `<i class="${set.has(d) ? 'y' : ''}" title="${d}"></i>`).join('')}</div></div>`; }).join('');
+    }
+    const best = (h: H) => { const s = [...h.done].sort(); let b = 0, c = 0, prev = ''; for (const d of s) { const p = new Date(d); p.setDate(p.getDate() - 1); c = prev === iso(p) ? c + 1 : 1; b = Math.max(b, c); prev = d; } return b; };
+    $('list').addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement, h = hs.find((x) => x.id === t.dataset.t); if (!h) return; const k = iso(day);
+      h.done = t.checked ? [...new Set([...h.done, k])] : h.done.filter((d) => d !== k); save(); render();
+      if (!counted && t.checked) { counted = true; track('tool-habit-tick', 'Habit tracker · ticked'); }
+    });
+    $('list').addEventListener('click', (e) => { const x = (e.target as HTMLElement).closest<HTMLElement>('[data-x]'); if (x && confirm('Delete this habit and its history?')) { hs = hs.filter((h) => h.id !== x.dataset.x); save(); render(); } });
+    const add = (e: string, n: string) => { hs.push({ id: Math.random().toString(36).slice(2, 9), e, n, done: [] }); save(); render(); };
+    $('add').addEventListener('submit', (ev) => { ev.preventDefault(); const f = ev.target as HTMLFormElement; const n = (f.elements.namedItem('n') as HTMLInputElement).value.trim(); if (!n) return; add((f.elements.namedItem('e') as HTMLInputElement).value.trim() || '✅', n); f.reset(); });
+    $('sug').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-s]'); if (b) { const [em, n] = b.dataset.s!.split('|'); add(em, n); } });
+    $('prev').addEventListener('click', () => { day.setDate(day.getDate() - 1); render(); });
+    $('next').addEventListener('click', () => { day.setDate(day.getDate() + 1); render(); });
+    render();
+  </script>
+</Base>
+<style>
+  .hb { display: grid; gap: 16px; max-width: 860px; }
+  .hb-top { display: flex; justify-content: space-between; align-items: center; } .hb-top h2 { margin: 0; }
+  .hb-list { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
+  .hb-list :global(li) { display: flex; align-items: center; gap: 8px; }
+  .hb-list :global(label) { flex: 1; display: grid; grid-template-columns: 24px 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); cursor: pointer; }
+  .hb-list :global(li.on label) { border-color: #5fbf88; background: rgba(95,191,136,.08); }
+  .hb-list :global(input) { width: 20px; height: 20px; accent-color: #5fbf88; }
+  .hb-list :global(.hb-e) { font-size: 22px; } .hb-list :global(small) { color: #f3a35f; font: 600 12px 'JetBrains Mono', monospace; }
+  .hb-list :global(.hb-x) { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+  .hb-list :global(.hb-empty) { color: var(--muted); font-size: .92rem; }
+  .hb-add { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; }
+  .hb-add input { padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 15px 'Inter', sans-serif; min-width: 0; }
+  .hb-add input:first-child { text-align: center; }
+  .hb-sug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .hb-sug :global(button) { border: 1px dashed var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 6px 11px; font: 500 12.5px 'Inter', sans-serif; cursor: pointer; }
+  .hb-sug :global(button:hover) { border-color: #e8a86a; color: var(--ink); }
+  #maps { display: grid; gap: 12px; }
+  #maps :global(.hb-mh) { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; font-size: .9rem; } #maps :global(.hb-mh span) { color: var(--muted); font-size: .8rem; }
+  #maps :global(.hb-grid) { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; overflow-x: auto; }
+  #maps :global(.hb-grid i) { width: 13px; height: 13px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  #maps :global(.hb-grid i.y) { background: #5fbf88; }
+</style>
