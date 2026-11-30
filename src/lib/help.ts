@@ -4,8 +4,8 @@
 // Owner: the inbox key lives only on Aryan's devices (localStorage ascent:help-key), set once in Insights → Inbox.
 
 // Filled in once Supabase is set up (Project Settings → API). Both are public by design (safe in the site's code).
-export const SB_URL = '';
-export const SB_KEY = '';
+export const SB_URL = 'https://mpmsdzscuhsggzqrkvxn.supabase.co';
+export const SB_KEY = 'sb_publishable_qlZ3XXTz5nrh3z_cnpWhFw_QBMDaE5S';
 export const helpReady = () => !!(SB_URL && SB_KEY);
 
 export type Kind = 'bug' | 'help' | 'idea' | 'connect';

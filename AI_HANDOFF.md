@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · Supabase connected (project 'ascent'): help.sql + live.sql run; public URL + publishable key in src/lib/help.ts → Help messages and live visits are LIVE. Owner inbox key + phone alerts still to set.
 - 2026-11-30 · LIVE visits (supabase/live.sql + scripts/live-track.ts + scripts/live-card.ts): every visit counts (new visit after 30 min away), page views + people, 'X sec ago' feed and online-now in Insights → Live; header badge uses live visits today when set up (GoatCounter fallback). Owner devices skipped (skipgc). Needs Supabase setup.
 - 2026-11-30 · HELP system: ☰ menu + footer → Help drawer (searchable FAQ, message form Bug/Help/Idea/Connect, optional page+device details, draft autosave, honeypot) → Supabase (supabase/help.sql: RLS, SECURITY DEFINER rpc only, hashed secrets, ntfy + CallMeBot WhatsApp alerts via pg_net). Visitors read replies in Help → My messages (tools:help-threads). Owner: Insights → Inbox (scripts/inbox.ts; key in localStorage ascent:help-key) + red ✉ badge and hover card on the Insights icon. Not live until src/lib/help.ts SB_URL/SB_KEY are filled (see HELP SETUP below).
 - 2026-11-30 · Rahasya/vault lock: 5 wrong tries → 30s pause; 10 → SEALED for 24 h on that device (wax-seal + chains 3D card, no passcode box; fit-app.ts sealedCard).
