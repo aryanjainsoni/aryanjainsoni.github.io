@@ -22,16 +22,20 @@ export async function gcFetch(url: string, init?: RequestInit, tries = 3): Promi
 }
 
 /** public counter (needs "Allow adding visitor counts" ON in GoatCounter). 404 = no visits yet → zeros. */
-// Counting starts on SINCE: everything before it was Aryan's own testing (his devices are skipped from 30 Nov 2026).
+// Counting starts on SINCE (29 Nov 2026, the first day friends visited; his own devices are skipped from 30 Nov).
 // (no start date = GoatCounter returns 0, so a start is always sent)
-export const SINCE = '2026-11-30';
+export const SINCE = '2026-11-29';
 export async function count(path = 'TOTAL', start = SINCE, end?: string): Promise<{ views: number; visitors: number } | null> {
   try {
     // GoatCounter's end date is exclusive → ask up to the next day so `end` itself is counted
     const nx = (d: string) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
     if (start < SINCE) start = SINCE;
     if (end && end < SINCE) return { views: 0, visitors: 0 };
-    const q = `?start=${start}${end ? `&end=${nx(end)}` : ''}`;
+    // GoatCounter quirk (checked 30 Nov 2026): a range that ends today, or has no end, returns 0 for today's visits —
+    // today only shows up once the end is 2 days ahead. So: past ranges → end+1, anything reaching today → today+2.
+    const today = new Date().toISOString().slice(0, 10);
+    const e = !end || end >= today ? nx(nx(today)) : nx(end);
+    const q = `?start=${start}&end=${e}`;
     const r = await gcFetch(`${GC}/counter/${encodeURIComponent(path)}.json${q}`);
     if (r.status === 404) return { views: 0, visitors: 0 };
     if (!r.ok) return null;

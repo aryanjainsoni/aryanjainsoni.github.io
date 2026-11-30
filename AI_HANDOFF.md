@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-11-30 · Insights fix: GoatCounter counter returns 0 for ranges ending today → count() now sends end=today+2 (past ranges end+1); hourly buckets read in site time zone (IST), not UTC; counting starts 29 Nov (SINCE); cards say 'visitors'.
 - 2026-11-30 · Renamed: free tools → Pitārā (पिटारा; nav label, hub/page titles, back links, Home strip, footer, Insights) and the calendar/reminders panel → Panchāng (पंचांग; header icon label, panel title, Settings section). URLs unchanged (/tools/).
 - 2026-11-30 · Rahasya header icon → real 3D book (front/back/spine/page-edge/top/bottom from public/images/bucket/book3d/), flips out on hover, hold-drag 360° with momentum; menu.ts spin3d() now drives both Yantra and the book.
 - 2026-11-30 App icon cache-bust: manifest link + every icon URL now ?v=3 (and manifest id '/'), so installed apps / Chrome re-fetch the new emblem icons (the files were already new; Aryan's installed Mac app still showed the old 'A' from install time). If an installed app still shows the old icon: uninstall it and install again. sw.js → v19.

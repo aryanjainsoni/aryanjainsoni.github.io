@@ -102,12 +102,12 @@ import Base from '../layouts/Base.astro';
       const d = days(), vals = d.map((x) => (x < SINCE ? 0 : per.get(x) ?? 0)), visits30 = vals.reduce((a, x) => a + x, 0);
       const [p0, p7, p30] = await people();
       const f = (n: number | null) => (n == null ? '—' : fmtN(n));
-      $('totals').innerHTML = stat(f(p0), '👤 people today') + stat(f(p7), '👤 people · 7 days') + stat(f(p30), '👤 people · 30 days') + stat(fmtN(visits30), '📄 page visits · 30 days');
+      $('totals').innerHTML = stat(f(p0), '👤 visitors today') + stat(f(p7), '👤 visitors · 7 days') + stat(f(p30), '👤 visitors · 30 days') + stat(fmtN(visits30), '📄 page visits · 30 days');
       drawChart(d, vals);
-      // last visit + busiest hour (GoatCounter keeps visits per hour, in UTC → shown in your time)
+      // last visit + busiest hour (GoatCounter's hourly buckets are in the site's own time zone, India → read as local time)
       let last: Date | null = null; const byHour = Array(24).fill(0);
       for (const s0 of stats) (s0.hourly ?? []).forEach((n, h) => {
-        if (!n) return; const t = new Date(Date.UTC(+s0.day.slice(0, 4), +s0.day.slice(5, 7) - 1, +s0.day.slice(8, 10), h));
+        if (!n) return; const t = new Date(+s0.day.slice(0, 4), +s0.day.slice(5, 7) - 1, +s0.day.slice(8, 10), h);
         if (s0.day.slice(0, 10) < SINCE) return;
         byHour[t.getHours()] += n; if (!last || t > last) last = t;
       });
@@ -139,7 +139,7 @@ import Base from '../layouts/Base.astro';
     async function loadPublic() {
       const [t0, t7, t30, all] = [await count('TOTAL', ago(0), ago(0)), await count('TOTAL', ago(6)), await count('TOTAL', ago(29)), await count('TOTAL')];
       const v = (x: { visitors: number; views: number } | null) => (x ? fmtN(x.visitors) : '—');
-      $('totals').innerHTML = stat(v(t0), '👤 people today') + stat(v(t7), '👤 people · 7 days') + stat(v(t30), '👤 people · 30 days') + stat(all ? fmtN(all.views) : '—', '📄 page visits · since 30 Nov');
+      $('totals').innerHTML = stat(v(t0), '👤 visitors today') + stat(v(t7), '👤 visitors · 7 days') + stat(v(t30), '👤 visitors · 30 days') + stat(all ? fmtN(all.views) : '—', '📄 page visits · since 29 Nov');
       if (!all) $('totals').insertAdjacentHTML('beforeend', '<p class="yempty warn">Could not reach GoatCounter — an ad-blocker may be blocking it on this browser.</p>');
       const pages = await Promise.all(PAGES.map(async ([p, name]) => ({ name, n: (await count(p))?.visitors ?? 0 })));
       $('pages').innerHTML = bars(pages, 'No page views yet — share your link!');
