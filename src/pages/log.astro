@@ -193,6 +193,40 @@ const icons: Record<string, string> = {
       const addDay = (ds, n) => { const d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
       const goalsCfg = () => { try { const c = JSON.parse(localStorage.getItem('goals:config') || 'null'); if (c?.daily) return c; } catch {} return CFG.goals; };
       const cut = (s, n = 70) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+      // LeetCode topic → the core idea in one plain-English line (used for the DSA list and "One thing I learned")
+      const PATTERN = {
+        'Prefix Sum': 'keep a running total, so any range sum is O(1) after one O(n) pass',
+        'Two Pointers': 'move a left and a right pointer towards each other instead of two nested loops — O(n)',
+        'Sliding Window': 'grow the window on the right, shrink it from the left when a rule breaks — O(n)',
+        'Binary Search': 'halve the search space each step on sorted data — O(log n)',
+        'Hash Table': 'a hash map gives O(1) lookups, trading memory for speed',
+        'Bit Manipulation': 'use bit tricks like n & (n − 1) to test or clear bits in O(1)',
+        'Math': 'find the formula or property first, then the code is tiny',
+        'Stack': 'a stack (LIFO) remembers the last open item — brackets, next greater element',
+        'Queue': 'a queue (FIFO) processes items in arrival order — BFS, scheduling',
+        'Monotonic Stack': 'keep the stack sorted to find the next greater / smaller element in O(n)',
+        'Heap (Priority Queue)': 'a heap gives the smallest / largest item in O(log n) — top-k problems',
+        'Linked List': 'use slow / fast pointers and a dummy head to avoid edge cases',
+        'Tree': 'think recursively: solve for the left and right subtree, then combine',
+        'Binary Tree': 'think recursively: solve for the left and right subtree, then combine',
+        'Depth-First Search': 'go deep first with recursion or a stack; mark visited nodes',
+        'Breadth-First Search': 'explore level by level with a queue — shortest path in unweighted graphs',
+        'Graph': 'model it as nodes + edges, then pick BFS, DFS or union-find',
+        'Dynamic Programming': 'save answers to sub-problems so each is solved once',
+        'Greedy': 'take the best local choice when it provably leads to the best overall answer',
+        'Recursion': 'trust the smaller call; define the base case first',
+        'Backtracking': 'build the answer step by step and undo the last step when it fails',
+        'Sorting': 'sorting first often turns an O(n²) idea into O(n log n)',
+        'String': 'walk the string once and track what you need with counters or indexes',
+        'Matrix': 'loop rows and columns carefully; watch the boundaries',
+        'Simulation': 'follow the rules exactly, step by step — clean code beats clever code',
+        'Array': 'a single pass over the array with the right variables is often enough',
+        'Counting': 'count frequencies first, then answer from the counts',
+      };
+      const ORDER = ['Prefix Sum', 'Sliding Window', 'Two Pointers', 'Binary Search', 'Monotonic Stack', 'Dynamic Programming', 'Backtracking', 'Breadth-First Search', 'Depth-First Search', 'Heap (Priority Queue)', 'Bit Manipulation', 'Greedy', 'Hash Table', 'Stack', 'Queue', 'Linked List', 'Binary Tree', 'Tree', 'Graph', 'Recursion', 'Sorting', 'Counting', 'Matrix', 'Simulation', 'Math', 'String', 'Array'];
+      const mainTag = (tags) => ORDER.find((t) => (tags || []).includes(t)) || (tags || [])[0] || '';
+      const istDay = (ts) => new Date(ts * 1000 + 5.5 * 3600e3).toISOString().slice(0, 10);
+      const solvedOn = (d) => { const seen = new Set(); return (CFG.recent || []).filter((x) => istDay(x.ts) === d && !seen.has(x.slug) && seen.add(x.slug)).sort((a, b) => a.ts - b.ts); };
       const drafts = (v) => {
         const d = dateIn.value, gh = ghData[d], lcN = CFG.leet[d] || 0, cfg = goalsCfg();
         let ticks = {}; try { ticks = JSON.parse(localStorage.getItem(`goals:${d}`) || '{}'); } catch {}
@@ -253,7 +287,14 @@ const icons: Record<string, string> = {
         if (hp.length > 2) ideas.push(hp.slice(0, 3).map((x) => x[1].split(' ').slice(0, 3).join(' ')).join(' · '));
         if (!hp.length && (energy || mood)) ideas.push(energy >= 4 || mood >= 4 ? 'A good, steady day' : 'A slow day — still showed up');
         headlineIdeas = [...new Set(ideas)].slice(0, 4);
-        return { win, hard: hardTxt, tomorrow, headline: headlineIdeas[0] || '' };
+        // DSA — today's solved problems from LeetCode (live): "Title (Easy) — Pattern: the idea"
+        const solved = solvedOn(d);
+        const dsaTxt = solved.map((x) => { const t = mainTag(x.tags); return `${x.title}${x.difficulty ? ` (${x.difficulty})` : ''}${t ? ` — ${t}${PATTERN[t] ? `: ${PATTERN[t]}` : ''}` : ''}`; }).join('\n');
+        // TIL — the day's most-used pattern, as one line to remember
+        const tc = {}; solved.forEach((x) => { const t = mainTag(x.tags); if (t) tc[t] = (tc[t] || 0) + 1; });
+        const topT = Object.keys(tc).sort((a, b) => tc[b] - tc[a] || ORDER.indexOf(a) - ORDER.indexOf(b))[0];
+        const til = topT && PATTERN[topT] ? `${topT}: ${PATTERN[topT].charAt(0).toUpperCase() + PATTERN[topT].slice(1)}.${solved.length > 1 ? ` Practised it across ${solved.length} problems today.` : ''}` : '';
+        return { win, hard: hardTxt, tomorrow, headline: headlineIdeas[0] || '', dsa: dsaTxt, til };
       };
       const applyAuto = () => {
         const v = read(), a = drafts(v);
@@ -274,7 +315,10 @@ const icons: Record<string, string> = {
         .then((r) => (r.ok ? r.json() : null)).then((j) => {
           const cal = j?.data?.userCalendar?.submissionCalendar; if (!cal) return;
           Object.entries(JSON.parse(cal)).forEach(([ts, n]) => { CFG.leet[new Date(Number(ts) * 1000).toISOString().slice(0, 10)] = n; });
+          CFG.recent = j.recent || [];
           update(false);
+          // topics for brand-new problems arrive a few seconds later — ask once more
+          if (CFG.recent.some((x) => !x.difficulty)) setTimeout(() => fetch(CFG.sb.url + '/rest/v1/rpc/leetcode_live', { method: 'POST', headers: { apikey: CFG.sb.key, 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.json()).then((k) => { if (k?.recent) { CFG.recent = k.recent; update(false); } }).catch(() => {}), 5000);
         }).catch(() => {});
       $$('[data-redraft]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.redraft, el = form.elements[id]; if (el.value.trim() && el.value !== autoMem[id] && !confirm('Replace your text with a fresh auto-draft?')) return; el.value = ''; autoMem[id] = ''; update(); }));
 

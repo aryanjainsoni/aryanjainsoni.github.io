@@ -13,7 +13,7 @@ export type Q = {
   options?: string[]; out: 'meta' | 'learned' | 'did' | 'reflect' | 'tomorrow' | 'none';
   prefix?: string; tag?: string; required?: boolean; private?: boolean; unit?: string;
   step?: number; // number input ka step (default 0.5)
-  auto?: 'github' | 'win' | 'hard' | 'tomorrow' | 'headline'; // auto-filled from the day's data (GitHub, LeetCode, Goals, answers) until you edit it
+  auto?: 'github' | 'win' | 'hard' | 'tomorrow' | 'headline' | 'dsa' | 'til'; // auto-filled from the day's data (GitHub, LeetCode, Goals, answers) until you edit it
   fm?: boolean;  // true -> answer journal ke frontmatter mein bhi jaata hai (charts ke liye, e.g. steps)
 };
 export type Section = { id: string; title: string; intro: string; questions: Q[] };
@@ -32,10 +32,10 @@ export const dailyLog: Section[] = [
     id: 'learn', title: 'Learn', intro: 'What went into your head today.',
     questions: [
       { id: 'vedantu', label: 'Vedantu AI — topic & key takeaway', hint: 'e.g. "Gradient descent — learning rate too high = overshoot"', type: 'long', out: 'learned', prefix: 'Vedantu AI', tag: 'ai' },
-      { id: 'dsa', label: 'DSA / LeetCode — problems solved', hint: 'One per line: problem — pattern / idea', type: 'list', out: 'learned', prefix: 'DSA', tag: 'dsa' },
+      { id: 'dsa', label: 'DSA / LeetCode — problems solved', hint: 'Filled live from LeetCode — today’s solved problems with the pattern and the idea, in English. Edit freely.', type: 'list', out: 'learned', prefix: 'DSA', tag: 'dsa', auto: 'dsa' },
       { id: 'study', label: 'College / self-study', hint: 'Subject + what you covered', type: 'long', out: 'learned', prefix: 'Study', tag: 'study' },
       { id: 'internship', label: 'Internship / career learning', hint: 'Applications, a skill for a role, a mentor tip…', type: 'long', out: 'learned', prefix: 'Career', tag: 'internship' },
-      { id: 'til', label: 'One thing I learned today', hint: 'The one line you want future-you to remember', type: 'long', out: 'learned', prefix: 'TIL', required: true },
+      { id: 'til', label: 'One thing I learned today', hint: 'Auto-suggested from today’s patterns — rewrite it in your own words to make it stick', type: 'long', out: 'learned', prefix: 'TIL', required: true, auto: 'til' },
     ],
   },
   {
