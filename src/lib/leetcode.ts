@@ -62,7 +62,7 @@ export function getLeetCode() {
 export const leetLevel = (n: number) => (n >= 6 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : n > 0 ? 1 : 0);
 
 // Recently solved problems (titles, difficulty, topics) — for Yantra → DSA Revision. Public data, fetched at build.
-export type Solved = { title: string; slug: string; at: string; difficulty: string; tags: string[] };
+export type Solved = { title: string; slug: string; at: string; difficulty: string; tags: string[]; num?: number };
 let recent: Promise<Solved[]> | undefined;
 export function getRecentSolved(limit = 20) {
   recent ??= (async () => {
@@ -77,9 +77,9 @@ export function getRecentSolved(limit = 20) {
       const uniq = [...new Map(list.map((x) => [x.titleSlug, x])).values()];
       if (!uniq.length) return [];
       // one request for every problem's difficulty + topics (aliases)
-      const q = 'query{' + uniq.map((x, i) => `q${i}:question(titleSlug:${JSON.stringify(x.titleSlug)}){difficulty topicTags{name}}`).join(' ') + '}';
+      const q = 'query{' + uniq.map((x, i) => `q${i}:question(titleSlug:${JSON.stringify(x.titleSlug)}){questionFrontendId difficulty topicTags{name}}`).join(' ') + '}';
       const meta = (await post(q).catch(() => ({}))) ?? {};
-      return uniq.map((x, i) => ({ title: x.title, slug: x.titleSlug, at: new Date(Number(x.timestamp) * 1000).toISOString().slice(0, 10), difficulty: meta[`q${i}`]?.difficulty ?? '', tags: (meta[`q${i}`]?.topicTags ?? []).map((t: { name: string }) => t.name).slice(0, 3) }));
+      return uniq.map((x, i) => ({ title: x.title, slug: x.titleSlug, at: new Date(Number(x.timestamp) * 1000).toISOString().slice(0, 10), difficulty: meta[`q${i}`]?.difficulty ?? '', tags: (meta[`q${i}`]?.topicTags ?? []).map((t: { name: string }) => t.name).slice(0, 3), num: Number(meta[`q${i}`]?.questionFrontendId) || undefined }));
     } catch (err) {
       console.warn('[leetcode] recent skipped:', (err as Error).message);
       return [];

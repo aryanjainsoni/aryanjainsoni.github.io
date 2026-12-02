@@ -1,0 +1,269 @@
+---
+// /dsa/ — DSA CHECKLIST: Aryan's question sheet (src/data/dsaSheet.ts) in its own order, ticked automatically from LeetCode.
+// A question is "solved" if it is in: dsaSheet.known · last night's build · the live list (leetcode_live: recent + solved) ·
+// on Aryan's own devices also the DSA Revision bank (dsa:bank) and his manual ticks (dsa:sheet). Visitors only look.
+// Solved but NOT in the sheet → added by itself under the matching topic (FILE_UNDER) as a "+" row; it never changes the sheet's %.
+// Not on LeetCode (YouTube, GFG…) or too old for LeetCode's list → the owner's "Add a question" box (dsa:extra).
+import Base from '../layouts/Base.astro';
+import { topics, known, knownExtra, FILE_UNDER, STRIVER } from '../data/dsaSheet';
+import { getRecentSolved, getLeetCode } from '../lib/leetcode';
+const lc = await getLeetCode();
+const done: Record<string, string> = { ...known };
+type Meta = { num?: number; title: string; difficulty: string; tags: string[] };
+const meta: Record<string, Meta> = Object.fromEntries(Object.entries(knownExtra).map(([s, [num, title, difficulty, tags]]) => [s, { num, title, difficulty, tags }]));
+for (const s of await getRecentSolved(20)) { done[s.slug] ??= s.at; meta[s.slug] ??= { num: s.num, title: s.title, difficulty: s.difficulty, tags: s.tags }; }
+const total = topics.reduce((a, t) => a + t.qs.length, 0);
+const seen = new Set<string>();
+const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen.has(q[4]); seen.add(q[4]); return { q, again }; }) }));
+---
+<Base title="DSA Checklist" description="Aryan Jain's DSA question list in order — topic by topic, ticked live from LeetCode, with the next question to solve.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/#consistency">← LeetCode dashboard</a>
+      <p class="kicker">DSA Checklist · C++</p>
+      <h1>One question <em class="sun">at a time.</em></h1>
+      <p class="lead">{total} questions in order, basics to interview level. Solve one on LeetCode and its tick appears here by itself. Questions from outside the list join their topic too.</p>
+    </div>
+  </section>
+
+  <section class="ysection">
+    <div class="wrap dq">
+      <div class="top">
+        <div class="ycard next" id="next" aria-live="polite"></div>
+        <div class="ycard prog">
+          <div class="ring" id="ring"><b id="pct">0%</b><span id="cnt"></span></div>
+          <ul class="lv">
+            {['Easy', 'Medium', 'Hard'].map((d) => <li data-lv={d}><span>{d}</span><i><u></u></i><b></b></li>)}
+          </ul>
+          <p class="live">{lc && <><b data-lc="all">{lc.solved.all}</b> solved on LeetCode in total<span id="xn"></span> · </>}{!lc && <span id="xn"></span>}<span data-lc="when">updated last night</span> <button type="button" id="re" aria-label="Check LeetCode again">↻</button></p>
+        </div>
+      </div>
+
+      <div class="filters">
+        <input type="search" id="q" placeholder="Search name, number or topic" aria-label="Search questions" />
+        <div class="yseg" role="group" aria-label="Show"><button type="button" data-f="all" class="on" aria-pressed="true">All</button><button type="button" data-f="left" aria-pressed="false">To do</button><button type="button" data-f="done" aria-pressed="false">Solved</button></div>
+        <div class="yseg" role="group" aria-label="Difficulty"><button type="button" data-l="Easy" aria-pressed="false">Easy</button><button type="button" data-l="Medium" aria-pressed="false">Medium</button><button type="button" data-l="Hard" aria-pressed="false">Hard</button></div>
+      </div>
+      <details class="ycard addq" id="addq" hidden>
+        <summary>+ Add a question I solved somewhere else</summary>
+        <p>New LeetCode solves are added by themselves. Use this for YouTube, GFG or class questions, and for old LeetCode ones that are missing.</p>
+        <form id="addf">
+          <input id="a-name" required maxlength="200" placeholder="Question name or link" aria-label="Question name or link" autocomplete="off" />
+          <select id="a-topic" aria-label="Topic">{topics.map((t) => <option>{t.name}</option>)}</select>
+          <select id="a-diff" aria-label="Difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select>
+          <button class="ybtn primary">Add &amp; tick</button>
+        </form>
+        <p id="a-msg" aria-live="polite"></p>
+      </details>
+      <p class="yempty" id="none" hidden>No question matches. Clear the search or filters.</p>
+
+      {list.map((t, i) => (
+        <>
+          {(i === 0 || list[i - 1].phase !== t.phase) && <h2 class="phase" data-phase={t.phase}>{t.phase.split(' – ')[1]}<small>{t.phase.split(' – ')[0]}</small></h2>}
+          <details class="ycard topic" data-phase={t.phase} data-topic={t.name}>
+            <summary><span class="tn">{t.name}</span><span class="tb"><u></u></span><span class="tc"></span></summary>
+            <p class="sv">Striver A2Z · <a href={STRIVER} target="_blank" rel="noopener">{t.striver} ↗</a></p>
+            <ol>
+              {t.qs.map(({ q: [o, n, title, d, slug], again }) => (
+                <li data-s={slug} data-d={d} data-o={o} data-t={`${n} ${title} ${t.name}`.toLowerCase()}>
+                  <button type="button" class="ck" aria-pressed="false" aria-label={`${title}: solved`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
+                  <span class="o">{o}</span>
+                  <a href={`https://leetcode.com/problems/${slug}/`} target="_blank" rel="noopener"><b>{title}</b><small>LeetCode {n}{again && ' · repeat'}<i class="at"></i></small></a>
+                  <span class="df" data-d={d.toLowerCase()}>{d}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </>
+      ))}
+    </div>
+  </section>
+
+  <script type="application/json" id="dq-data" set:html={JSON.stringify({ done, meta, under: FILE_UNDER })} />
+  <script>
+    import { rpc, helpReady } from '../lib/help';
+    type Meta = { num?: number | null; title?: string | null; difficulty?: string | null; tags?: string[]; url?: string; topic?: string; own?: boolean };
+    type LiveQ = Meta & { slug: string; ts?: number | null };
+    type Live = { recent?: LiveQ[]; solved?: LiveQ[]; pending?: boolean };
+    type Extra = { id: string; title: string; url?: string; topic: string; difficulty: string; at: string };
+    const $ = (id: string) => document.getElementById(id)!;
+    const KEY = 'dsa:sheet', owner = document.documentElement.classList.contains('is-owner');
+    const json = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const ist = (ms: number) => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10);
+    const fmt = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+    const DATA = JSON.parse($('dq-data').textContent!) as { done: Record<string, string>; meta: Record<string, Meta>; under: [string, string][] };
+    const auto = new Map<string, string>(Object.entries(DATA.done)); // slug → date ('' = date unknown)
+    const meta = new Map<string, Meta>(Object.entries(DATA.meta));
+    if (owner) Object.values(json<Record<string, { slug?: string; solved?: string; title?: string; diff?: string; tags?: string[] }>>('dsa:bank', {})).forEach((p) => { if (!p?.slug) return; if (!auto.has(p.slug)) auto.set(p.slug, p.solved || ''); if (!meta.has(p.slug)) meta.set(p.slug, { title: p.title, difficulty: p.diff, tags: p.tags }); });
+    let mine = owner ? json<Record<string, string>>(KEY, {}) : {};
+    const isDone = (s: string) => auto.has(s) || s in mine;
+    const rows = [...document.querySelectorAll<HTMLElement>('.topic li')], tops = [...document.querySelectorAll<HTMLDetailsElement>('.topic')];
+    let show = 'all', level = '', opened = false;
+    const inSheet = new Set(rows.map((r) => r.dataset.s!)), xrows = new Map<string, HTMLElement>();
+    const topicOf = (m: Meta) => m.topic || DATA.under.find(([tag]) => m.tags?.includes(tag))?.[1] || 'Arrays';
+    const words = (s: string) => s.split('-').map((w) => w[0]?.toUpperCase() + w.slice(1)).join(' ');
+    const extras = () => (owner ? json<Extra[]>('dsa:extra', []) : []);
+    // solved, but not in the sheet → one "+" row at the end of its topic
+    function syncExtras() {
+      const want = new Map<string, { m: Meta; at: string }>();
+      auto.forEach((at, s) => { if (!inSheet.has(s)) want.set(s, { m: meta.get(s) ?? {}, at }); });
+      extras().forEach((x) => { if (!want.has(x.id) && !inSheet.has(x.id)) want.set(x.id, { m: { ...x, own: true }, at: x.at }); });
+      xrows.forEach((li, id) => { if (!want.has(id)) { li.remove(); xrows.delete(id); } });
+      want.forEach(({ m, at }, id) => {
+        const li = xrows.get(id) ?? (rows[0].cloneNode(true) as HTMLElement), topic = topicOf(m), title = m.title || words(id), d = m.difficulty || 'Medium';
+        const box = tops.find((t) => t.dataset.topic === topic) ?? tops[0], a = li.querySelector('a')!, b = li.querySelector('button')!, df = li.querySelector<HTMLElement>('.df')!;
+        const url = m.own ? m.url : `https://leetcode.com/problems/${id}/`;
+        li.className = 'ok x'; li.dataset.s = id; li.dataset.d = d; li.dataset.o = ''; li.dataset.t = `${m.num ?? ''} ${title} ${topic}`.toLowerCase();
+        li.querySelector('.o')!.textContent = '+'; a.querySelector('b')!.textContent = title;
+        if (url) a.href = url; else a.removeAttribute('href');
+        a.querySelector('small')!.innerHTML = `${m.own && !/leetcode\.com/.test(url ?? '') ? 'Added by me' : 'LeetCode ' + (m.num ?? '')} · outside the list<i class="at"> · solved${at ? ' ' + fmt(at) : ''}</i>`;
+        df.textContent = d; df.dataset.d = d.toLowerCase();
+        b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', `${title}: solved`); b.disabled = !m.own; b.title = m.own ? 'Remove this question' : 'Ticked from LeetCode';
+        if (li.parentElement !== box.querySelector('ol')) box.querySelector('ol')!.append(li);
+        xrows.set(id, li);
+      });
+    }
+
+    function render() {
+      syncExtras();
+      rows.forEach((li) => {
+        const s = li.dataset.s!, ok = isDone(s), b = li.querySelector('button')!, at = auto.get(s) || mine[s];
+        li.classList.toggle('ok', ok); b.setAttribute('aria-pressed', String(ok));
+        b.disabled = !owner || auto.has(s); b.title = auto.has(s) ? 'Ticked from LeetCode' : owner ? (ok ? 'Remove my tick' : 'Tick by hand') : '';
+        li.querySelector('.at')!.textContent = ok ? ` · solved${at ? ' ' + fmt(at) : ''}` : '';
+      });
+      const left = rows.filter((l) => !l.classList.contains('ok')), n = rows.length - left.length, p = Math.round((n / rows.length) * 100);
+      $('pct').textContent = p + '%'; $('cnt').textContent = `${n} of ${rows.length}`; $('xn').textContent = xrows.size ? ` · +${xrows.size} outside the list` : ''; $('ring').style.setProperty('--p', String((n / rows.length) * 100));
+      document.querySelectorAll<HTMLElement>('[data-lv]').forEach((el) => {
+        const all = rows.filter((r) => r.dataset.d === el.dataset.lv), d = all.filter((r) => r.classList.contains('ok')).length;
+        el.querySelector('b')!.textContent = `${d}/${all.length}`; el.querySelector('u')!.style.width = (d / all.length) * 100 + '%';
+      });
+      tops.forEach((t) => {
+        const l = t.querySelectorAll('li:not(.x)').length, d = t.querySelectorAll('li.ok:not(.x)').length, x = t.querySelectorAll('li.x').length;
+        t.querySelector('.tc')!.textContent = (d === l ? '✓ done' : `${d}/${l}`) + (x ? ` +${x}` : ''); t.querySelector<HTMLElement>('.tb u')!.style.width = (d / l) * 100 + '%'; t.classList.toggle('full', d === l);
+      });
+      const cur = left[0]; rows.forEach((r) => r.classList.toggle('cur', r === cur));
+      const name = (r: HTMLElement) => r.querySelector('a b')!.textContent!, href = (r: HTMLElement) => r.querySelector('a')!.href;
+      $('next').innerHTML = cur ? `<p class="ylabel">Solve this next · question ${cur.dataset.o}</p><h2>${esc(name(cur))}</h2>
+        <p class="meta"><span class="df" data-d="${cur.dataset.d!.toLowerCase()}">${cur.dataset.d}</span><span>${esc(cur.closest<HTMLElement>('.topic')!.dataset.topic!)}</span><span>LeetCode ${esc(cur.dataset.t!.split(' ')[0])}</span></p>
+        <p class="go"><a class="ybtn primary" href="${href(cur)}" target="_blank" rel="noopener">Solve on LeetCode ↗</a><button type="button" class="ybtn" data-find>Show in list</button></p>
+        ${left.length > 1 ? `<p class="then">Then: ${left.slice(1, 3).map((r) => esc(name(r))).join(' → ')}</p>` : ''}` : '<p class="ylabel">All done</p><h2>Every question solved. 🏔️</h2>';
+      if (!opened && cur) { opened = true; cur.closest('details')!.open = true; }
+      filter();
+    }
+    function filter() {
+      const q = ($('q') as HTMLInputElement).value.trim().toLowerCase(), on = !!q || show !== 'all' || !!level; let any = false;
+      [...rows, ...xrows.values()].forEach((r) => { const ok = r.classList.contains('ok'); r.hidden = (show === 'left' && ok) || (show === 'done' && !ok) || (!!level && r.dataset.d !== level) || (!!q && !r.dataset.t!.includes(q)); });
+      tops.forEach((t) => { const v = !!t.querySelector('li:not([hidden])'); t.hidden = !v; any ||= v; if (on && v && wide) t.open = true; });
+      document.querySelectorAll<HTMLElement>('.phase').forEach((h) => { h.hidden = !tops.some((t) => t.dataset.phase === h.dataset.phase && !t.hidden); });
+      $('none').hidden = any; wide = false;
+    }
+    let wide = false; // a filter the person just changed opens the matching topics; a live refresh never does
+    const changed = () => { wide = true; filter(); };
+    $('q').addEventListener('input', changed);
+    document.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => b.addEventListener('click', () => { show = b.dataset.f!; document.querySelectorAll('[data-f]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); changed(); }));
+    document.querySelectorAll<HTMLButtonElement>('button[data-l]').forEach((b) => b.addEventListener('click', () => { level = level === b.dataset.l ? '' : b.dataset.l!; document.querySelectorAll<HTMLElement>('button[data-l]').forEach((x) => { const y = x.dataset.l === level; x.classList.toggle('on', y); x.setAttribute('aria-pressed', String(y)); }); changed(); }));
+    document.querySelector('.dq')!.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, ck = t.closest<HTMLButtonElement>('.ck');
+      if (ck && owner && !ck.disabled) {
+        const s = ck.closest('li')!.dataset.s!;
+        if (xrows.has(s)) { if (confirm('Remove this question from the list?')) { localStorage.setItem('dsa:extra', JSON.stringify(extras().filter((x) => x.id !== s))); render(); } return; }
+        mine = json<Record<string, string>>(KEY, {});
+        if (s in mine) delete mine[s]; else mine[s] = ist(Date.now());
+        localStorage.setItem(KEY, JSON.stringify(mine)); render(); return;
+      }
+      if (t.closest('[data-find]')) {
+        const c = document.querySelector<HTMLElement>('.topic li.cur'); if (!c) return;
+        if (c.hidden || c.closest<HTMLElement>('.topic')!.hidden) { ($('q') as HTMLInputElement).value = ''; level = ''; document.querySelectorAll('button[data-l]').forEach((x) => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }); document.querySelector<HTMLButtonElement>('[data-f="all"]')!.click(); }
+        c.closest('details')!.open = true; c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    });
+    async function live(tries = 0): Promise<void> {
+      if (!helpReady()) return;
+      try {
+        const r = await rpc<Live>('leetcode_live', {}), before = JSON.stringify([[...auto], [...meta]]);
+        [...(r.solved ?? []), ...(r.recent ?? [])].forEach((x) => {
+          if (!auto.get(x.slug)) auto.set(x.slug, x.ts ? ist(x.ts * 1000) : '');
+          const m = meta.get(x.slug) ?? {}; // topics arrive a few seconds after a fresh solve
+          meta.set(x.slug, { num: x.num ?? m.num, title: x.title ?? m.title, difficulty: x.difficulty ?? m.difficulty, tags: x.tags?.length ? x.tags : m.tags });
+        });
+        if (JSON.stringify([[...auto], [...meta]]) !== before) render();
+        if (r.pending && tries < 3) { await new Promise((ok) => setTimeout(ok, 3500)); return live(tries + 1); }
+      } catch { /* offline: the saved ticks stay */ }
+    }
+    const re = $('re') as HTMLButtonElement;
+    re.addEventListener('click', async () => { re.disabled = true; re.classList.add('spin'); await live(); re.disabled = false; re.classList.remove('spin'); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) live(); }); // back from LeetCode → check
+    setInterval(() => { if (!document.hidden) live(); }, 150000);
+    addEventListener('storage', (e) => { if (e.key === KEY && owner) { mine = json(KEY, {}); render(); } });
+    if (owner) $('addq').hidden = false;
+    $('addf').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $('a-name') as HTMLInputElement, raw = inp.value.trim(); if (!raw) return;
+      const slug = raw.match(/leetcode\.com\/problems\/([\w-]+)/)?.[1]?.toLowerCase(), link = /^https?:\/\//.test(raw) ? raw : undefined;
+      const hit = rows.find((r) => r.dataset.s === slug || r.querySelector('a b')!.textContent!.toLowerCase() === raw.toLowerCase())?.dataset.s;
+      const say = (t: string) => { $('a-msg').textContent = t; };
+      if (hit) { if (!isDone(hit)) { mine[hit] = ist(Date.now()); localStorage.setItem(KEY, JSON.stringify(mine)); } say('It is already in the list, so I ticked it there.'); }
+      else {
+        const list = extras(), id = slug ?? 'm:' + raw.toLowerCase();
+        if (xrows.has(id)) return say('Already added.');
+        const name = slug ? words(slug) : link ? words(new URL(link).pathname.split('/').filter((x) => /[a-z]{3}/i.test(x)).pop()?.replace(/\d+$/, '') || new URL(link).hostname) : raw;
+        const topic = ($('a-topic') as HTMLSelectElement).value;
+        list.push({ id, title: name, url: link, topic, difficulty: ($('a-diff') as HTMLSelectElement).value, at: ist(Date.now()) });
+        localStorage.setItem('dsa:extra', JSON.stringify(list)); say(`Added under ${topic}. Saved in this browser.`);
+      }
+      inp.value = ''; render();
+    });
+    render(); live();
+  </script>
+</Base>
+
+<style>
+  .dq { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); --g: #5fbf9a; }
+  .top { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .next { border-color: color-mix(in srgb, #e8a86a 50%, var(--line)); background: radial-gradient(120% 140% at 0 0, rgba(240,121,76,.16), transparent 60%), var(--surface); display: flex; flex-direction: column; justify-content: center; }
+  .next :global(h2) { font: 600 clamp(1.6rem, 4vw, 2.4rem)/1.12 'Fraunces', serif; margin: 8px 0 12px; overflow-wrap: anywhere; }
+  .next :global(.meta) { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .next :global(.go) { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; } .next :global(.then) { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+  .prog { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 22px; align-items: center; }
+  .ring { width: 118px; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(closest-side, var(--surface) 82%, transparent 83%), conic-gradient(#e8875a calc(var(--p, 0) * 1%), color-mix(in srgb, var(--muted) 20%, transparent) 0); }
+  .ring b { font: 600 1.7rem/1.1 'Fraunces', serif; } .ring span { font-size: 12px; color: var(--muted); }
+  .lv { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .lv li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+  .lv b { font: 500 12px 'JetBrains Mono', monospace; }
+  .lv i, .tb { height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--muted) 20%, transparent); overflow: hidden; display: block; }
+  .lv u, .tb u { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--c, #e8875a); transition: width .6s; }
+  .lv li[data-lv='Easy'] { --c: var(--g); } .lv li[data-lv='Medium'] { --c: #e0a050; } .lv li[data-lv='Hard'] { --c: #e0604c; }
+  .live { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); } .live b { color: var(--ink); }
+  .live button { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 50%; width: 32px; height: 32px; cursor: pointer; } .live .spin { opacity: .5; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .filters input { flex: 1 1 220px; min-width: 0; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 500 16px 'Inter', sans-serif; }
+  .filters input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .addq { padding: 0 20px; } .addq summary { padding: 14px 0; cursor: pointer; font-weight: 600; } .addq p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .addq form { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; } .addq input { flex: 1 1 220px; min-width: 0; }
+  .addq input, .addq select { height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 16px 'Inter', sans-serif; max-width: 100%; }
+  .x .o { color: var(--accent); font-weight: 700; }
+  .phase { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 2px; font: 600 1.6rem 'Fraunces', serif; } .phase small { font: 500 12px 'Inter', sans-serif; color: var(--muted); }
+  [hidden] { display: none !important; }
+  .topic { padding: 0; }
+  .topic summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(50px, 160px) 72px; gap: 14px; align-items: center; padding: 16px 20px; cursor: pointer; list-style: none; border-radius: 22px; }
+  .topic summary::-webkit-details-marker { display: none; } .topic summary:focus-visible { outline: 2px solid var(--accent); }
+  .tn { font: 600 1.12rem 'Fraunces', serif; padding-left: 18px; } .tn::before { content: '›'; display: inline-block; width: 18px; margin-left: -18px; color: var(--accent); transition: transform .2s; } .topic[open] .tn::before { transform: rotate(90deg) translateX(2px); }
+  .tc { text-align: right; font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); white-space: nowrap; } .full { --c: var(--g); } .full .tc { color: var(--g); }
+  .sv { margin: 0; padding: 0 20px 10px 38px; font-size: 13px; color: var(--muted); }
+  .topic ol { list-style: none; margin: 0; padding: 0 10px 12px; }
+  .topic li { display: grid; grid-template-columns: 40px 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 10px 5px 4px; border-radius: 14px; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+  .topic li.cur { background: rgba(240,121,76,.12); box-shadow: inset 0 0 0 1px rgba(232,135,90,.5); }
+  .ck { width: 40px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; } .ck:disabled { cursor: default; } .ck:focus-visible { outline: 2px solid var(--accent); border-radius: 10px; }
+  .ck svg { width: 24px; height: 24px; padding: 3px; border-radius: 8px; border: 1.5px solid color-mix(in srgb, var(--muted) 60%, transparent); fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: background .2s; }
+  .ok .ck svg { background: var(--g); border-color: var(--g); stroke: #0e1a15; }
+  .o { font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); text-align: right; }
+  .topic li a { color: var(--ink); min-width: 0; display: grid; padding: 4px 6px; } .topic li a b { font-weight: 600; overflow-wrap: anywhere; } .topic li a small { color: var(--muted); font-size: 12px; } .topic li a:hover b { color: var(--accent); }
+  .at { font-style: normal; color: var(--g); } .ok a b { opacity: .7; }
+  .dq :global(.df) { font: 600 12px 'Inter', sans-serif; padding: 3px 9px; border-radius: 999px; }
+  .dq :global(.df[data-d='easy']) { color: #5fbf9a; background: rgba(95,191,154,.14); } .dq :global(.df[data-d='medium']) { color: #e0a050; background: rgba(224,160,80,.14); } .dq :global(.df[data-d='hard']) { color: #e0604c; background: rgba(224,96,76,.14); }
+  @media (max-width: 560px) { .topic summary { grid-template-columns: minmax(0, 1fr) 54px auto; gap: 10px; padding: 14px 16px; } .topic li { grid-template-columns: 38px 24px minmax(0, 1fr) auto; gap: 6px; } .topic ol { padding: 0 6px 10px; } }
+  @media (max-width: 760px) { .top { grid-template-columns: minmax(0, 1fr); } .filters .yseg { flex: 1 1 auto; } .filters .yseg button { flex: 1; } }
+</style>

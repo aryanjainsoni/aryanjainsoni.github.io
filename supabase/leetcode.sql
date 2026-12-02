@@ -1,6 +1,6 @@
--- ASCENT · LIVE LEETCODE (v2) — solved counts, the submissions calendar AND today's solved problems (title, difficulty,
+-- ASCENT · LIVE LEETCODE (v3) — solved counts, the submissions calendar AND today's solved problems (title, difficulty,
 -- topics), within ~2 minutes of solving, instead of waiting for the nightly rebuild.
--- Run in Supabase → SQL Editor (after help.sql). Safe to run again — v2 just adds columns and replaces the function.
+-- Run in Supabase → SQL Editor (after help.sql). Safe to run again — v2 added columns; v3 also returns 'solved' (every problem ever seen: number, title, topics, date) for /dsa/.
 --
 -- Browsers can't call LeetCode directly (it blocks other websites), so the database asks LeetCode for us (pg_net):
 --   1) profile request  → counts + calendar + the last 20 accepted problems
@@ -28,6 +28,9 @@ create table if not exists public.lc_q (
   difficulty text,
   tags jsonb not null default '[]'
 );
+alter table public.lc_q add column if not exists num int;          -- v3: LeetCode number
+alter table public.lc_q add column if not exists title text;
+alter table public.lc_q add column if not exists solved_at timestamptz;
 alter table public.lc_q enable row level security;
 revoke all on public.lc_q from anon, authenticated;
 
@@ -61,9 +64,10 @@ begin
         if r.status_code = 200 and j->'data' is not null then
           for k in select jsonb_object_keys(j->'data') loop
             if j->'data'->k is not null and jsonb_typeof(j->'data'->k) = 'object' then
-              insert into public.lc_q (slug, difficulty, tags)
-              values (j->'data'->k->>'titleSlug', j->'data'->k->>'difficulty', coalesce((select jsonb_agg(t->>'name') from jsonb_array_elements(j->'data'->k->'topicTags') t), '[]'::jsonb))
-              on conflict (slug) do update set difficulty = excluded.difficulty, tags = excluded.tags;
+              insert into public.lc_q (slug, difficulty, tags, num, title)
+              values (j->'data'->k->>'titleSlug', j->'data'->k->>'difficulty', coalesce((select jsonb_agg(t->>'name') from jsonb_array_elements(j->'data'->k->'topicTags') t), '[]'::jsonb),
+                (j->'data'->k->>'questionFrontendId')::int, j->'data'->k->>'title')
+              on conflict (slug) do update set difficulty = excluded.difficulty, tags = excluded.tags, num = excluded.num, title = excluded.title;
             end if;
           end loop;
         end if;
@@ -84,11 +88,16 @@ begin
   end if;
   -- 3) any recent problem without details → one aliased request for all of them
   select * into c from public.lc_cache where id = 1;
-  select array_agg(distinct x->>'titleSlug') into missing
-    from jsonb_array_elements(coalesce(c.recent, '[]'::jsonb)) x
-    where not exists (select 1 from public.lc_q where slug = x->>'titleSlug');
+  -- (v3: also remembers when each one was solved, and fills in the number / title of rows saved by v2)
+  update public.lc_q q set solved_at = y.at
+    from (select x->>'titleSlug' as slug, min(to_timestamp((x->>'timestamp')::bigint)) as at from jsonb_array_elements(coalesce(c.recent, '[]'::jsonb)) x group by 1) y
+    where q.slug = y.slug and q.solved_at is null;
+  select array_agg(s) into missing from (
+    select distinct x->>'titleSlug' as s from jsonb_array_elements(coalesce(c.recent, '[]'::jsonb)) x
+      where not exists (select 1 from public.lc_q where slug = x->>'titleSlug')
+    union select slug from public.lc_q where num is null) m;
   if missing is not null and (c.qreq_id is null or now() - c.qreq_at > interval '30 seconds') then
-    select 'query {' || string_agg(format('q%s: question(titleSlug: %s) { titleSlug difficulty topicTags { name } }', i, to_jsonb(s)::text), ' ') || '}'
+    select 'query {' || string_agg(format('q%s: question(titleSlug: %s) { titleSlug questionFrontendId title difficulty topicTags { name } }', i, to_jsonb(s)::text), ' ') || '}'
       into q2 from unnest(missing[1:20]) with ordinality as u(s, i);
     begin
       update public.lc_cache set qreq_at = now(), qreq_id = net.http_post(
@@ -101,7 +110,10 @@ begin
   return jsonb_build_object('data', c.data, 'fetched_at', c.fetched_at, 'pending', c.req_id is not null,
     'recent', (select coalesce(jsonb_agg(jsonb_build_object('title', x->>'title', 'slug', x->>'titleSlug', 'ts', (x->>'timestamp')::bigint,
                'difficulty', q.difficulty, 'tags', coalesce(q.tags, '[]'::jsonb))), '[]'::jsonb)
-               from jsonb_array_elements(coalesce(c.recent, '[]'::jsonb)) x left join public.lc_q q on q.slug = x->>'titleSlug'));
+               from jsonb_array_elements(coalesce(c.recent, '[]'::jsonb)) x left join public.lc_q q on q.slug = x->>'titleSlug'),
+    -- v3: every problem ever seen as solved (LeetCode itself only lists the last 20) → the DSA checklist ticks
+    'solved', (select coalesce(jsonb_agg(jsonb_build_object('slug', slug, 'num', num, 'title', title, 'difficulty', difficulty, 'tags', tags,
+               'ts', extract(epoch from solved_at)::bigint)), '[]'::jsonb) from public.lc_q));
 end $$;
 
 revoke all on function public.leetcode_live(text) from public;
