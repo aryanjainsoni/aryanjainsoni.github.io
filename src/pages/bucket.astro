@@ -81,9 +81,9 @@ import { BOOK } from '../data/bucket';
         <label class="fld"><span>The wish</span><input name="title" required maxlength="120" placeholder="See the northern lights" /></label>
         <div class="row2">
           <label class="fld"><span>Kind</span><select name="cat" data-cats></select></label>
-          <label class="fld"><span>By (month)</span><input name="month" type="month" /></label>
+          <label class="fld"><span>Target month <i>(blank = Someday)</i></span><input name="month" type="month" /></label>
         </div>
-        <label class="fld"><span>Exact date <i>(optional)</i></span><input name="date" type="date" /></label>
+        <label class="fld"><span>Exact target date <i>(only if you know the day)</i></span><input name="date" type="date" /></label>
         <div class="row2">
           <label class="fld"><span>Written on</span><input name="created" type="date" /></label>
           <label class="fld"><span>Fulfilled on <i>(blank = not yet)</i></span><input name="done" type="date" /></label>
@@ -451,7 +451,7 @@ import { BOOK } from '../data/bucket';
   .bk-edit::backdrop { background: rgba(6,3,1,.72); backdrop-filter: blur(3px); }
   .bk-edit form { display: grid; gap: 12px; padding: 22px 22px 18px; }
   .bk-edit-h { margin: 0; font: 400 26px/1.1 'IM Fell English SC', serif; letter-spacing: .06em; color: #7e1a1a; text-align: center; }
-  .bk-edit .fld { display: grid; gap: 4px; margin: 0; border: 0; padding: 0; min-width: 0; }
+  .bk-edit .fld { display: grid; gap: 4px; align-content: end; margin: 0; border: 0; padding: 0; min-width: 0; }
   .bk-edit .fld > span, .bk-edit legend { font: 400 13px 'IM Fell English SC', serif; letter-spacing: .12em; color: #5b3714; }
   .bk-edit .fld i { font-style: italic; text-transform: none; letter-spacing: 0; opacity: .8; }
   .bk-edit .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

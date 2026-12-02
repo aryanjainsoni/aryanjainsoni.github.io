@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-02: Rahasya wish form — clearer labels: 'Target month (blank = Someday)', 'Exact target date (only if you know the day)'.
 - 2026-12-02: Rahasya — REPLACES the continuation pages below: one wish = one page, always (story + dates + photo together). `fitWish()` shrinks the ink, then the photo; an extra-long story scrolls inside the page. Wish pages have no running header (text starts at the top); wax seal moved to the photo corner so it never covers text.
 - 2026-12-02: Rahasya book — long wishes are never cut: why/notes/steps flow onto '· continued' pages (`wishPages()` in bucket.ts; date ledger + memory photo sit on the last one). Old 3-line notes / 4-step limits removed.
 - 2026-12-02: profile.ts dates — football 2016–20 + Champions League Dec 2018, drawing published Oct 2019/Feb 2020, carrom Sep 2024, 3D printing 8–9 Mar 2025; gym lifelong; Aletheia AI removed.
