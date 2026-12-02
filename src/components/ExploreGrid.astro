@@ -1,10 +1,11 @@
 ---
 // HOME → EXPLORE (phones only, for now): square tiles, each with a LIVE 3D object built in CSS from the site's own art —
-// Pitārā (a chest whose lid opens with sparks), Sādhana (a dumbbell), Yantra (the brass disc: front · back · rim),
+// Pitārā (a chest whose lid opens with sparks), Sādhana (the agni kund with live fire), Yantra (the brass disc: front · back · rim),
 // Rahasya (the sealed book: 6 faces), Panchāng (the copper calendar plaque with today's date), Help (a copper coin).
 // Idle: each turns slowly. Touch-drag: spin it any way, 360°, it coasts and settles. Tap: open the page.
 // Owner phones also get Insights. Desktop keeps these in the header; if this works well we'll add it there too.
 import Chest3D from './Chest3D.astro';
+import Kund3D from './Kund3D.astro';
 const rim = (n: number) => [...Array(n)].map((_, i) => i);
 ---
 <section class="xg" aria-labelledby="xg-h">
@@ -15,10 +16,9 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
       <i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i>
     </span></span><b>Pitārā</b><small>Free tools</small><em class="xt-free">FREE</em></a>
 
-    <a class="xt" href="/basecamp/" data-xt><span class="xs"><span class="xo dumb">
-      <i class="db-bar"></i>
-      {[-1, 1].map((side) => <span class="db-pl" style={`--x:${side}`}>{rim(5).map((i) => <i style={`--z:${i}`}></i>)}</span>)}
-    </span></span><b>Sādhana</b><small>Gym · goals · body</small></a>
+    <a class="xt" href="/basecamp/" data-xt><span class="xs"><span class="kd" data-fire="full"><span class="xo kund" data-fire-rot>
+      <Kund3D />
+    </span><canvas data-fire-c></canvas></span></span><b>Sādhana</b><small>Gym · goals · body</small></a>
 
     <a class="xt" href="/journal/" data-xt><span class="xs"><span class="xo coin yantra">
       <i class="cf front"></i><i class="cf back"></i>{rim(24).map((i) => <i class="ce" style={`--i:${i}`}></i>)}
@@ -128,12 +128,10 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
   .sp.s2 { --sx: -16px; animation-delay: .25s; } .sp.s1 { --sx: 14px; } .sp.s3 { --sx: 3px; animation-delay: .5s; }
   @keyframes spark { 0%, 45% { opacity: 0; transform: translate(0, 0); } 55% { opacity: 1; } 80%, 100% { opacity: 0; transform: translate(var(--sx, 0), -34px); } }
 
-  /* ---- DUMBBELL (Sādhana): a steel bar + two stacked plates on each side ---- */
-  .dumb { width: 70px; height: 34px; }
-  .db-bar { left: 2px; right: 2px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: linear-gradient(180deg, #f2f2f2, #8a8a8a 50%, #c9c9c9); transform-style: preserve-3d; }
-  .db-pl { --x: 1; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: translateX(calc(var(--x) * 22px)) rotateY(90deg); }
-  .db-pl i { left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; transform: translateZ(calc((var(--z) - 2) * 2px));
-    background: radial-gradient(circle, #d6d6d6 0 3px, #2a2622 3.5px 9px, #1a1715 9px 14px, #c98a4a 14.5px 16px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  /* ---- AGNI KUND (Sādhana): Kund3D.astro, the live 3D fire is scripts/fire.ts ---- */
+  .kd { --W: 45px; --fz: 40; transform-style: preserve-3d; --persp: 420; --oy: 17; position: relative; top: 17px; display: block; width: var(--W); height: calc(var(--W) * .714); }
+  .kund { width: 100%; height: 100%; }
+  .kd canvas { position: absolute; left: 50%; top: 50%; width: 126px; height: 126px; margin: -63px 0 0 -63px; transform: translateZ(40px); pointer-events: none; }
 
   /* ---- PANCHĀNG: the copper calendar plaque (same photos as the header icon), today's date glowing in its panel ---- */
   .cal { --W: 56px; --H: 64px; --D: 9px; --B: 4.6px; width: var(--W); height: var(--H); }

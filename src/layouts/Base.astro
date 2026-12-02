@@ -1,6 +1,7 @@
 ---
 // Har page isi layout ke andar banta hai: head, menu, footer, light/dark toggle, live effects.
 import '../styles/global.css';
+import Kund3D from '../components/Kund3D.astro';
 import Chest3D from '../components/Chest3D.astro';
 import { site, nav } from '../data/site';
 import Socials from '../components/Socials.astro';
@@ -130,7 +131,9 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         </a>
         <nav aria-label="Main">
           {nav.filter((item) => item.href !== '/journal/').map((item) => (
-            <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined} class={item.badge ? 'nav-hot' : undefined}>{item.badge && (
+            <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined} class={item.badge ? 'nav-hot' : item.href === '/basecamp/' ? 'nav-sad' : undefined}>{item.href === '/basecamp/' && (
+              <span class="kn-slot" aria-hidden="true"><span class="kn" data-fire><span class="kn-shadow"></span><span class="kn-rot" data-fire-rot><span class="kn-spin" data-fire-rot><Kund3D /></span></span><canvas data-fire-c></canvas></span></span>
+            )}{item.badge && (
               <span class="ct-slot" aria-hidden="true"><span class="ct"><span class="ct-shadow"></span><span class="ct-rot"><span class="ct-spin"><Chest3D /></span></span><i class="ct-sp s1"></i><i class="ct-sp s2"></i><i class="ct-sp s3"></i><i class="ct-sp s4"></i></span></span>
             )}{item.label}{item.badge && <span class="nav-free" aria-label="free">{item.badge}</span>}</a>
           ))}
@@ -507,6 +510,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       import '../scripts/settings.ts'; // settings drawer (gear icon)
       import '../scripts/shortcuts.ts'; // keyboard shortcuts + cheat sheet (press ?)
       import '../scripts/pwa.ts'; // install button + offline mode (service worker)
+      import '../scripts/fire.ts'; // the live 3D fire in the Sādhana kund
       import '../scripts/menu.ts'; // phone menu (☰ next to Settings)
       import '../scripts/owner-ins.ts'; // owner-only Insights icon in the header (+ visitors today / new messages)
       import '../scripts/help.ts'; // Help drawer: quick answers + messages to Aryan (Supabase)
@@ -649,6 +653,32 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   @media (max-width: 560px) { .ct-slot { display: none; } }
   @media (prefers-reduced-motion: reduce) { .ct, .ct-rot { transition: none; } .ct-spin, .ct-sp { animation: none !important; } }
   :global(html.calm) .ct-spin, :global(html.calm) .ct-sp { animation: none !important; }
+  /* ===== SĀDHANA agni kund beside the word (Kund3D.astro + scripts/fire.ts): always alight; hover = it flips out below the header
+     and the fire flares up; hold & drag = 360°, the flame turns with it. */
+  nav a.nav-sad { --rx: 0deg; --ry: 0deg; --ax: 0deg; --ay: 0deg; display: inline-flex; align-items: center; gap: 6px; }
+  .kn-slot { position: relative; display: block; width: 30px; height: 26px; perspective: 900px; }
+  .kn { --W: 130px; --persp: 900; --fz: 110; --t-front: url('/brand/sadhana/front-s.webp'); --t-back: url('/brand/sadhana/side-s.webp'); --t-side: url('/brand/sadhana/side-s.webp'); --t-top: url('/brand/sadhana/top-s.webp');
+    position: absolute; z-index: 6; left: 50%; top: 50%; width: 130px; height: 93px; margin: -47px 0 0 -65px; display: block; transform-style: preserve-3d;
+    transform: translateY(5px) scale(.19); transition: transform .75s cubic-bezier(.18,.9,.22,1.15); pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .kn canvas { position: absolute; left: 50%; top: 50%; width: 364px; height: 364px; margin: -182px 0 0 -182px; transform: translateZ(110px); pointer-events: none; }
+  .kn-rot, .kn-spin { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+  .kn-rot { transform: rotateX(calc(var(--ax) + var(--rx))) rotateY(calc(var(--ay) + var(--ry))); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+  .nav-sad.dragging .kn-rot, .nav-sad.coasting .kn-rot { transition: none; }
+  .kn-spin { transform: rotateX(-20deg) rotateY(-26deg); }
+  .kn-shadow { position: absolute; left: -12%; right: -12%; bottom: -44%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); filter: blur(6px); opacity: 0; transform: translateZ(-90px); transition: opacity .6s; }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.nav-sad:hover, .nav-sad:focus-visible, .nav-sad.open) .kn { transform: translateY(186px) scale(1); pointer-events: auto; cursor: grab;
+      --t-front: url('/brand/sadhana/front.webp'), url('/brand/sadhana/front-s.webp'); --t-back: url('/brand/sadhana/side.webp'), url('/brand/sadhana/side-s.webp'); --t-side: url('/brand/sadhana/side.webp'), url('/brand/sadhana/side-s.webp'); --t-top: url('/brand/sadhana/top.webp'), url('/brand/sadhana/top-s.webp'); }
+    .nav-sad.dragging .kn { cursor: grabbing; }
+    .kn::after { content: ''; position: absolute; left: 14%; width: 72%; top: -128px; height: 132px; } /* bridge from the word down to the kund */
+    :is(.nav-sad:hover, .nav-sad:focus-visible, .nav-sad.open) .kn-spin { animation: knopen 1s cubic-bezier(.2,.8,.25,1) both; }
+    :is(.nav-sad:hover, .nav-sad:focus-visible, .nav-sad.open) .kn-shadow { opacity: 1; }
+  }
+  @keyframes knopen { 0% { transform: rotateX(-10deg) rotateY(-340deg); } 70% { transform: rotateX(-30deg) rotateY(-12deg); } 100% { transform: rotateX(-22deg) rotateY(-28deg); } }
+  @media (max-width: 900px) { nav { gap: 15px; } }
+  @media (max-width: 760px) { .kn-slot { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .kn, .kn-rot { transition: none; } .kn-spin { animation: none !important; } }
+  :global(html.calm) .kn-spin { animation: none !important; }
   .nav-free { font: 700 9px/1 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 4px 6px; border-radius: 999px; color: #2a1206;
     background: linear-gradient(135deg, #ffc58a, #e0703a); box-shadow: 0 0 12px rgba(240,121,76,.55); animation: navfree 2.6s ease-in-out infinite; }
   @keyframes navfree { 50% { box-shadow: 0 0 20px rgba(240,121,76,.85); } }
