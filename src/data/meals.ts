@@ -1,5 +1,5 @@
 // DIET LIBRARY — pure veg + dairy (onion/garlic OK, no eggs). Mess, outside or home-cooked.
-// 5 options per slot. Values are per portion shown, estimated from Indian food tables (IFCT 2017) and
+// 5 or more options per slot (lunch and dinner have 9). Values are per portion shown, estimated from Indian food tables (IFCT 2017) and
 // standard nutrition data; home recipes vary ±10–15%. kcal / p (protein g) / c (carbs g) / f (fat g) / fib (fibre g)
 // tags: micronutrients the option is a good source of -> b12 · d · iron · calcium · zinc · omega3 · vitc
 // Naya option jodna ho: kisi bhi slot mein ek line add karo (id unique rakho).
@@ -24,6 +24,8 @@ export const meals: Slot[] = [
       { id: 'b-poha', name: 'Poha with peanuts + curd', portion: '1.5 cups · 200 g curd', kcal: 460, p: 14, c: 57, f: 20, fib: 3, tags: ['iron', 'calcium', 'b12'] },
       { id: 'b-idli', name: '3 idli + sambar + coconut chutney', portion: '1 katori sambar', kcal: 375, p: 12, c: 58, f: 10, fib: 8, tags: ['iron'] },
       { id: 'b-hung', name: 'Hung-curd bowl: muesli, apple, chia', portion: '200 g curd · 40 g muesli', kcal: 451, p: 26, c: 54, f: 15.5, fib: 9, tags: ['calcium', 'b12', 'omega3'] },
+      { id: 'b-overnight', name: 'Overnight oats, full: banana, nuts, PB, raisins, anjeer', portion: '60 g oats · 300 ml toned milk · 1 banana · 5 g sabja · 10 g almonds · 5 g walnuts · 20 g raisins · 15 g PB · 2 anjeer', kcal: 811, p: 27, c: 114, f: 31, fib: 16, tags: ['calcium', 'b12', 'omega3', 'zinc'] },
+      { id: 'b-overnight-l', name: 'Overnight oats, light: banana, PB, sabja', portion: '50 g oats · 250 ml toned milk · 1 banana · 5 g sabja · 15 g PB', kcal: 553, p: 20, c: 76, f: 20, fib: 11, tags: ['calcium', 'b12', 'zinc'] },
     ],
   },
   {
@@ -44,6 +46,10 @@ export const meals: Slot[] = [
       { id: 'l-paneer', name: 'Paneer sabzi + 2 roti + salad', portion: '100 g paneer', kcal: 570, p: 26, c: 55, f: 26, fib: 9, tags: ['calcium'] },
       { id: 'l-soya', name: 'Soya-veg pulao + raita', portion: '40 g soya · 60 g rice', kcal: 550, p: 30, c: 72, f: 12, fib: 8, tags: ['iron', 'zinc', 'calcium'] },
       { id: 'l-chole', name: 'Chole + 2 roti + salad', portion: '1 katori chole', kcal: 470, p: 17, c: 76, f: 11, fib: 13, tags: ['iron'] },
+      { id: 'l-soyafried', name: 'Soya fried rice, full: peanuts, potato, matar + curd', portion: '60 g rice · 75 g soya (dry) · 100 g potato · 50 g matar · 25 g peanuts · 200 g curd · 1 tsp oil', kcal: 928, p: 62, c: 117, f: 24.5, fib: 19, tags: ['iron', 'zinc', 'calcium', 'b12'] },
+      { id: 'l-soyafried-l', name: 'Soya fried rice, light: matar + curd', portion: '60 g rice · 50 g soya (dry) · 50 g matar · 200 g curd · 1 tsp oil', kcal: 622, p: 41, c: 88, f: 12, fib: 11, tags: ['iron', 'zinc', 'calcium', 'b12'] },
+      { id: 'l-lowfat', name: 'Low-fat paneer + dal + 2 roti + salad', portion: '100 g low-fat paneer · 1 katori dal · 1 tsp oil', kcal: 610, p: 36, c: 72, f: 20, fib: 12, tags: ['calcium', 'iron'] },
+      { id: 'l-chanatofu', name: 'Kala chana + tofu rice bowl + curd', portion: '50 g chana (dry) · 100 g tofu · 50 g rice · 150 g curd · 1 tsp oil', kcal: 666, p: 35, c: 85, f: 21, fib: 12, tags: ['iron', 'zinc', 'calcium', 'b12'] },
     ],
   },
   {
@@ -54,6 +60,7 @@ export const meals: Slot[] = [
       { id: 'p-shakar', name: 'Boiled shakarkandi + chaat masala', portion: '150 g', kcal: 130, p: 2.4, c: 30, f: 0.2, fib: 4.5 },
       { id: 'p-poha', name: 'Small veg poha', portion: '30 g dry', kcal: 160, p: 3.5, c: 25, f: 5, fib: 1.5, tags: ['iron'] },
       { id: 'p-apple', name: 'Apple + chaas', portion: '1 apple · 200 ml', kcal: 135, p: 2.5, c: 28, f: 2, fib: 4.4, tags: ['calcium'] },
+      { id: 'p-banana', name: 'Banana only', portion: '1 medium · 40–50 min before gym', kcal: 105, p: 1.3, c: 27, f: 0.4, fib: 3 },
     ],
   },
   {
@@ -64,6 +71,7 @@ export const meals: Slot[] = [
       { id: 'w-tikka', name: 'Paneer tikka (air-fried) + mint chutney', portion: '100 g paneer', kcal: 280, p: 18, c: 5, f: 20, fib: 1, tags: ['calcium'] },
       { id: 'w-soya', name: 'Soya chunk chaat', portion: '40 g dry', kcal: 185, p: 21, c: 17, f: 3.5, fib: 6, tags: ['iron', 'zinc'] },
       { id: 'w-hung', name: 'Hung curd + honey', portion: '200 g · 1 tbsp', kcal: 260, p: 20, c: 25, f: 10, fib: 0, tags: ['calcium', 'b12'] },
+      { id: 'w-whey', name: 'Whey in water (+ creatine)', portion: '1 scoop', kcal: 120, p: 24, c: 3, f: 1.5, fib: 0 },
     ],
   },
   {
@@ -74,6 +82,10 @@ export const meals: Slot[] = [
       { id: 'd-khichdi', name: 'Moong dal khichdi + curd + salad', portion: '50 g rice · 40 g dal', kcal: 475, p: 18, c: 74, f: 10, fib: 6, tags: ['calcium', 'b12'] },
       { id: 'd-tofu', name: 'Tofu-veg stir-fry + 1 roti', portion: '150 g tofu', kcal: 413, p: 30, c: 36, f: 19, fib: 7, tags: ['calcium', 'iron'] },
       { id: 'd-besan', name: 'Besan chilla ×2 + curd + salad', portion: '60 g besan', kcal: 378, p: 16, c: 42, f: 14, fib: 8.5, tags: ['iron'] },
+      { id: 'd-moongtofu', name: 'Moong dal + tofu + 1 roti + salad', portion: '50 g dal (dry) · 100 g tofu · 1 tsp oil', kcal: 488, p: 32, c: 60, f: 15, fib: 14, tags: ['iron', 'calcium'] },
+      { id: 'd-rajmapaneer', name: 'Rajma + low-fat paneer + 1 roti + salad', portion: '1 katori rajma · 100 g low-fat paneer', kcal: 525, p: 34, c: 61, f: 15.5, fib: 13, tags: ['iron', 'zinc', 'calcium'] },
+      { id: 'd-chanapaneer', name: 'Kala chana + paneer + 1 roti + salad', portion: '50 g chana (dry) · 50 g paneer · 1 tsp oil', kcal: 486, p: 23, c: 57, f: 18, fib: 13, tags: ['iron', 'zinc', 'calcium'] },
+      { id: 'd-choletofu', name: 'Chole + tofu + 1 roti + salad', portion: '1 katori chole · 100 g tofu', kcal: 509, p: 30, c: 61, f: 17.5, fib: 14, tags: ['iron', 'calcium'] },
     ],
   },
   {

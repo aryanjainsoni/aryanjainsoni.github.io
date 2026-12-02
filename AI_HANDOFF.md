@@ -261,7 +261,7 @@ decisions that are truly mine.
 3. Gym — status: built and live. Notebook: keep adding chapters as I learn (ask me what to add).
    Next build ideas I liked: phase engine (habit phase → fat loss → diet break → finish), Sunday weekly
    check-in "coach", sleep tracker, gym-day carbs, workout log with progressive overload. Lock/encryption details are under "HOW THINGS WORK → Gym lock".
-   Still to add: my old diet plan (photo) merged into src/data/meals.ts; my exact supplements; my workout
+   Still to add: my personalised diet plan (old chart already merged into src/data/meals.ts; ask me for my vitamin report first); my exact supplements; my workout
    plan as a new Workout section (aesthetic V-shape, 60-min strength + incline walk); fingerprint on my
    Android phone failed (NotReadableError from Android credential manager, Chrome 158) — added a retry
    that registers without PRF eval and reads PRF at sign-in; ask me if it works now;
@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-02: Diet library (meals.ts) — old-chart meals merged (overnight oats, soya fried rice; full + light), 4 new dinners and 2 more lunches, whey in water, banana pre-workout. Slots and times unchanged. The full personalised plan (vitamin report, supplements) is still to do.
 - 2026-12-02: Rahasya wish form — clearer labels: 'Target month (blank = Someday)', 'Exact target date (only if you know the day)'.
 - 2026-12-02: Rahasya — REPLACES the continuation pages below: one wish = one page, always (story + dates + photo together). `fitWish()` shrinks the ink, then the photo; an extra-long story scrolls inside the page. Wish pages have no running header (text starts at the top); wax seal moved to the photo corner so it never covers text.
 - 2026-12-02: Rahasya book — long wishes are never cut: why/notes/steps flow onto '· continued' pages (`wishPages()` in bucket.ts; date ledger + memory photo sit on the last one). Old 3-line notes / 4-step limits removed.
