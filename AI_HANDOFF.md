@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-02: Diet slot times for an evening gym session of about 2 h — post-workout 19:30 (was 18:30), dinner 21:00 (was 20:45).
 - 2026-12-02: Diet library (meals.ts) — old-chart meals merged (overnight oats, soya fried rice; full + light), 4 new dinners and 2 more lunches, whey in water, banana pre-workout. Slots and times unchanged. The full personalised plan (vitamin report, supplements) is still to do.
 - 2026-12-02: Rahasya wish form — clearer labels: 'Target month (blank = Someday)', 'Exact target date (only if you know the day)'.
 - 2026-12-02: Rahasya — REPLACES the continuation pages below: one wish = one page, always (story + dates + photo together). `fitWish()` shrinks the ink, then the photo; an extra-long story scrolls inside the page. Wish pages have no running header (text starts at the top); wax seal moved to the photo corner so it never covers text.

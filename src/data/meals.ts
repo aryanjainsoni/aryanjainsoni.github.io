@@ -64,7 +64,7 @@ export const meals: Slot[] = [
     ],
   },
   {
-    id: 'post', name: 'Post-workout', time: '18:30',
+    id: 'post', name: 'Post-workout', time: '19:30',
     options: [
       { id: 'w-whey-b', name: 'Whey in water + banana (+ creatine)', portion: '1 scoop · 1 banana', kcal: 225, p: 25, c: 30, f: 2, fib: 3 },
       { id: 'w-whey-m', name: 'Whey in milk (+ creatine)', portion: '1 scoop · 250 ml toned', kcal: 270, p: 32, c: 15, f: 9, fib: 0, tags: ['calcium', 'b12'] },
@@ -75,7 +75,7 @@ export const meals: Slot[] = [
     ],
   },
   {
-    id: 'dinner', name: 'Dinner', time: '20:45',
+    id: 'dinner', name: 'Dinner', time: '21:00',
     options: [
       { id: 'd-dal', name: '2 roti + dal + sabzi + salad', portion: 'regular plate', kcal: 534, p: 20, c: 82, f: 14, fib: 16, tags: ['iron'] },
       { id: 'd-bhurji', name: 'Paneer bhurji + 2 roti + salad', portion: '100 g paneer', kcal: 570, p: 26, c: 55, f: 26, fib: 9, tags: ['calcium'] },
