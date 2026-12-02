@@ -1,7 +1,7 @@
 ---
 // HOME → EXPLORE (phones only, for now): square tiles, each with a LIVE 3D object built in CSS from the site's own art —
 // Pitārā (a chest whose lid opens with sparks), Sādhana (a dumbbell), Yantra (the brass disc: front · back · rim),
-// Rahasya (the sealed book: 6 faces), Panchāng (a desk calendar with today's date), Help (a copper coin).
+// Rahasya (the sealed book: 6 faces), Panchāng (the copper calendar plaque with today's date), Help (a copper coin).
 // Idle: each turns slowly. Touch-drag: spin it any way, 360°, it coasts and settles. Tap: open the page.
 // Owner phones also get Insights. Desktop keeps these in the header; if this works well we'll add it there too.
 const rim = (n: number) => [...Array(n)].map((_, i) => i);
@@ -29,7 +29,7 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
     </span></span><b>Rahasya</b><small>The sealed pages 🔒</small></a>
 
     <button type="button" class="xt" data-cal-open data-xt><span class="xs"><span class="xo cal">
-      <span class="cl-f"><i data-xg-m>NOV</i><b data-xg-d>30</b><small data-xg-w>MON</small></span><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f tp"></i><i class="f bt"></i>
+      {rim(5).map((i) => <i class="ly" style={`--i:${i}`}></i>)}<span class="cl-f"><b data-xg-d>30</b></span><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f tp"></i><i class="f bt"></i>
     </span></span><b>Panchāng</b><small>Phone reminders</small></button>
 
     <button type="button" class="xt" data-help-open data-xt data-visitor-sec><span class="xs"><span class="xo coin help">
@@ -45,7 +45,7 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
 <script is:inline>
   (function () {
     var d = new Date(), q = function (s) { return document.querySelector(s); };
-    if (q('[data-xg-m]')) { q('[data-xg-m]').textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase(); q('[data-xg-d]').textContent = d.getDate(); q('[data-xg-w]').textContent = d.toLocaleString('en', { weekday: 'short' }).toUpperCase(); }
+    if (q('[data-xg-d]')) q('[data-xg-d]').textContent = d.getDate();
   })();
 </script>
 <script>
@@ -155,18 +155,17 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
   .db-pl i { left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; transform: translateZ(calc((var(--z) - 2) * 2px));
     background: radial-gradient(circle, #d6d6d6 0 3px, #2a2622 3.5px 9px, #1a1715 9px 14px, #c98a4a 14.5px 16px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
 
-  /* ---- DESK CALENDAR (Panchāng): today's date on the front, pages on the sides, rings on top ---- */
-  .cal { --W: 52px; --H: 56px; --D: 12px; width: var(--W); height: var(--H); }
-  .cal .f, .cl-f { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-  .cl-f { inset: 0; display: grid; grid-template-rows: 15px 1fr 11px; border-radius: 7px; overflow: hidden; background: #fbf7f1; transform: translateZ(calc(var(--D) / 2)); box-shadow: inset 0 -2px 0 rgba(0,0,0,.08); text-align: center; }
-  .cl-f i { position: static !important; font: 800 9px/15px 'Inter', sans-serif; font-style: normal; color: #fff; background: linear-gradient(180deg, #e8553a, #c43a24); letter-spacing: .06em; }
-  .cl-f b { font: 700 24px/1 'Inter', sans-serif; color: #2a1a10; align-self: center; } .cl-f small { font: 700 7px 'Inter', sans-serif; color: #c43a24; letter-spacing: .1em; }
-  .cal .bk { inset: 0; border-radius: 7px; background: #e9dfd2; transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
-  .cal .lf, .cal .rt { left: 50%; top: 0; width: var(--D); height: var(--H); margin-left: calc(var(--D) / -2); background: repeating-linear-gradient(90deg, #f4ede2 0 1px, #d9cdbd 1px 2px); }
-  .cal .lf { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2)); } .cal .rt { transform: rotateY(90deg) translateZ(calc(var(--W) / 2)); }
-  .cal .tp, .cal .bt { left: 0; top: 50%; width: var(--W); height: var(--D); margin-top: calc(var(--D) / -2); background: #c43a24; }
-  .cal .tp { transform: rotateX(90deg) translateZ(calc(var(--H) / 2)); background: repeating-linear-gradient(90deg, #c43a24 0 8px, #d8d8d8 8px 11px, #c43a24 11px 14px); }
-  .cal .bt { transform: rotateX(-90deg) translateZ(calc(var(--H) / 2)); filter: brightness(.6); }
+  /* ---- PANCHĀNG: the copper calendar plaque (same photos as the header icon), today's date glowing in its panel ---- */
+  .cal { --W: 56px; --H: 64px; --D: 9px; --B: 4.6px; width: var(--W); height: var(--H); }
+  .cal .f, .cl-f { backface-visibility: hidden; -webkit-backface-visibility: hidden; background-size: 100% 100%; }
+  .cl-f { inset: 0; background-image: url('/brand/panchang/front.webp'); transform: translateZ(calc(var(--D) / 2)); }
+  .cl-f b { position: absolute; left: 27%; right: 27%; border-radius: 2px; background: rgba(34,13,3,.6); top: 46%; bottom: 13%; margin: 0; display: grid; place-content: center; font: 800 23px/1 'Inter', sans-serif; letter-spacing: -.04em; color: #ffe3ad; text-shadow: 0 0 6px rgba(255,170,70,.95), 0 1px 1px rgba(50,20,5,.9); }
+  .cal .bk { inset: 0; background-image: url('/brand/panchang/back.webp'); transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
+  .cal .lf, .cal .rt { left: 50%; top: calc(var(--B) + 2.5px); bottom: 2.5px; width: var(--D); margin-left: calc(var(--D) / -2); background-image: url('/brand/panchang/edge.webp'); }
+  .cal .lf { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2 - .5px)); } .cal .rt { transform: rotateY(90deg) translateZ(calc(var(--W) / 2 - .5px)); }
+  .cal .tp, .cal .bt { left: 3px; right: 3px; height: var(--D); background: linear-gradient(180deg, #a8683c 0 2px, #5a4029 2px calc(100% - 2px), #a8683c calc(100% - 2px)); }
+  .cal .tp { top: calc(var(--B) - var(--D) / 2 + .5px); transform: rotateX(90deg); } .cal .bt { bottom: calc(var(--D) / -2 + .5px); transform: rotateX(-90deg); filter: brightness(.6); }
+  .cal .ly { inset: calc(var(--B) + .5px) .5px .5px; border-radius: 4px; background: #6d4a30; transform: translateZ(calc((var(--i) - 2) * 1.9px)); }
 
   @media (prefers-reduced-motion: reduce) { .xo, .ch-lid, .ch-glow, .sp { animation: none !important; } }
   :global(html.calm) .xo, :global(html.calm) .ch-lid, :global(html.calm) .sp { animation: none !important; }

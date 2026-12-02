@@ -215,6 +215,8 @@ function openCal() {
   calFocus = document.activeElement as HTMLElement;
   renderReminders(); renderVRem();
   const t = $('[data-cal-today]', cal); if (t) t.textContent = 'Today · ' + new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  const now = new Date(), put = (k: string, v: string) => { const e = $(`[data-pc-${k}]`, cal); if (e) e.textContent = v; };
+  put('d', String(now.getDate())); put('m', now.toLocaleString('en', { month: 'long' })); put('w', now.toLocaleString('en', { weekday: 'long' }));
   cal.hidden = false; calScrim.hidden = false;
   requestAnimationFrame(() => { cal.classList.add('in'); calScrim.classList.add('in'); });
   document.documentElement.classList.add('sd-open');

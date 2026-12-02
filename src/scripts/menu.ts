@@ -25,7 +25,7 @@ if (btn && panel) {
 // YANTRA 3D disc (header). Hover opens it; the open disc tilts toward the mouse (--rx/--ry, ±14°).
 // Hold the mouse (or move while pressed) and drag → spin it freely, 360° any way (--ax/--ay); let go → it keeps turning
 // and slows down (momentum). A real drag cancels the click; a plain click opens Yantra. Leaving → eases back to the front.
-// The same controller drives the Rahasya 3D book (.bucketbtn → .bk).
+// The same controller drives the Rahasya 3D book (.bucketbtn → .bk) and the Panchāng plaque (.calbtn → .pc).
 function spin3d(yb: HTMLElement | null, inner: string) {
   if (!yb || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const disc = yb.querySelector<HTMLElement>(inner)!;
@@ -67,7 +67,7 @@ function spin3d(yb: HTMLElement | null, inner: string) {
   };
   disc.addEventListener('pointerup', release);
   disc.addEventListener('pointercancel', release);
-  yb.addEventListener('click', (e) => { if (moved) { e.preventDefault(); moved = false; } }); // a drag is not a click
+  yb.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopImmediatePropagation(); moved = false; } }, true); // a drag is not a click
   const close = () => { // back to the front, the short way round
     ax = ((ax % 360) + 540) % 360 - 180; ay = ((ay % 360) + 540) % 360 - 180;
     yb.classList.add('coasting'); set('--ax', ax); set('--ay', ay);
@@ -77,3 +77,4 @@ function spin3d(yb: HTMLElement | null, inner: string) {
 }
 spin3d(document.querySelector<HTMLElement>('.yantrabtn'), '.yt');
 spin3d(document.querySelector<HTMLElement>('.bucketbtn'), '.bk');
+spin3d(document.querySelector<HTMLElement>('.calbtn'), '.pc');
