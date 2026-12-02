@@ -122,7 +122,7 @@ export const goals = {
     { id: 'd-morning-weigh-in', name: 'Morning weigh-in', cat: 'Fitness', time: '07:00' },
     { id: 'd-gym', name: 'Gym', cat: 'Fitness', time: '17:30' },
     { id: 'd-diet-plan-followed', name: 'Diet plan followed', cat: 'Nutrition' },
-    { id: 'd-protein-creatine', name: 'Protein & creatine', cat: 'Nutrition', time: '18:30' },
+    { id: 'd-protein-creatine', name: 'Protein & creatine', cat: 'Nutrition', time: '19:30' },
     { id: 'd-supplements', name: 'Supplements', cat: 'Nutrition', time: '09:15' },
     { id: 'd-skin-care', name: 'Skin care', cat: 'Skincare', time: '22:00' },
     { id: 'd-108-jain-mala', name: '108 Jain mala', cat: 'Spiritual', time: '06:30' },
