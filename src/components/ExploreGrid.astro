@@ -159,7 +159,7 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
   .cal { --W: 56px; --H: 64px; --D: 9px; --B: 4.6px; width: var(--W); height: var(--H); }
   .cal .f, .cl-f { backface-visibility: hidden; -webkit-backface-visibility: hidden; background-size: 100% 100%; }
   .cl-f { inset: 0; background-image: url('/brand/panchang/front.webp'); transform: translateZ(calc(var(--D) / 2)); }
-  .cl-f b { position: absolute; left: 27%; right: 27%; border-radius: 2px; background: rgba(34,13,3,.6); top: 46%; bottom: 13%; margin: 0; display: grid; place-content: center; font: 800 23px/1 'Inter', sans-serif; letter-spacing: -.04em; color: #ffe3ad; text-shadow: 0 0 6px rgba(255,170,70,.95), 0 1px 1px rgba(50,20,5,.9); }
+  .cl-f b { position: absolute; left: 27%; right: 27%; top: 46%; bottom: 13%; margin: 0; display: grid; place-content: center; font: 700 24px/1 'Cinzel', 'Fraunces', serif; letter-spacing: -.04em; color: #000; -webkit-text-stroke: .5px #000; filter: url(#carve-s); }
   .cal .bk { inset: 0; background-image: url('/brand/panchang/back.webp'); transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
   .cal .lf, .cal .rt { left: 50%; top: calc(var(--B) + 2.5px); bottom: 2.5px; width: var(--D); margin-left: calc(var(--D) / -2); background-image: url('/brand/panchang/edge.webp'); }
   .cal .lf { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2 - .5px)); } .cal .rt { transform: rotateY(90deg) translateZ(calc(var(--W) / 2 - .5px)); }

@@ -78,6 +78,36 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     {import.meta.env.PROD && <script is:inline data-goatcounter="https://aryanjain.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>}
   </head>
   <body>
+    <!-- PANCHĀNG date = chiselled, not printed: dark recess (metal shows through) + inner shadow on the upper edge + lit lower lip -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <filter id="carve" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="4" result="n"/>
+        <feDisplacementMap in="SourceAlpha" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="t"/>
+        <feFlood flood-color="#3a1a0a" flood-opacity=".62"/><feComposite in2="t" operator="in" result="cut"/>
+        <feOffset in="t" dx="1.1" dy="2.2"/><feGaussianBlur stdDeviation="0.9" result="o"/>
+        <feComposite in="t" in2="o" operator="out" result="in"/><feFlood flood-color="#140601" flood-opacity=".95"/><feComposite in2="in" operator="in" result="shade"/>
+        <feOffset in="t" dx="0.78" dy="1.3" result="d"/><feComposite in="d" in2="t" operator="out" result="lip"/><feFlood flood-color="#ffce9a" flood-opacity=".6"/><feComposite in2="lip" operator="in" result="light"/>
+        <feMerge><feMergeNode in="light"/><feMergeNode in="cut"/><feMergeNode in="shade"/></feMerge>
+      </filter>
+      <filter id="carve-s" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="4" result="n"/>
+        <feDisplacementMap in="SourceAlpha" in2="n" scale="0.6" xChannelSelector="R" yChannelSelector="G" result="t"/>
+        <feFlood flood-color="#35170a" flood-opacity=".86"/><feComposite in2="t" operator="in" result="cut"/>
+        <feOffset in="t" dx="0.45" dy="0.9"/><feGaussianBlur stdDeviation="0.4" result="o"/>
+        <feComposite in="t" in2="o" operator="out" result="in"/><feFlood flood-color="#140601" flood-opacity=".95"/><feComposite in2="in" operator="in" result="shade"/>
+        <feOffset in="t" dx="0.42" dy="0.7" result="d"/><feComposite in="d" in2="t" operator="out" result="lip"/><feFlood flood-color="#ffce9a" flood-opacity=".75"/><feComposite in2="lip" operator="in" result="light"/>
+        <feMerge><feMergeNode in="light"/><feMergeNode in="cut"/><feMergeNode in="shade"/></feMerge>
+      </filter>
+      <filter id="carve-leaf" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="4" result="n"/>
+        <feDisplacementMap in="SourceAlpha" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="t"/>
+        <feFlood flood-color="#1c0b03" flood-opacity=".88"/><feComposite in2="t" operator="in" result="cut"/>
+        <feOffset in="t" dx="0.6" dy="1.2"/><feGaussianBlur stdDeviation="0.6" result="o"/>
+        <feComposite in="t" in2="o" operator="out" result="in"/><feFlood flood-color="#140601" flood-opacity=".95"/><feComposite in2="in" operator="in" result="shade"/>
+        <feOffset in="t" dx="0.54" dy="0.9" result="d"/><feComposite in="d" in2="t" operator="out" result="lip"/><feFlood flood-color="#ffce9a" flood-opacity=".45"/><feComposite in2="lip" operator="in" result="light"/>
+        <feMerge><feMergeNode in="light"/><feMergeNode in="cut"/><feMergeNode in="shade"/></feMerge>
+      </filter>
+    </svg>
     <div class="spotlight" aria-hidden="true"></div>
 
     <header class="top">
@@ -824,8 +854,8 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .pc-l:nth-child(1), .pc-l:nth-child(7) { background: #a8683c; }
   .pc-ring { position: absolute; top: 0; left: 0; width: 30px; height: 24px; margin-left: -15px; border: 4px solid #a9683d; border-color: #d39662 #a9683d #7a4526; border-radius: 50%; transform: rotateY(90deg); }
   .pc-ring.a { left: 19.6%; } .pc-ring.b { left: 80.4%; }
-  .pc-date { position: absolute; left: 27%; right: 27%; top: 46%; bottom: 13%; display: grid; place-content: center; justify-items: center; border-radius: 3px; background: rgba(34,13,3,.72); color: #fff0cf; text-shadow: 0 0 10px rgba(255,170,70,.95), 0 2px 2px rgba(50,20,5,.9); }
-  .pc-date b { font: 800 60px/1 'Inter', sans-serif; letter-spacing: -.04em; transition: font-size .4s; } .pc-date small { display: none; font: 800 13px/1.1 'Inter', sans-serif; letter-spacing: .12em; }
+  .pc-date { position: absolute; left: 27%; right: 27%; top: 46%; bottom: 13%; display: grid; place-content: center; justify-items: center; color: #000; filter: url(#carve); }
+  .pc-date b { font: 700 62px/1 'Cinzel', 'Fraunces', serif; letter-spacing: -.04em; -webkit-text-stroke: 1.5px #000; } .pc-date small { display: none; font: 700 14px/1.1 'Cinzel', serif; letter-spacing: .1em; }
   .pc-shadow { position: absolute; left: 8%; right: 8%; bottom: -11%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); filter: blur(6px); opacity: 0; transform: translateZ(-60px); transition: opacity .6s; }
   .pc-sp { position: absolute; left: 50%; top: 40%; width: 4px; height: 4px; border-radius: 50%; background: #ffd9a0; box-shadow: 0 0 8px 3px rgba(255,160,80,.85); opacity: 0; pointer-events: none; }
   @media (hover: hover) and (pointer: fine) {
@@ -833,7 +863,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     .calbtn.dragging .pc { cursor: grabbing; }
     .pc::after { content: ''; position: absolute; left: 25%; width: 50%; top: -74px; height: 76px; } /* bridge from the button down to the open plaque */
     :is(.calbtn:hover, .calbtn:focus-visible, .calbtn.open) .pc-spin { animation: ytopen 1s cubic-bezier(.2,.8,.25,1) both; }
-    :is(.calbtn:hover, .calbtn:focus-visible, .calbtn.open) .pc-date b { font-size: 42px; }
+    :is(.calbtn:hover, .calbtn:focus-visible, .calbtn.open) .pc-date b { font-size: 46px; -webkit-text-stroke-width: .6px; }
     :is(.calbtn:hover, .calbtn:focus-visible, .calbtn.open) .pc-date small { display: block; }
     :is(.calbtn:hover, .calbtn:focus-visible, .calbtn.open) .pc-shadow { opacity: 1; }
     :is(.calbtn:hover, .calbtn.open) .pc-sp { animation: ytspark 2.6s ease-out infinite; }
@@ -845,8 +875,8 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   .pc-hero { position: relative; width: 190px; aspect-ratio: 560 / 598; margin: 2px auto 16px; perspective: 700px; }
   .pc-hero img { position: absolute; display: block; } .pc-hero .op { inset: 0; width: 100%; height: 100%; }
   .pc-hero .cv { left: 5.3%; top: 3.7%; width: 89.9%; height: 95.6%; transform-origin: 50% 9%; opacity: 0; pointer-events: none; }
-  .pc-hero p { position: absolute; left: 19%; right: 20%; top: 40%; bottom: 19%; margin: 0; display: grid; place-content: center; justify-items: center; color: #ffedc9; text-shadow: 0 0 12px rgba(255,170,70,.55), 0 1px 3px rgba(35,14,2,.95); }
-  .pc-hero p b { font: 700 46px/1 'Fraunces', serif; } .pc-hero p span { font: 700 13px/1.25 'Inter', sans-serif; }
+  .pc-hero p { position: absolute; left: 19%; right: 20%; top: 40%; bottom: 19%; margin: 0; display: grid; place-content: center; justify-items: center; color: #000; filter: url(#carve-leaf); }
+  .pc-hero p b { font: 700 50px/1 'Cinzel', 'Fraunces', serif; } .pc-hero p span { font: 700 14px/1.3 'Cinzel', 'Fraunces', serif; -webkit-text-stroke: .3px #000; }
   .cal-sd:global(.in) .pc-hero .cv { animation: pclift 1.1s .25s cubic-bezier(.5,0,.3,1) both; }
   @keyframes pclift { 0% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: rotateX(82deg); } }
   @media (prefers-reduced-motion: reduce) { .cal-sd .pc-hero .cv { animation: none !important; } }
