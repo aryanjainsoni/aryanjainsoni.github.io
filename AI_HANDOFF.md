@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-02: Rahasya book — long wishes are never cut: why/notes/steps flow onto '· continued' pages (`wishPages()` in bucket.ts; date ledger + memory photo sit on the last one). Old 3-line notes / 4-step limits removed.
 - 2026-12-02: profile.ts dates — football 2016–20 + Champions League Dec 2018, drawing published Oct 2019/Feb 2020, carrom Sep 2024, 3D printing 8–9 Mar 2025; gym lifelong; Aletheia AI removed.
 - 2026-12-01 · LIVE LEETCODE v2 (supabase/leetcode.sql — run in Supabase; adds lc_cache.recent/qreq_*, lc_q cache): leetcode_live() now also returns the last 20 accepted problems with difficulty + topic tags. Daily Log auto-fills 'DSA / LeetCode' (Title (Easy) — Pattern: idea, for today's IST date) and 'One thing I learned' (top pattern of the day) — auto: 'dsa' / 'til' in dailyLog.ts; PATTERN map in log.astro.
 - 2026-11-30 · Daily Log: headline is auto-suggested (auto: 'headline' in dailyLog.ts) from the day — latest GitHub commit idea, LeetCode count (now LIVE via leetcode_live), gym / PR, TIL, LinkedIn post, goals %, steps — and keeps updating until edited; 4 alternative ideas as tap-chips (#hl-sug).
