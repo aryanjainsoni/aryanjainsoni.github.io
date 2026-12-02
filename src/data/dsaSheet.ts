@@ -226,6 +226,27 @@ export const topics: Topic[] = [
 
 // Solves already known on 2 Dec 2026 (LeetCode only shows the last 20, so these are kept here for good): slug → date (IST).
 export const known: Record<string, string> = {
+  // the 20 older ones, read from Aryan's own leetcode.com/progress on 2 Dec 2026 (all 40 are now here)
+  'smallest-even-multiple': '2026-03-16',
+  'maximize-the-confusion-of-an-exam': '2026-03-18',
+  'container-with-most-water': '2026-08-13',
+  'rotting-oranges': '2026-08-17',
+  'middle-of-the-linked-list': '2026-09-10',
+  'seat-reservation-manager': '2026-09-11',
+  'median-of-two-sorted-arrays': '2026-11-26',
+  'longest-substring-without-repeating-characters': '2026-11-26',
+  'add-two-numbers': '2026-11-26',
+  'two-sum': '2026-11-26',
+  'palindrome-number': '2026-11-27',
+  'string-to-integer-atoi': '2026-11-27',
+  'reverse-integer': '2026-11-27',
+  'zigzag-conversion': '2026-11-27',
+  'longest-palindromic-substring': '2026-11-27',
+  '3sum': '2026-11-28',
+  'longest-common-prefix': '2026-11-28',
+  'roman-to-integer': '2026-11-28',
+  'integer-to-roman': '2026-11-28',
+  'regular-expression-matching': '2026-11-28',
   '3sum-closest': '2026-11-29',
   'valid-parentheses': '2026-11-29',
   'letter-combinations-of-a-phone-number': '2026-11-29',
@@ -250,6 +271,15 @@ export const known: Record<string, string> = {
 
 // Known solves that are NOT in the sheet: slug → [LeetCode number, title, difficulty, LeetCode topics]. Newer ones are found automatically.
 export const knownExtra: Record<string, [number, string, string, string[]]> = {
+  'integer-to-roman': [12, 'Integer to Roman', 'Medium', ['Hash Table', 'Math', 'String']],
+  'string-to-integer-atoi': [8, 'String to Integer (atoi)', 'Medium', ['String']],
+  'reverse-integer': [7, 'Reverse Integer', 'Medium', ['Math']],
+  'zigzag-conversion': [6, 'Zigzag Conversion', 'Medium', ['String']],
+  'longest-palindromic-substring': [5, 'Longest Palindromic Substring', 'Medium', ['Two Pointers', 'String', 'Dynamic Programming', 'Manacher']],
+  'median-of-two-sorted-arrays': [4, 'Median of Two Sorted Arrays', 'Hard', ['Array', 'Binary Search', 'Divide and Conquer']],
+  'seat-reservation-manager': [1845, 'Seat Reservation Manager', 'Medium', ['Design', 'Heap (Priority Queue)']],
+  'maximize-the-confusion-of-an-exam': [2024, 'Maximize the Confusion of an Exam', 'Medium', ['String', 'Binary Search', 'Sliding Window', 'Prefix Sum']],
+  'smallest-even-multiple': [2413, 'Smallest Even Multiple', 'Easy', ['Math', 'Number Theory']],
   '3sum-closest': [16, '3Sum Closest', 'Medium', ['Array', 'Two Pointers', 'Sorting']],
   '4sum': [18, '4Sum', 'Medium', ['Array', 'Two Pointers', 'Sorting']],
   'letter-combinations-of-a-phone-number': [17, 'Letter Combinations of a Phone Number', 'Medium', ['Hash Table', 'String', 'Backtracking']],
