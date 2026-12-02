@@ -1,4 +1,4 @@
-// ONE master volume for every sound on the site (Basecamp music, notebook page-flip, Rahasya cove).
+// ONE master volume for every sound on the site (notebook page-flip, Rahasya cove).
 // Saved in this browser as "pref:volume" (0–100, default 60), so it is exactly the same on the next visit.
 // It is the SITE's own level: the laptop's volume keys still change overall loudness (a website can't read or
 // block them), but they never change this number.

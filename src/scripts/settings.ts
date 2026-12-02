@@ -1,6 +1,6 @@
 // SETTINGS drawer — opened from the gear icon (top-left). Preferences live in this browser:
 //   theme (light/dark, or removed = follow the system) · pref:motion · pref:glow · smart:off · gym:sound
-// Pages react through window events: 'ascent:music' (Gym music), 'ascent:motion' (Gym live icons),
+// Pages react through window events: 'ascent:music' (book sounds), 'ascent:motion' (Gym live icons),
 // 'ascent:prefs' (targets, units, privacy, calm, text size — see src/lib/prefs.ts).
 import { prefs, setPrefs, fmtTime, daysSinceBackup, applyRoot, type Prefs } from '../lib/prefs';
 import { goals as GOAL_DEFAULTS } from '../data/profile';
@@ -265,10 +265,9 @@ applyRoot();
 sync();
 
 // ---- Site sound switch in the header (every page) ----
-// On Basecamp the page's music engine owns the button ([data-music-host]); everywhere else this sets the one
-// preference that every sound on the site obeys (Basecamp music, notebook page-flip, bucket cove ambience).
+// One preference (gym:sound) that the notebook page-flip and the Rahasya cove ambience obey.
 const snd = document.getElementById('gym-sound');
-if (snd && !document.querySelector('[data-music-host]')) {
+if (snd) {
   const ui = () => { const on = localStorage.getItem('gym:sound') === 'on'; snd.classList.toggle('on', on); snd.setAttribute('aria-pressed', String(on)); snd.setAttribute('aria-label', on ? 'Sound on — turn off' : 'Sound off — turn on'); };
   snd.addEventListener('click', () => { const on = localStorage.getItem('gym:sound') !== 'on'; localStorage.setItem('gym:sound', on ? 'on' : 'off'); ui(); sync(); dispatchEvent(new CustomEvent('ascent:music', { detail: on })); });
   addEventListener('ascent:music', ui); addEventListener('storage', ui); ui();

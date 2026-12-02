@@ -144,13 +144,8 @@ decisions that are truly mine.
   White Doorway) + glass + white SVG glyph, each with its
   own tint (orbs array in gym.astro). All loop while visible; hover = bigger, brighter, 1.6× speed. Files:
   public/videos/gym/*.mp4 (+ .jpg posters), compressed with macOS avconvert PresetMediumQuality.
-- Gym music: per-tab royalty-free instrumentals from Pixabay (public/audio/gym/*.m4a, 96 kbps AAC via afconvert).
-  Off by default (round music-note icon; slash = off, choice saved as gym:sound); Web Audio crossfades when switching tabs.
-  Loudness: each track's RMS was measured and scaled to ~ -31 dBFS (gains map in gym.astro) + a limiter
-  (DynamicsCompressor). Note: a website can't override the laptop's own volume keys.
-  Tracks: Steps "Heroic Background Music" (EnergySound), Today "Morning Evening Piano & Strings" (WELC0MEИ0),
-  Plan "Ambient Music" (JonasBlakewood), Diet "New Age Nature" (Sonican), Body "Inspiring Epic" (AtlasAudio),
-  Notebook "Documentary Piano" (leberch).
+- Sādhana has NO background music (removed 2 Dec 2026, Aryan doesn't want it; something else may replace it — ask).
+  `gym:sound` now only controls the notebook page-flip and the Rahasya cove.
 - Gym page layout: Steps tab keeps the big hero; other tabs add `.head.compact` (smaller title, no lead) so the
   tab fits one laptop screen with only the footer below. Keep new Gym UI compact.
 - Gym Notebook (/gym/#guide): evidence-based guideline chapters. ONE FILE PER CHAPTER in src/content/guide/
@@ -274,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-02: Sādhana per-tab background music removed (engine + public/audio/gym/*, ~9 MB). Settings switch renamed 'Book sounds'.
 - 2026-12-02: Default goal 'Protein & creatine' moved 18:30 → 19:30 (after the evening gym).
 - 2026-12-02: Diet slot times for an evening gym session of about 2 h — post-workout 19:30 (was 18:30), dinner 21:00 (was 20:45).
 - 2026-12-02: Diet library (meals.ts) — old-chart meals merged (overnight oats, soya fried rice; full + light), 4 new dinners and 2 more lunches, whey in water, banana pre-workout. Slots and times unchanged. The full personalised plan (vitamin report, supplements) is still to do.

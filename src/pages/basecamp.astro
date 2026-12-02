@@ -31,9 +31,6 @@ const orbs: [string, string, string, string, string][] = [
   ['guide', 'Notebook', 'notebook', '#f3efe6', '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5v13"/>'],
 ];
 
-// Music loudness: each track measured (RMS) and scaled to the same quiet background level (~ -31 dBFS RMS)
-const gains: Record<string, number> = { steps: 0.108, today: 0.26, plan: 0.089, diet: 0.11, body: 0.197, notebook: 0.224 };
-
 const goal = site.stepGoal;
 const s = stepStats(await getEntries(), goal);
 const n = (x: number) => Math.round(x).toLocaleString('en-IN');
@@ -55,16 +52,16 @@ const wdNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s.weekday))] : '';
 ---
 <Base title="Sādhana" description="Aryan Jain's Sādhana (साधना) — the daily practice: habits, steps, training, diet and the notes behind them.">
-  <section class="head" data-music-host>
+  <section class="head">
     <div class="wrap">
       <p class="kicker">Sādhana · साधना</p>
       <h1>Strength is a <em>daily habit.</em></h1>
       <p class="lead">Every step logged, every day counted. Training since 2025 — this is the quiet part of the work.</p>
-      <!-- Round live-video icons: 3D loop (MotionSites free backgrounds) + glass + symbol. Each tab has its own colour and music. -->
+      <!-- Round live-video icons: 3D loop (MotionSites free backgrounds) + glass + symbol. Each tab has its own colour. -->
       <div class="orbbar">
         <div class="tabs orbs" role="tablist" aria-label="Gym sections">
           {orbs.map(([id, label, vid, tint, glyph], i) => (
-            <button role="tab" id={`tab-${id}`} aria-controls={`p-${id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={id} data-track={vid} data-gain={gains[vid]} style={`--tint:${tint}`}>
+            <button role="tab" id={`tab-${id}`} aria-controls={`p-${id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={id} style={`--tint:${tint}`}>
               {id === 'gym' ? (
                 <span class="orb depth" aria-hidden="true">
                   <img class="d-bg" src="/videos/gym/gym-bg.webp" alt="" width="460" height="460" decoding="async" />
@@ -277,7 +274,6 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
       const calmNow = () => sysCalm || localStorage.getItem('pref:motion') === 'off' || document.documentElement.classList.contains('calm'); // Settings → Live video icons / Calm mode
       const vidOf = (t) => t.querySelector('video');
       const play = (v) => { if (calmNow() || !v) return; if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); };
-      const orbPlay = () => { soundSwitch(); };
       const startOrbs = () => document.querySelectorAll('.orbs video').forEach(play);
       const motionSync = () => document.querySelectorAll('.orbs video').forEach((v) => (calmNow() ? v.pause() : play(v)));
       addEventListener('ascent:motion', motionSync); addEventListener('ascent:prefs', motionSync);
@@ -286,53 +282,6 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
         document.querySelectorAll('.orbs video').forEach((v) => io.observe(v));
         document.addEventListener('visibilitychange', () => { if (!document.hidden) startOrbs(); });
       }
-
-      // ---------- per-tab background music (off by default; crossfades when you switch tabs) ----------
-      const soundBtn = document.getElementById('gym-sound');
-      let actx = null, master = null, nowTrack = null, soundOn = localStorage.getItem('gym:sound') === 'on';
-      const tracks = {};
-      // site master volume (Settings / sound-button slider, saved as pref:volume; 60 = the original level)
-      const siteVol = () => { const n = Number(localStorage.getItem('pref:volume') ?? 60); const v = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 60; return Math.pow(v / 100, 1.7) / Math.pow(0.6, 1.7); };
-      addEventListener('ascent:volume', () => { if (!actx || !master) return; const t = actx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(siteVol(), t, 0.06); });
-      // fixed background level + limiter, so no track (or loud moment) ever jumps out
-      const ensureCtx = () => {
-        if (!actx) {
-          actx = new (window.AudioContext || window.webkitAudioContext)();
-          master = actx.createGain(); master.gain.value = siteVol();
-          const lim = actx.createDynamicsCompressor();
-          lim.threshold.value = -34; lim.knee.value = 8; lim.ratio.value = 10; lim.attack.value = 0.01; lim.release.value = 0.35;
-          master.connect(lim); lim.connect(actx.destination);
-        }
-        if (actx.state === 'suspended') actx.resume();
-      };
-      const gainOf = (name) => Number(tabs.find((t) => t.dataset.track === name)?.dataset.gain) || 0.12;
-      const trackFor = (name) => {
-        if (tracks[name]) return tracks[name];
-        const el = new Audio(`/audio/gym/${name}.m4a`); el.loop = true; el.preload = 'auto';
-        const g = actx.createGain(); g.gain.value = 0; actx.createMediaElementSource(el).connect(g); g.connect(master);
-        return (tracks[name] = { el, g });
-      };
-      const fade = (t, to, sec) => { const now = actx.currentTime; t.g.gain.cancelScheduledValues(now); t.g.gain.setValueAtTime(t.g.gain.value, now); t.g.gain.linearRampToValueAtTime(to, now + sec); };
-      const activeTrack = () => tabs.find((t) => t.getAttribute('aria-selected') === 'true')?.dataset.track;
-      function soundSwitch() {
-        if (!soundOn || !actx) return;
-        const name = activeTrack(); if (!name || name === nowTrack) return;
-        if (nowTrack && tracks[nowTrack]) { const old = tracks[nowTrack]; fade(old, 0, 1.2); setTimeout(() => { if (nowTrack !== old.name) old.el.pause(); }, 1300); old.name = nowTrack; }
-        const t = trackFor(name); t.name = name; t.el.play().catch(() => {}); fade(t, gainOf(name), 1.6); nowTrack = name;
-      }
-      const setSoundUi = () => { soundBtn.setAttribute('aria-pressed', String(soundOn)); soundBtn.setAttribute('aria-label', soundOn ? 'Music on — turn off' : 'Music off — turn on'); soundBtn.classList.toggle('on', soundOn); };
-      const soundStop = () => { Object.values(tracks).forEach((t) => { fade(t, 0, 0.8); setTimeout(() => t.el.pause(), 900); }); nowTrack = null; };
-      const setSound = (on) => {
-        soundOn = on; localStorage.setItem('gym:sound', soundOn ? 'on' : 'off'); setSoundUi();
-        if (soundOn) { ensureCtx(); soundSwitch(); } else if (actx) soundStop();
-        dispatchEvent(new Event('ascent:music-state')); // keep the Settings switch in sync
-      };
-      soundBtn.addEventListener('click', () => setSound(!soundOn));
-      addEventListener('ascent:music', (e) => setSound(!!e.detail)); // Settings → Background music
-      // remembered "on": browsers only allow audio after a tap/click, so start on the first interaction
-      if (soundOn) { const go = () => { ensureCtx(); soundSwitch(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
-      document.addEventListener('visibilitychange', () => { if (!actx) return; if (document.hidden) actx.suspend(); else if (soundOn) actx.resume(); });
-      setSoundUi();
 
       // ---------- tabs ----------
       const tabs = [...document.querySelectorAll('[data-tab]')];
@@ -346,7 +295,6 @@ const bestWd = s.weekday.some(Boolean) ? wdNames[s.weekday.indexOf(Math.max(...s
         const deep = /^#(nb-|guide\/)/.test(location.hash); // notebook deep links (#guide/p-5, #nb-<chapter>) are kept
         if (!(name === 'guide' && deep)) history.replaceState(null, '', name === 'steps' ? location.pathname : '#' + name);
         document.querySelector('.head')?.classList.toggle('compact', name !== 'steps');
-        orbPlay();
         if (name === 'steps') draw();
       };
       // orbs tilt in 3D toward the pointer; the picture inside shifts the other way (depth)
