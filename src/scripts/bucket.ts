@@ -250,54 +250,34 @@ function init(root: HTMLElement) {
     const y = Math.floor(m / 12), r2 = m % 12; return `${y} year${y > 1 ? 's' : ''}${r2 ? ` ${r2} month${r2 > 1 ? 's' : ''}` : ''} later`;
   }
   const CORNERS = '<span class="mc tl"></span><span class="mc tr"></span><span class="mc bl"></span><span class="mc br"></span>';
-  // A wish flows like real ink: whatever doesn't fit continues on the next page (nothing is ever cut off).
-  function wishPages(w: Wish, mount: (p: HTMLElement) => HTMLElement) {
-    const steps = w.steps.filter((s) => s.t.trim()), ok = steps.filter((s) => s.ok).length, res: HTMLElement[] = [];
-    let art!: HTMLElement, fresh = true;
-    const open = (head: string) => {
-      const p = page('wish', BOOK.title, catOf(w.cat).label + (res.length ? ' · continued' : '')), body = mount(p); res.push(p);
-      body.innerHTML = `<article class="wi ${w.done ? 'done' : ''}" data-wish="${esc(w.id)}">${head}</article>`; art = body.firstElementChild as HTMLElement; fresh = res.length > 1;
-    };
-    // layout boxes only (the tilted photo must not count); text leaves a line free for “turn the page”
-    const over = () => { const l = art.lastElementChild as HTMLElement; return l.offsetTop + l.offsetHeight > art.clientHeight + 1 - (l.classList.contains('wi-foot') ? 0 : r * .75); };
-    const more = () => open(`<p class="wi-cont">${esc(w.title)}</p>`);
-    const el = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
-    const put = (n: HTMLElement) => { art.append(n); if (over() && !fresh) { n.remove(); more(); art.append(n); } fresh = false; };
-    const text = (cls: string, str: string) => {
-      let rest = str.trim(), first = true;
-      while (rest) {
-        const n = document.createElement('p'); n.className = cls + (first ? '' : ' from'); n.textContent = rest; art.append(n);
-        if (!over()) { fresh = false; return; }
-        n.classList.add('cut');
-        const bits = rest.match(/\s*\S{1,24}/g)!; let lo = 0, hi = bits.length - 1;
-        while (lo < hi) { const m = Math.ceil((lo + hi) / 2); n.textContent = bits.slice(0, m).join(''); if (over()) hi = m - 1; else lo = m; }
-        if (!lo && fresh) lo = 1; // an empty page always takes something, so this can't loop forever
-        if (lo) { n.textContent = bits.slice(0, lo).join(''); rest = bits.slice(lo).join('').trimStart(); first = false; } else n.remove();
-        if (rest) more();
-      }
-    };
-    open(`<div class="wi-top">${icon(w.cat)}<span>${esc(catOf(w.cat).label)}</span><span class="when">${w.done ? 'fulfilled' : 'by ' + esc(when(w))}</span><button type="button" class="wi-edit" data-edit="${esc(w.id)}" aria-label="Amend this wish">✎</button></div>
+  // One wish = one page: story, dates and photo always together. A long story gets smaller ink, then a smaller photo,
+  // and only if it is still too long does the story itself scroll inside the page (nothing is ever cut off).
+  function wishHtml(w: Wish) {
+    const steps = w.steps.filter((s) => s.t.trim()), ok = steps.filter((s) => s.ok).length;
+    return `<article class="wi ${w.done ? 'done' : ''}" data-wish="${esc(w.id)}">
+      <div class="wi-top">${icon(w.cat)}<span>${esc(catOf(w.cat).label)}</span><span class="when">${w.done ? 'fulfilled' : 'by ' + esc(when(w))}</span><button type="button" class="wi-edit" data-edit="${esc(w.id)}" aria-label="Amend this wish">✎</button></div>
       <div class="wi-title"><button type="button" class="wi-check" data-done="${esc(w.id)}" aria-pressed="${!!w.done}" aria-label="${w.done ? 'Fulfilled' : 'Mark as fulfilled'}: ${esc(w.title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${BOX}${TICK}</svg></button><h3${w.title.length > 38 ? ' class="long"' : ''}>${esc(w.title)}</h3></div>
-      ${w.done ? seal(w.id, w.done) : ''}`);
-    if (w.why) text('wi-why', w.why);
-    if (w.notes) text('wi-notes', w.notes);
-    if (steps.length) {
-      let ul: HTMLElement | null = null;
-      for (const s of steps) {
-        const li = el(`<li class="${s.ok ? 'ok' : ''}"><button type="button" data-step="${esc(w.id)}:${w.steps.indexOf(s)}" aria-pressed="${!!s.ok}">${esc(s.t)}</button></li>`);
-        if (ul) { ul.append(li); if (!over()) continue; li.remove(); more(); }
-        ul = el('<ul class="wi-steps"></ul>'); ul.append(li); put(ul);
-      }
-      put(el(`<div class="wi-prog" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${ok}"><i style="width:${Math.round((ok / steps.length) * 100)}%"></i></div>`));
-    }
-    put(el(`<div class="wi-foot">
+      <div class="wi-text">${w.why ? `<p class="wi-why">${esc(w.why.trim())}</p>` : ''}${w.notes ? `<p class="wi-notes">${esc(w.notes.trim())}</p>` : ''}${steps.length ? `<ul class="wi-steps">${steps.map((s) => `<li class="${s.ok ? 'ok' : ''}"><button type="button" data-step="${esc(w.id)}:${w.steps.indexOf(s)}" aria-pressed="${!!s.ok}">${esc(s.t)}</button></li>`).join('')}</ul>
+        <div class="wi-prog" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${ok}"><i style="width:${Math.round((ok / steps.length) * 100)}%"></i></div>` : ''}</div>
+      ${w.done ? seal(w.id, w.done) : ''}
+      <div class="wi-foot">
         <div class="wi-ledger"><span><i>Inscribed</i><b>${esc(fmtDay(w.created))}</b></span><span class="${w.done ? 'ok' : 'wait'}"><i>Fulfilled</i><b>${w.done ? esc(fmtDay(w.done)) : '— — —'}</b></span>${w.done ? `<em>${esc(took(w.created, w.done))}</em>` : ''}</div>
         <figure class="mem empty" data-mem="${esc(w.id)}">
           <div class="mem-ph">${CORNERS}<button type="button" class="mem-add" data-mem-add="${esc(w.id)}" aria-label="Add a memory photo for ${esc(w.title)}"><span class="mem-eye" aria-hidden="true"></span><b>${w.done ? 'Affix the memory' : 'A memory waits here'}</b><small>${w.done ? 'add the photo of this day' : 'add it the day this comes true'}</small></button></div>
         </figure>
-      </div>`));
-    res.slice(0, -1).forEach((p) => p.querySelector('.wi')!.insertAdjacentHTML('beforeend', '<p class="wi-turn" aria-hidden="true">turn the page ❧</p>'));
-    return res;
+      </div>
+    </article>`;
+  }
+  function fitWish(body: HTMLElement) {
+    const art = body.querySelector<HTMLElement>('.wi')!, text = art.querySelector<HTMLElement>('.wi-text')!;
+    const over = () => text.scrollHeight > text.clientHeight + 1;
+    const ink = (k: number) => art.style.setProperty('--k', k.toFixed(2));
+    const least = Math.min(1, Math.max(0.64, 12 / (r * 0.6))); // notes never go below ~12px
+    const shrink = (to: number) => { for (let k = 1; ; k = Math.max(to, k - 0.04)) { ink(k); if (!over()) return true; if (k <= to) return false; } };
+    if (shrink(Math.max(least, 0.82))) return;
+    art.classList.add('tight');
+    if (shrink(least)) return;
+    text.classList.add('scroll'); text.tabIndex = 0;
   }
 
   function paginate() {
@@ -333,9 +313,12 @@ function init(root: HTMLElement) {
     if (over(body)) { const b = body.lastElementChild!; b.remove(); tp = page('toc', 'Contents', 'continued'); body = mount(tp); tocPages.push(tp); body.append(b); }
     out.push(...tocPages);
 
-    // wishes — one page each, or more when the story is long
+    // wishes — always exactly one page each
     wishPage.clear();
-    for (const w of list) { wishPage.set(w.id, out.length + 1); out.push(...wishPages(w, mount)); }
+    for (const w of list) {
+      const p = page('wish'), b = mount(p); b.innerHTML = wishHtml(w); fitWish(b);
+      out.push(p); wishPage.set(w.id, out.length);
+    }
 
     // completed gallery
     let cp = page('done', 'Fulfilled', ''); body = mount(cp); out.push(cp);

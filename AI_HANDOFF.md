@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-02: Rahasya — REPLACES the continuation pages below: one wish = one page, always (story + dates + photo together). `fitWish()` shrinks the ink, then the photo; an extra-long story scrolls inside the page. Wish pages have no running header (text starts at the top); wax seal moved to the photo corner so it never covers text.
 - 2026-12-02: Rahasya book — long wishes are never cut: why/notes/steps flow onto '· continued' pages (`wishPages()` in bucket.ts; date ledger + memory photo sit on the last one). Old 3-line notes / 4-step limits removed.
 - 2026-12-02: profile.ts dates — football 2016–20 + Champions League Dec 2018, drawing published Oct 2019/Feb 2020, carrom Sep 2024, 3D printing 8–9 Mar 2025; gym lifelong; Aletheia AI removed.
 - 2026-12-01 · LIVE LEETCODE v2 (supabase/leetcode.sql — run in Supabase; adds lc_cache.recent/qreq_*, lc_q cache): leetcode_live() now also returns the last 20 accepted problems with difficulty + topic tags. Daily Log auto-fills 'DSA / LeetCode' (Title (Easy) — Pattern: idea, for today's IST date) and 'One thing I learned' (top pattern of the day) — auto: 'dsa' / 'til' in dailyLog.ts; PATTERN map in log.astro.
