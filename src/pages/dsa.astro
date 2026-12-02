@@ -11,7 +11,8 @@ const lc = await getLeetCode();
 const done: Record<string, string> = { ...known };
 type Meta = { num?: number; title: string; difficulty: string; tags: string[] };
 const meta: Record<string, Meta> = Object.fromEntries(Object.entries(knownExtra).map(([s, [num, title, difficulty, tags]]) => [s, { num, title, difficulty, tags }]));
-for (const s of await getRecentSolved(20)) { done[s.slug] ??= s.at; meta[s.slug] ??= { num: s.num, title: s.title, difficulty: s.difficulty, tags: s.tags }; }
+const recent = await getRecentSolved(20); // newest first
+for (const s of recent) { done[s.slug] ??= s.at; meta[s.slug] ??= { num: s.num, title: s.title, difficulty: s.difficulty, tags: s.tags }; }
 const total = topics.reduce((a, t) => a + t.qs.length, 0);
 const seen = new Set<string>();
 const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen.has(q[4]); seen.add(q[4]); return { q, again }; }) }));
@@ -37,6 +38,7 @@ const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen
           </ul>
           <p class="live">{lc && <><b data-lc="all">{lc.solved.all}</b> solved on LeetCode in total<span id="xn"></span> · </>}{!lc && <span id="xn"></span>}<span data-lc="when">updated last night</span> <button type="button" id="re" aria-label="Check LeetCode again">↻</button></p>
         </div>
+        <div class="ycard last" id="last" aria-live="polite" hidden></div>
       </div>
 
       <div class="filters">
@@ -79,7 +81,7 @@ const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen
     </div>
   </section>
 
-  <script type="application/json" id="dq-data" set:html={JSON.stringify({ done, meta, under: FILE_UNDER })} />
+  <script type="application/json" id="dq-data" set:html={JSON.stringify({ done, meta, under: FILE_UNDER, recent: recent.slice(0, 3).map((x) => ({ slug: x.slug, at: x.at })) })} />
   <script>
     import { rpc, helpReady } from '../lib/help';
     type Meta = { num?: number | null; title?: string | null; difficulty?: string | null; tags?: string[]; url?: string; topic?: string; own?: boolean };
@@ -93,7 +95,8 @@ const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen
     const ist = (ms: number) => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10);
     const fmt = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-    const DATA = JSON.parse($('dq-data').textContent!) as { done: Record<string, string>; meta: Record<string, Meta>; under: [string, string][] };
+    const DATA = JSON.parse($('dq-data').textContent!) as { done: Record<string, string>; meta: Record<string, Meta>; under: [string, string][]; recent: { slug: string; at: string; ts?: number }[] };
+    let recent = DATA.recent; // newest accepted on LeetCode first → the "Last solved" card
     const auto = new Map<string, string>(Object.entries(DATA.done)); // slug → date ('' = date unknown)
     const meta = new Map<string, Meta>(Object.entries(DATA.meta));
     if (owner) Object.values(json<Record<string, { slug?: string; solved?: string; title?: string; diff?: string; tags?: string[] }>>('dsa:bank', {})).forEach((p) => { if (!p?.slug) return; if (!auto.has(p.slug)) auto.set(p.slug, p.solved || ''); if (!meta.has(p.slug)) meta.set(p.slug, { title: p.title, difficulty: p.diff, tags: p.tags }); });
@@ -126,8 +129,20 @@ const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen
       });
     }
 
+    function renderLast() {
+      const [l, ...more] = recent, box = $('last'); box.hidden = !l; if (!l) return;
+      const row = (s: string) => rows.find((x) => x.dataset.s === s) ?? xrows.get(s), name = (s: string) => row(s)?.querySelector('a b')?.textContent || meta.get(s)?.title || words(s);
+      const li = row(l.slug), d = li?.dataset.d || meta.get(l.slug)?.difficulty || '', num = meta.get(l.slug)?.num || (li?.classList.contains('x') ? '' : li?.dataset.t!.split(' ')[0]) || '';
+      const today = ist(Date.now()), day = l.at === today ? 'Today' : l.at === ist(Date.now() - 864e5) ? 'Yesterday' : fmt(l.at);
+      const time = l.ts ? ', ' + new Date(l.ts * 1000).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '';
+      box.innerHTML = `<div><p class="ylabel">Last solved · ${day}${time}</p><h3>${esc(name(l.slug))}</h3>
+        <p class="meta">${d ? `<span class="df" data-d="${esc(d.toLowerCase())}">${esc(d)}</span>` : ''}${li ? `<span>${esc(li.closest<HTMLElement>('.topic')!.dataset.topic!)}</span>` : ''}<span>LeetCode ${esc(String(num))}</span>${li?.classList.contains('x') ? '<span>outside the list</span>' : ''}</p>
+        ${more.length ? `<p class="then">Before that: ${more.map((x) => esc(name(x.slug))).join(' → ')}</p>` : ''}</div>
+        <p class="go"><a class="ybtn" href="https://leetcode.com/problems/${encodeURIComponent(l.slug)}/" target="_blank" rel="noopener">Open on LeetCode ↗</a>${li ? `<button type="button" class="ybtn" data-find="${esc(l.slug)}">Show in list</button>` : ''}</p>`;
+    }
+
     function render() {
-      syncExtras();
+      syncExtras(); renderLast();
       rows.forEach((li) => {
         const s = li.dataset.s!, ok = isDone(s), b = li.querySelector('button')!, at = auto.get(s) || mine[s];
         li.classList.toggle('ok', ok); b.setAttribute('aria-pressed', String(ok));
@@ -174,8 +189,9 @@ const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen
         if (s in mine) delete mine[s]; else mine[s] = ist(Date.now());
         localStorage.setItem(KEY, JSON.stringify(mine)); render(); return;
       }
-      if (t.closest('[data-find]')) {
-        const c = document.querySelector<HTMLElement>('.topic li.cur'); if (!c) return;
+      const find = t.closest<HTMLElement>('[data-find]');
+      if (find) {
+        const s = find.dataset.find, c = s ? (rows.find((x) => x.dataset.s === s) ?? xrows.get(s)) : document.querySelector<HTMLElement>('.topic li.cur'); if (!c) return;
         if (c.hidden || c.closest<HTMLElement>('.topic')!.hidden) { ($('q') as HTMLInputElement).value = ''; level = ''; document.querySelectorAll('button[data-l]').forEach((x) => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); }); document.querySelector<HTMLButtonElement>('[data-f="all"]')!.click(); }
         c.closest('details')!.open = true; c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }
@@ -183,13 +199,15 @@ const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen
     async function live(tries = 0): Promise<void> {
       if (!helpReady()) return;
       try {
-        const r = await rpc<Live>('leetcode_live', {}), before = JSON.stringify([[...auto], [...meta]]);
+        const r = await rpc<Live>('leetcode_live', {}), before = JSON.stringify([[...auto], [...meta], recent]);
         [...(r.solved ?? []), ...(r.recent ?? [])].forEach((x) => {
           if (!auto.get(x.slug)) auto.set(x.slug, x.ts ? ist(x.ts * 1000) : '');
           const m = meta.get(x.slug) ?? {}; // topics arrive a few seconds after a fresh solve
           meta.set(x.slug, { num: x.num ?? m.num, title: x.title ?? m.title, difficulty: x.difficulty ?? m.difficulty, tags: x.tags?.length ? x.tags : m.tags });
         });
-        if (JSON.stringify([[...auto], [...meta]]) !== before) render();
+        const got = new Set<string>(), fresh = (r.recent ?? []).filter((x) => x.ts).sort((a, b) => Number(b.ts) - Number(a.ts)).filter((x) => !got.has(x.slug) && got.add(x.slug)).slice(0, 3);
+        if (fresh.length) recent = fresh.map((x) => ({ slug: x.slug, ts: Number(x.ts), at: ist(Number(x.ts) * 1000) }));
+        if (JSON.stringify([[...auto], [...meta], recent]) !== before) render();
         if (r.pending && tries < 3) { await new Promise((ok) => setTimeout(ok, 3500)); return live(tries + 1); }
       } catch { /* offline: the saved ticks stay */ }
     }
@@ -227,6 +245,11 @@ const list = topics.map((t) => ({ ...t, qs: t.qs.map((q) => { const again = seen
   .next :global(h2) { font: 600 clamp(1.6rem, 4vw, 2.4rem)/1.12 'Fraunces', serif; margin: 8px 0 12px; overflow-wrap: anywhere; }
   .next :global(.meta) { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0 0 18px; color: var(--muted); font-size: 14px; }
   .next :global(.go) { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; } .next :global(.then) { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+  .last { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; border-color: color-mix(in srgb, var(--g) 45%, var(--line)); }
+  .last[hidden] { display: none; } .last > :global(div) { flex: 1 1 260px; min-width: 0; }
+  .last :global(h3) { font: 600 1.35rem/1.2 'Fraunces', serif; margin: 6px 0 8px; overflow-wrap: anywhere; }
+  .last :global(.meta) { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0; color: var(--muted); font-size: 14px; }
+  .last :global(.then) { margin: 10px 0 0; color: var(--muted); font-size: 14px; } .last :global(.go) { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
   .prog { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 22px; align-items: center; }
   .ring { width: 118px; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(closest-side, var(--surface) 82%, transparent 83%), conic-gradient(#e8875a calc(var(--p, 0) * 1%), color-mix(in srgb, var(--muted) 20%, transparent) 0); }
   .ring b { font: 600 1.7rem/1.1 'Fraunces', serif; } .ring span { font-size: 12px; color: var(--muted); }
