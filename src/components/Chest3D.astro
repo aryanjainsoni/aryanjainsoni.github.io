@@ -1,0 +1,35 @@
+---
+// PITĀRĀ chest in real 3D from Aryan's Gemini photos (public/brand/pitara: front · back · side · top · inside).
+// Two boxes: the body (with the glowing tools inside) and the lid, hinged at the back. Size = --W (set by the parent).
+// --t-front/back/side/top can swap in the small soft photos (*-s.webp) for a tiny icon: big ones turn to noise there.
+// Lid: --lid (0deg closed, 108deg open) from the parent, or `auto` = opens and closes by itself (phone Explore grid).
+const { auto = false } = Astro.props;
+---
+<span class:list={['c3', { auto }]}>
+  <span class="c3-b"><i class="f fr"></i><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f bt"></i><i class="in"></i></span>
+  <span class="c3-l"><i class="f fr"></i><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f tp"></i><i class="f un"></i></span>
+</span>
+<style>
+  .c3 { --H: calc(var(--W) * .768); --L: calc(var(--H) * .325); --B: calc(var(--H) * .675); --D: calc(var(--W) * .58); }
+  .c3, .c3 span, .c3 i { position: absolute; display: block; }
+  .c3 { left: 0; top: 0; width: var(--W); height: var(--H); transform-style: preserve-3d; }
+  .c3-b, .c3-l { left: 0; width: var(--W); transform-style: preserve-3d; }
+  .c3-b { top: var(--L); height: var(--B); }
+  .c3-l { top: 0; height: var(--L); transform-origin: 50% 100% calc(var(--D) / -2); transform: rotateX(var(--lid, 0deg)); transition: transform .9s cubic-bezier(.3,.9,.3,1.1); }
+  .f { backface-visibility: hidden; -webkit-backface-visibility: hidden; background-repeat: no-repeat; background-color: #2d1d13; }
+  .fr, .bk { inset: 0; background-size: var(--W) var(--H); }
+  .fr { background-image: var(--t-front, url('/brand/pitara/front.webp')); transform: translateZ(calc(var(--D) / 2)); }
+  .bk { background-image: var(--t-back, url('/brand/pitara/back.webp')); transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
+  .lf, .rt { left: 50%; top: 0; bottom: 0; width: var(--D); margin-left: calc(var(--D) / -2); background-image: var(--t-side, url('/brand/pitara/side.webp')); background-size: var(--D) var(--H); filter: brightness(.82); }
+  .lf { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2)); } .rt { transform: rotateY(90deg) translateZ(calc(var(--W) / 2)); }
+  .c3-b .fr, .c3-b .bk, .c3-b .lf, .c3-b .rt { background-position: 0 100%; }
+  .tp, .un, .bt, .in { left: 0; width: var(--W); height: var(--D); background-size: 100% 100%; }
+  .tp { top: calc(var(--D) / -2); background-image: var(--t-top, url('/brand/pitara/top.webp')); transform: rotateX(90deg); }
+  .un { bottom: calc(var(--D) / -2); transform: rotateX(-90deg); background: radial-gradient(90% 90% at 50% 60%, rgba(255,190,95,.75), rgba(140,70,20,.45) 60%, rgba(30,14,6,.6)), url('/brand/pitara/top.webp') center / 100% 100%; box-shadow: inset 0 0 0 calc(var(--W) * .03) #33210f; }
+  .bt { bottom: calc(var(--D) / -2); transform: rotateX(-90deg); background: #1c110a; }
+  .in { top: calc(var(--D) / -2 + .5px); background-image: url('/brand/pitara/inside.webp'); transform: rotateX(90deg); }
+  .auto .c3-l { animation: c3lid 6s ease-in-out infinite; }
+  @keyframes c3lid { 0%, 25%, 100% { transform: rotateX(0deg); } 42%, 82% { transform: rotateX(108deg); } }
+  @media (prefers-reduced-motion: reduce) { .c3-l { transition: none; animation: none !important; } }
+  :global(html.calm) .c3-l { animation: none !important; }
+</style>

@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-02 · **Pitārā is a real 3D chest** (`src/components/Chest3D.astro`, photos in `public/brand/pitara/`): header icon beside "Pitārā" pops out on hover, lid opens on glowing tools, drag = 360°, click = /tools/; phone Explore tile opens by itself. `*-s.webp` = soft small photos for the resting icon. Next: Sādhana icon the same way (front · back · edge).
 - 2026-12-02: Panchāng date is chiselled into the copper / palm leaf (Cinzel + SVG filters #carve, #carve-s, #carve-leaf at the top of <body> in Base.astro). Aryan rejected the flat, modern, printed-on look: keep text on the 3D objects engraved.
 - 2026-12-02: PANCHĀNG 3D plaque from Aryan's Gemini photos (public/brand/panchang: front · back · edge · open, backgrounds cut out). Header #cal-open = .pc in Base.astro (hover flips out, drag spins via spin3d in menu.ts, click opens the panel); panel top = .pc-hero (cover lifts, today's date on the palm-leaf page); phone Explore tile uses the same photos. spin3d now swallows the click after a drag. BMI/Gym orbs stay as they are. Next: Pitārā chest, then Sādhana mudgars (no 3/4 views needed).
 - 2026-12-02: dsaSheet.known now holds all 40 of Aryan's LeetCode solves with dates (read from his progress page); 9 more of them are outside the list (knownExtra).

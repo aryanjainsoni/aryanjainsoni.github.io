@@ -1,6 +1,7 @@
 ---
 // Har page isi layout ke andar banta hai: head, menu, footer, light/dark toggle, live effects.
 import '../styles/global.css';
+import Chest3D from '../components/Chest3D.astro';
 import { site, nav } from '../data/site';
 import Socials from '../components/Socials.astro';
 
@@ -129,7 +130,9 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         </a>
         <nav aria-label="Main">
           {nav.filter((item) => item.href !== '/journal/').map((item) => (
-            <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined} class={item.badge ? 'nav-hot' : undefined}>{item.label}{item.badge && <span class="nav-free" aria-label="free">{item.badge}</span>}</a>
+            <a href={item.href} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) || (item.href === '/journal/' && (path.startsWith('/log/') || path.startsWith('/post/'))) ? 'page' : undefined} class={item.badge ? 'nav-hot' : undefined}>{item.badge && (
+              <span class="ct-slot" aria-hidden="true"><span class="ct"><span class="ct-shadow"></span><span class="ct-rot"><span class="ct-spin"><Chest3D /></span></span><i class="ct-sp s1"></i><i class="ct-sp s2"></i><i class="ct-sp s3"></i><i class="ct-sp s4"></i></span></span>
+            )}{item.label}{item.badge && <span class="nav-free" aria-label="free">{item.badge}</span>}</a>
           ))}
           <!-- Insights: ONLY on the owner's devices (set once the passcode vault opens there). Page itself stays locked. -->
           <a class="toggle insbtn" href="/insights/" hidden data-owner-only aria-label="Insights — visitors (private)" aria-current={path === '/insights/' ? 'page' : undefined}>
@@ -617,6 +620,35 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   /* Tools: the one link visitors should notice — copper text + glowing FREE pill */
   nav a.nav-hot { color: #f0b27a; display: inline-flex; align-items: center; gap: 6px; }
   nav a.nav-hot:hover, nav a.nav-hot[aria-current='page'] { color: #ffd2a8; }
+  /* ===== PITĀRĀ 3D chest beside the word (Chest3D.astro) — same idea as the Yantra disc: hover = it flips out below the
+     header, the lid swings open, gold light + sparks; hold & drag = 360° (menu.ts). Hidden on phones (the Explore grid has it). */
+  .nav-hot { --rx: 0deg; --ry: 0deg; --ax: 0deg; --ay: 0deg; }
+  .ct-slot { position: relative; display: block; width: 32px; height: 26px; margin-right: 2px; perspective: 900px; }
+  .ct { --t-front: url('/brand/pitara/front-s.webp'); --t-back: url('/brand/pitara/back-s.webp'); --t-side: url('/brand/pitara/side-s.webp'); --t-top: url('/brand/pitara/top-s.webp');
+    --W: 160px; position: absolute; z-index: 6; left: 50%; top: 50%; width: 160px; height: 123px; margin: -62px 0 0 -80px; display: block; transform-style: preserve-3d;
+    transform: scale(.19); transition: transform .75s cubic-bezier(.18,.9,.22,1.15); pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .ct-rot, .ct-spin { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+  .ct-rot { transform: rotateX(calc(var(--ax) + var(--rx))) rotateY(calc(var(--ay) + var(--ry))); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+  .nav-hot.dragging .ct-rot, .nav-hot.coasting .ct-rot { transition: none; }
+  .ct-spin { transform: rotateX(-18deg) rotateY(-24deg); }
+  .ct-shadow { position: absolute; left: 4%; right: 4%; bottom: -24%; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); filter: blur(6px); opacity: 0; transform: translateZ(-60px); transition: opacity .6s; }
+  .ct-sp { position: absolute; left: 50%; top: 30%; width: 4px; height: 4px; border-radius: 50%; background: #ffe0a0; box-shadow: 0 0 8px 3px rgba(255,180,80,.9); opacity: 0; pointer-events: none; }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.nav-hot:hover, .nav-hot:focus-visible, .nav-hot.open) .ct { transform: translateY(146px) scale(.86); pointer-events: auto; cursor: grab; --lid: 108deg;
+      --t-front: url('/brand/pitara/front.webp'), url('/brand/pitara/front-s.webp'); --t-back: url('/brand/pitara/back.webp'), url('/brand/pitara/back-s.webp'); --t-side: url('/brand/pitara/side.webp'), url('/brand/pitara/side-s.webp'); --t-top: url('/brand/pitara/top.webp'), url('/brand/pitara/top-s.webp'); }
+    .nav-hot.dragging .ct { cursor: grabbing; }
+    .ct::after { content: ''; position: absolute; left: 20%; width: 60%; top: -108px; height: 112px; } /* bridge from the word down to the open chest */
+    :is(.nav-hot:hover, .nav-hot:focus-visible, .nav-hot.open) .ct-spin { animation: ctopen 1s cubic-bezier(.2,.8,.25,1) both; }
+    :is(.nav-hot:hover, .nav-hot:focus-visible, .nav-hot.open) .ct :global(.c3-l) { transition-delay: .65s; }
+    :is(.nav-hot:hover, .nav-hot:focus-visible, .nav-hot.open) .ct-shadow { opacity: 1; }
+    :is(.nav-hot:hover, .nav-hot.open) .ct-sp { animation: ytspark 2.4s ease-out infinite; }
+    :is(.nav-hot:hover, .nav-hot.open) .ct-sp.s1 { --x: -44px; animation-delay: 1.1s; } :is(.nav-hot:hover, .nav-hot.open) .ct-sp.s2 { --x: 36px; animation-delay: 1.6s; }
+    :is(.nav-hot:hover, .nav-hot.open) .ct-sp.s3 { --x: -12px; animation-delay: 2.1s; } :is(.nav-hot:hover, .nav-hot.open) .ct-sp.s4 { --x: 60px; animation-delay: 2.7s; }
+  }
+  @keyframes ctopen { 0% { transform: rotateX(-10deg) rotateY(-340deg) scale(.7); } 70% { transform: rotateX(-36deg) rotateY(-8deg) scale(1.03); } 100% { transform: rotateX(-32deg) rotateY(-24deg); } }
+  @media (max-width: 560px) { .ct-slot { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .ct, .ct-rot { transition: none; } .ct-spin, .ct-sp { animation: none !important; } }
+  :global(html.calm) .ct-spin, :global(html.calm) .ct-sp { animation: none !important; }
   .nav-free { font: 700 9px/1 'Inter', sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 4px 6px; border-radius: 999px; color: #2a1206;
     background: linear-gradient(135deg, #ffc58a, #e0703a); box-shadow: 0 0 12px rgba(240,121,76,.55); animation: navfree 2.6s ease-in-out infinite; }
   @keyframes navfree { 50% { box-shadow: 0 0 20px rgba(240,121,76,.85); } }

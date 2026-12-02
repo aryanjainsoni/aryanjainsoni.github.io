@@ -25,7 +25,7 @@ if (btn && panel) {
 // YANTRA 3D disc (header). Hover opens it; the open disc tilts toward the mouse (--rx/--ry, ±14°).
 // Hold the mouse (or move while pressed) and drag → spin it freely, 360° any way (--ax/--ay); let go → it keeps turning
 // and slows down (momentum). A real drag cancels the click; a plain click opens Yantra. Leaving → eases back to the front.
-// The same controller drives the Rahasya 3D book (.bucketbtn → .bk) and the Panchāng plaque (.calbtn → .pc).
+// The same controller drives the Rahasya 3D book (.bucketbtn → .bk) the Panchāng plaque (.calbtn → .pc) and the Pitārā chest (.nav-hot → .ct).
 function spin3d(yb: HTMLElement | null, inner: string) {
   if (!yb || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const disc = yb.querySelector<HTMLElement>(inner)!;
@@ -78,3 +78,4 @@ function spin3d(yb: HTMLElement | null, inner: string) {
 spin3d(document.querySelector<HTMLElement>('.yantrabtn'), '.yt');
 spin3d(document.querySelector<HTMLElement>('.bucketbtn'), '.bk');
 spin3d(document.querySelector<HTMLElement>('.calbtn'), '.pc');
+spin3d(document.querySelector<HTMLElement>('.nav-hot'), '.ct');
