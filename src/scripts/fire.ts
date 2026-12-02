@@ -1,12 +1,11 @@
 // REAL 3D FIRE for the Sādhana kund (Kund3D.astro). No video, no sprites: a WebGL shader ray-marches a turbulent flame volume
-// standing in the pit. Each frame it reads the kund's live CSS rotation, so the flame turns, leans and hides behind the walls
-// with it from any angle. Also: 3D sparks, a soft halo, a little smoke, and --fl (flicker light) on the kund.
-// Markup: <el data-fire> holds the rotating element(s) [data-fire-rot] and <canvas data-fire-c> as a NON-rotating sibling.
-const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}';
+// standing in the pit, so the flame turns, leans and hides behind the walls with the kund from any angle (engine: vol.ts).
+// Also: 3D sparks, a soft halo, and --fl (flicker light) on the kund.
+import { volume, NOISE, hash } from './vol';
 const FS = `precision highp float;
-varying vec2 v; uniform sampler2D N; uniform float T,PW,S,Z,F; uniform vec3 E; uniform mat3 M; uniform vec2 J; uniform vec4 K[12];
+${NOISE}
+varying vec2 v; uniform float T,PW,S,Z,F; uniform vec3 E; uniform mat3 M; uniform vec2 J; uniform vec4 K[12];
 const float TOP=-.357, EMB=-.227;                       // kund units: 1 = its width, y down, centre = 0
-float ns(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); vec2 u=i.xy+vec2(37.,17.)*i.z+f.xy; vec2 g=texture2D(N,(u+.5)/256.).yx; return mix(g.x,g.y,f.z); }
 float fbm(vec3 p){ return ns(p)*.54+ns(p*2.1+7.1)*.29+ns(p*4.6+3.7)*.17; }
 // flame density and heat at a point of the kund
 vec2 flame(vec3 p){
@@ -45,50 +44,14 @@ void main(){
   col=1.-exp(-col*1.25); col=pow(col,vec3(.92));
   float o=clamp(max(max(col.r,col.g),col.b),0.,1.); gl_FragColor=vec4(col,max(o,al*.8*o)); }`;
 
-export function fire(host: HTMLElement, full = false) {
-  const cv = host.querySelector<HTMLCanvasElement>('[data-fire-c]'), rots = [...host.querySelectorAll<HTMLElement>('[data-fire-rot]')];
-  const gl = cv?.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
-  if (!cv || !gl || !rots.length) return;
-  const sh = (t: number, s: string) => { const o = gl.createShader(t)!; gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.warn('fire', gl.getShaderInfoLog(o)); return o; };
-  const pr = gl.createProgram()!; gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'p'), 2, gl.FLOAT, false, 0, 0);
-  // 256² noise; green = red shifted by (37,17), so one lookup gives two z-slices of 3D noise
-  const R = new Uint8Array(65536).map(() => Math.random() * 256), px = new Uint8Array(262144);
-  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = (y * 256 + x) * 4; px[i] = R[y * 256 + x]; px[i + 1] = R[((y - 17) & 255) * 256 + ((x - 37) & 255)]; px[i + 3] = 255; }
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  for (const [k, w] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, w);
-  const U = Object.fromEntries(['T', 'PW', 'S', 'Z', 'E', 'M', 'J', 'K', 'F'].map((n) => [n, gl.getUniformLocation(pr, n)]));
-  const K = new Float32Array(48), hash = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-  const sparks = () => { // ride the hot air up, curl, cool and die (x, y, z, age 0..1 in kund units)
-    for (let i = 0; i < 12; i++) { let ph = T * (.32 + .4 * hash(i + 3)) + hash(i); const id = Math.floor(ph); ph -= id; const q = i * 13 + id * 7, a = hash(q) * 6.283 + ph * 3 * (hash(q + 1) - .5), r = .07 + .26 * ph * hash(q + 2);
+document.querySelectorAll<HTMLElement>('[data-fire]').forEach((host) => {
+  const full = host.dataset.fire === 'full', K = new Float32Array(48); let pw = full ? 1 : .5;
+  volume(host, full, FS, ['PW', 'K', 'F'], ({ gl, U, T, dt, big }) => {
+    pw += ((big ? 1 : .62) - pw) * Math.min(1, dt / .26);
+    for (let i = 0; i < 12; i++) { // sparks ride the hot air up, curl, cool and die (x, y, z, age 0..1 in kund units)
+      let ph = T * (.32 + .4 * hash(i + 3)) + hash(i); const id = Math.floor(ph); ph -= id; const q = i * 13 + id * 7, a = hash(q) * 6.283 + ph * 3 * (hash(q + 1) - .5), r = .07 + .26 * ph * hash(q + 2);
       K.set([Math.cos(a) * r + .03 * Math.sin(T * 6 + q), -.277 - ph * (.7 + .6 * hash(q + 4)), Math.sin(a) * r, hash(q + 9) > pw * .95 ? 1 : ph], i * 4); }
-  };
-  let q = 1.7, slow = 0; // canvas pixels per CSS pixel; drops by itself on a slow GPU
-  let pw = full ? 1 : .5, seen = false, raf = 0, last = 0, T = Math.random() * 50;
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const draw = (now: number) => {
-    const cs = getComputedStyle(host), W = parseFloat(cs.getPropertyValue('--W')), persp = parseFloat(cs.getPropertyValue('--persp')) || 900;
-    const tf = new DOMMatrix(cs.transform === 'none' ? '' : cs.transform), s = tf.a || 1, big = full || s > .3;
-    const calm = still.matches || document.documentElement.classList.contains('calm');
-    if (!calm) raf = requestAnimationFrame(draw);
-    const dt = now - last; if (!calm && dt < (big && !full ? 15 : 31)) return; last = now;
-    if (big) { slow += dt > 55 ? 1 : slow > 0 ? -.5 : 0; if (slow > 30 && q > 1.1) { q -= .2; slow = 0; } }
-    T += Math.min(dt, 60) / 1000;
-    pw += ((big ? 1 : .62) - pw) * Math.min(1, dt / 260);
-    const box = cv.offsetWidth, n = Math.round(box * (big && !full ? 1 : s) * Math.min(devicePixelRatio || 1, s < .3 ? 2 : q));
-    if (Math.abs(cv.width - n) > 2 && (big || s < .25)) { cv.width = cv.height = Math.max(48, n); gl.viewport(0, 0, cv.width, cv.height); }
-    const m = new DOMMatrix(); for (const r of rots) { const c = getComputedStyle(r).transform; if (c !== 'none') m.multiplySelf(new DOMMatrix(c)); } m.invertSelf();
-    const z = parseFloat(cs.getPropertyValue('--fz')) || 0, oy = parseFloat(cs.getPropertyValue('--oy')) || 0;
-    gl.uniform1f(U.T, T % 400); gl.uniform1f(U.PW, pw); gl.uniform1f(U.S, box / 2 / W); gl.uniform1f(U.Z, z / W);
-    gl.uniform3f(U.E, -tf.e / s / W, -(tf.f + oy) / s / W, persp / W); gl.uniform2f(U.J, (T * 61) % 97, (T * 37) % 89);
-    gl.uniformMatrix3fv(U.M, false, [m.m11, m.m12, m.m13, m.m21, m.m22, m.m23, m.m31, m.m32, m.m33]);
-    sparks(); gl.uniform4fv(U.K, K); gl.uniform1f(U.F, .5 + .3 * Math.sin(T * 9.1) * Math.sin(T * 5.3) + .2 * Math.sin(T * 17.7));
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(U.PW, pw); gl.uniform4fv(U.K, K); gl.uniform1f(U.F, .5 + .3 * Math.sin(T * 9.1) * Math.sin(T * 5.3) + .2 * Math.sin(T * 17.7));
     host.style.setProperty('--fl', (pw * (.55 + .25 * Math.sin(T * 9.1) * Math.sin(T * 5.3) + .2 * Math.sin(T * 17.7 + Math.sin(T * 3.1) * 2))).toFixed(2));
-  };
-  new IntersectionObserver((es) => { const v = es[es.length - 1].isIntersecting; if (v === seen) return; seen = v; cancelAnimationFrame(raf); if (v) { last = performance.now() - 33; raf = requestAnimationFrame(draw); } }).observe(cv);
-}
-document.querySelectorAll<HTMLElement>('[data-fire]').forEach((h) => fire(h, h.dataset.fire === 'full'));
+  });
+});

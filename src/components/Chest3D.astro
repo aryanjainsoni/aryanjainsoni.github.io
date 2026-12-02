@@ -1,35 +1,71 @@
 ---
 // PITĀRĀ chest in real 3D from Aryan's Gemini photos (public/brand/pitara: front · back · side · top · inside).
-// Two boxes: the body (with the glowing tools inside) and the lid, hinged at the back. Size = --W (set by the parent).
+// A real sandook: carved body with a deep lit pit (rim, 4 inner walls, treasure floor) and a ROUND lid — the top photo bent over
+// 10 strips, D-shaped ends, lit inside — hinged at the back. Size = --W (set by the parent), height = .808 W.
+// Lid: --lid (0deg closed, 112deg open) from the parent, or `auto` = opens and closes by itself (Explore grid).
+// The things that fly out are NOT here: src/scripts/magic.ts draws them (real 3D, WebGL) when the lid opens.
 // --t-front/back/side/top can swap in the small soft photos (*-s.webp) for a tiny icon: big ones turn to noise there.
-// Lid: --lid (0deg closed, 108deg open) from the parent, or `auto` = opens and closes by itself (phone Explore grid).
 const { auto = false } = Astro.props;
+const N = 10, A = 0.29, B = 0.19; // lid: half depth, rise (× W)
+const pt = (i: number) => { const t = (Math.PI * i) / N; return [A * Math.cos(t), -B * Math.sin(t)]; }; // z, y from front to back
+const segs = [...Array(N)].map((_, i) => {
+  const [z0, y0] = pt(i), [z1, y1] = pt(i + 1), len = Math.hypot(z1 - z0, y1 - y0);
+  const a = (Math.atan2(z0 - z1, y0 - y1) * 180) / Math.PI; // 0 = upright front … 90 = flat top … 180 = upright back
+  return { z: (z0 + z1) / 2, y: (y0 + y1) / 2, len, a, i, l: 0.78 + 0.5 * Math.sin((a * Math.PI) / 180) - (a > 100 ? 0.12 : 0) };
+});
+const D = `polygon(0 100%, 0 65.5%, ${[...Array(13)].map((_, i) => { const t = (Math.PI * i) / 12; return `${(50 - 50 * Math.cos(t)).toFixed(1)}% ${(65.5 - 65.5 * Math.sin(t)).toFixed(1)}%`; }).join(', ')}, 100% 100%)`;
+const k = (n: number) => n.toFixed(4);
 ---
 <span class:list={['c3', { auto }]}>
-  <span class="c3-b"><i class="f fr"></i><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f bt"></i><i class="in"></i></span>
-  <span class="c3-l"><i class="f fr"></i><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f tp"></i><i class="f un"></i></span>
+  <span class="c3-b">
+    <i class="f fr"></i><i class="f bk"></i><i class="f lf"></i><i class="f rt"></i><i class="f bt"></i>
+    <i class="f fl"></i><i class="f w wb"></i><i class="f w wf"></i><i class="f w wl"></i><i class="f w wr"></i><i class="f rim"></i>
+  </span>
+  <span class="c3-l">
+    <i class="f lfr"></i><i class="f lbk"></i><i class="f lin"></i>
+    <i class="f cap cl" style={`clip-path:${D}`}></i><i class="f cap cr" style={`clip-path:${D}`}></i>
+    <i class="f cap ci cil" style={`clip-path:${D}`}></i><i class="f cap ci cir" style={`clip-path:${D}`}></i>
+    {segs.map((s) => <>
+      <i class="f sg" style={`--i:${s.i};--len:${k(s.len + 0.004)};filter:brightness(${s.l.toFixed(2)});transform:translate3d(0,calc(var(--W)*${k(s.y)}),calc(var(--W)*${k(s.z)})) rotateX(${s.a.toFixed(2)}deg)`}></i>
+      <i class="f sg un" style={`--len:${k(s.len + 0.004)};transform:translate3d(0,calc(var(--W)*${k(s.y * 0.93)}),calc(var(--W)*${k(s.z * 0.95)})) rotateX(${(s.a + 180).toFixed(2)}deg)`}></i>
+    </>)}
+  </span>
 </span>
 <style>
-  .c3 { --H: calc(var(--W) * .768); --L: calc(var(--H) * .325); --B: calc(var(--H) * .675); --D: calc(var(--W) * .58); }
+  .c3 { --H: calc(var(--W) * .768); --B: calc(var(--W) * .518); --L: calc(var(--W) * .29); --b: calc(var(--W) * .1); --D: calc(var(--W) * .58); --g: var(--glow, .25); }
   .c3, .c3 span, .c3 i { position: absolute; display: block; }
-  .c3 { left: 0; top: 0; width: var(--W); height: var(--H); transform-style: preserve-3d; }
+  .c3 { left: 0; top: 0; width: var(--W); height: calc(var(--W) * .808); transform-style: preserve-3d; }
   .c3-b, .c3-l { left: 0; width: var(--W); transform-style: preserve-3d; }
   .c3-b { top: var(--L); height: var(--B); }
-  .c3-l { top: 0; height: var(--L); transform-origin: 50% 100% calc(var(--D) / -2); transform: rotateX(var(--lid, 0deg)); transition: transform .9s cubic-bezier(.3,.9,.3,1.1); }
+  .c3-l { top: 0; height: var(--L); transform-origin: 50% 100% calc(var(--D) / -2); transform: rotateX(var(--lid, 0deg)); transition: transform .7s cubic-bezier(.5,0,.6,1); }
   .f { backface-visibility: hidden; -webkit-backface-visibility: hidden; background-repeat: no-repeat; background-color: #2d1d13; }
-  .fr, .bk { inset: 0; background-size: var(--W) var(--H); }
+  /* body */
+  .fr, .bk { inset: 0; background-size: var(--W) var(--H); background-position: 0 100%; }
   .fr { background-image: var(--t-front, url('/brand/pitara/front.webp')); transform: translateZ(calc(var(--D) / 2)); }
   .bk { background-image: var(--t-back, url('/brand/pitara/back.webp')); transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
-  .lf, .rt { left: 50%; top: 0; bottom: 0; width: var(--D); margin-left: calc(var(--D) / -2); background-image: var(--t-side, url('/brand/pitara/side.webp')); background-size: var(--D) var(--H); filter: brightness(.82); }
+  .lf, .rt { left: 50%; top: 0; bottom: 0; width: var(--D); margin-left: calc(var(--D) / -2); background-image: var(--t-side, url('/brand/pitara/side.webp')); background-size: var(--D) var(--H); background-position: 0 100%; filter: brightness(.82); }
   .lf { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2)); } .rt { transform: rotateY(90deg) translateZ(calc(var(--W) / 2)); }
-  .c3-b .fr, .c3-b .bk, .c3-b .lf, .c3-b .rt { background-position: 0 100%; }
-  .tp, .un, .bt, .in { left: 0; width: var(--W); height: var(--D); background-size: 100% 100%; }
-  .tp { top: calc(var(--D) / -2); background-image: var(--t-top, url('/brand/pitara/top.webp')); transform: rotateX(90deg); }
-  .un { bottom: calc(var(--D) / -2); transform: rotateX(-90deg); background: radial-gradient(90% 90% at 50% 60%, rgba(255,190,95,.75), rgba(140,70,20,.45) 60%, rgba(30,14,6,.6)), url('/brand/pitara/top.webp') center / 100% 100%; box-shadow: inset 0 0 0 calc(var(--W) * .03) #33210f; }
+  .bt, .rim { left: 0; width: var(--W); height: var(--D); }
   .bt { bottom: calc(var(--D) / -2); transform: rotateX(-90deg); background: #1c110a; }
-  .in { top: calc(var(--D) / -2 + .5px); background-image: url('/brand/pitara/inside.webp'); transform: rotateX(90deg); }
-  .auto .c3-l { animation: c3lid 6s ease-in-out infinite; }
-  @keyframes c3lid { 0%, 25%, 100% { transform: rotateX(0deg); } 42%, 82% { transform: rotateX(108deg); } }
+  /* the pit: wooden rim, 4 glowing walls, treasure on the floor */
+  .rim { top: calc(var(--D) / -2); transform: rotateX(90deg); background: url('/brand/pitara/inside.webp') 0 0 / 100% 100%; clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 7% 11%, 93% 11%, 93% 89%, 7% 89%, 7% 11%); }
+  .fl { left: 7%; width: 86%; height: calc(var(--D) * .78); top: calc(var(--W) * .15 - var(--D) * .39); transform: rotateX(90deg); background: url('/brand/pitara/inside.webp') 48% 50% / 133% 147%; filter: brightness(calc(.8 + .7 * var(--g))); }
+  .w { top: 0; height: calc(var(--W) * .152); background: linear-gradient(180deg, rgba(40,20,8,.55), rgba(255,170,70,calc(.15 + .5 * var(--g)))), url('/brand/pitara/top.webp') 50% 3% / 110% 900%; }
+  .wb, .wf { left: 7%; width: 86%; } .wb { transform: translateZ(calc(var(--D) * -.39)); } .wf { transform: translateZ(calc(var(--D) * .39)) rotateY(180deg); }
+  .wl, .wr { left: 50%; width: calc(var(--D) * .78); margin-left: calc(var(--D) * -.39); } .wl { transform: translateX(calc(var(--W) * -.43)) rotateY(90deg); } .wr { transform: translateX(calc(var(--W) * .43)) rotateY(-90deg); }
+  /* the round lid */
+  .lfr, .lbk, .lin { left: 0; width: var(--W); bottom: 0; height: var(--b); background-size: var(--W) var(--H); background-position: 0 calc(var(--W) * -.15); }
+  .lfr { background-image: var(--t-front, url('/brand/pitara/front.webp')); transform: translateZ(calc(var(--D) / 2)); }
+  .lbk { background-image: var(--t-back, url('/brand/pitara/back.webp')); transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); }
+  .lin { background: linear-gradient(180deg, #7a4a1e, #3a2110); transform: translateZ(calc(var(--D) / 2 - 1px)) rotateY(180deg); }
+  .cap { left: 50%; top: 0; bottom: 0; width: var(--D); margin-left: calc(var(--D) / -2); background-image: var(--t-side, url('/brand/pitara/side.webp')); background-size: var(--D) calc(var(--H) * 1.16); filter: brightness(.82); }
+  .cl { transform: rotateY(-90deg) translateZ(calc(var(--W) / 2 - .5px)); } .cr { transform: rotateY(90deg) translateZ(calc(var(--W) / 2 - .5px)); }
+  .ci { background: radial-gradient(90% 90% at 50% 100%, rgba(255,190,95,calc(.25 + .6 * var(--g))), #3b2010 90%); filter: none; }
+  .cil { transform: translateX(calc(var(--W) * -.48)) rotateY(90deg); } .cir { transform: translateX(calc(var(--W) * .48)) rotateY(-90deg); }
+  .sg { left: 0; width: var(--W); height: calc(var(--W) * var(--len)); top: calc(var(--B) * 0 + var(--L) - var(--b) - var(--W) * var(--len) / 2); background-image: var(--t-top, url('/brand/pitara/top.webp')); background-size: 100% 1000%; background-position: 0 calc((9 - var(--i)) * 11.111%); }
+  .un { left: 1.5%; width: 97%; background: linear-gradient(90deg, rgba(40,18,8,.5), rgba(255,185,90,calc(.12 + .5 * var(--g))) 50%, rgba(40,18,8,.5)), repeating-linear-gradient(90deg, #5a3217 0 12.2%, #3a1f0e 12.4% 12.6%); }
+  .auto .c3-l { animation: c3lid 14s linear infinite; }
+  @keyframes c3lid { 0%, 14%, 100% { transform: rotateX(0deg); } 15% { transform: rotateX(4deg); } 16% { transform: rotateX(0deg); } 17.5% { transform: rotateX(7deg); } 19% { transform: rotateX(2deg); animation-timing-function: cubic-bezier(.45,0,.25,1); } 30% { transform: rotateX(118deg); animation-timing-function: ease-in-out; } 33%, 82% { transform: rotateX(112deg); animation-timing-function: cubic-bezier(.5,0,.8,.6); } 88% { transform: rotateX(0deg); } 89.5% { transform: rotateX(4deg); } 91% { transform: rotateX(0deg); } }
   @media (prefers-reduced-motion: reduce) { .c3-l { transition: none; animation: none !important; } }
   :global(html.calm) .c3-l { animation: none !important; }
 </style>

@@ -6,15 +6,15 @@
 // Owner phones also get Insights. Desktop keeps these in the header; if this works well we'll add it there too.
 import Chest3D from './Chest3D.astro';
 import Kund3D from './Kund3D.astro';
+const { desk = false } = Astro.props; // desk = the laptop section under the hero (big tiles); without it = the phone grid
 const rim = (n: number) => [...Array(n)].map((_, i) => i);
 ---
-<section class="xg" aria-labelledby="xg-h">
-  <h2 id="xg-h" class="xg-h">Explore</h2>
+<section class:list={['xg', { desk }]} aria-label="Explore">
+  <h2 class="xg-h">Explore{desk && <small>Hold and spin anything. Click to open.</small>}</h2>
   <div class="xg-grid">
-    <a class="xt hot" href="/tools/" data-xt><span class="xs"><span class="xo chest">
+    <a class="xt hot" href="/tools/" data-xt><span class="xs"><span class="cw" data-magic="full"><span class="xo chest" data-fire-rot>
       <Chest3D auto />
-      <i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i>
-    </span></span><b>Pitārā</b><small>Free tools</small><em class="xt-free">FREE</em></a>
+    </span><canvas data-fire-c></canvas></span></span><b>Pitārā</b><small>Free tools</small><em class="xt-free">FREE</em></a>
 
     <a class="xt" href="/basecamp/" data-xt><span class="xs"><span class="kd" data-fire="full"><span class="xo kund" data-fire-rot>
       <Kund3D />
@@ -44,8 +44,8 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
 
 <script is:inline>
   (function () {
-    var d = new Date(), q = function (s) { return document.querySelector(s); };
-    if (q('[data-xg-d]')) q('[data-xg-d]').textContent = d.getDate();
+    var d = new Date();
+    document.querySelectorAll('[data-xg-d]').forEach(function (b) { b.textContent = d.getDate(); });
   })();
 </script>
 <script>
@@ -70,6 +70,7 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
     const settle = () => { idle = window.setTimeout(() => { t.classList.add('ease'); ax = 0; ay = Math.round(ay / 360) * 360; set(); window.setTimeout(() => { t.classList.remove('drag', 'ease'); ay = 0; set(); }, 700); }, 1500); };
     t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
     t.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopImmediatePropagation(); moved = false; } }, true);
+    t.addEventListener('dragstart', (e) => e.preventDefault()); // a mouse drag spins it, it does not drag the link
     t.style.touchAction = 'pan-y';
   });
 </script>
@@ -82,6 +83,17 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
     .xg-h { margin: 0 0 12px; font: 600 1.35rem 'Fraunces', serif; }
     .xg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   }
+  /* laptop: its own section right under the hero, 3 × 2 big tiles; the same objects, 2.1× bigger */
+  @media (min-width: 561px) {
+    .xg.desk { display: block; max-width: 1180px; margin: 0 auto; padding: 40px 24px 56px; }
+    .desk .xg-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 0 0 18px; font: 600 clamp(1.8rem, 3vw, 2.5rem) 'Fraunces', serif; } .desk .xg-h small { font: 400 15px 'Inter', sans-serif; color: var(--muted); }
+    .desk .xg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .desk .xt { padding: 0 12px 22px; border-radius: 26px; transition: transform .35s, border-color .3s, box-shadow .35s; cursor: grab; }
+    .desk .xt:hover { transform: translateY(-5px); box-shadow: 0 24px 50px -24px rgba(240,121,76,.5); } .desk .xt.drag { cursor: grabbing; }
+    .desk .xs { zoom: 2.1; aspect-ratio: auto; height: 104px; } .desk :is(.cw, .kd) { --zm: 2.1; }
+    .desk .xt b { font-size: 21px; } .desk .xt small { font-size: 14px; } .desk .xt-free { top: 14px; right: 14px; font-size: 11px; padding: 4px 10px; }
+  }
+  @media (max-width: 560px) { .xg.desk { display: none; } }
   .xt { position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 0 4px 12px; border-radius: 20px; border: 1px solid color-mix(in srgb, #e8a86a 24%, var(--line));
     background: radial-gradient(120% 90% at 50% 0%, rgba(240,121,76,.16), transparent 60%), linear-gradient(170deg, color-mix(in srgb, var(--surface) 88%, #3a2014), var(--surface));
     color: var(--ink); text-align: center; font: inherit; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -122,11 +134,11 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
   .bf.top, .bf.bot { left: 0; top: 50%; width: var(--W); height: var(--T); margin-top: calc(var(--T) / -2); background: repeating-linear-gradient(180deg, #e2cfa4 0 1px, #b99d6c 1px 2px); }
   .bf.top { transform: rotateX(90deg) translateZ(calc(var(--H) / 2)); } .bf.bot { transform: rotateX(-90deg) translateZ(calc(var(--H) / 2)); filter: brightness(.6); }
 
-  /* ---- CHEST (Pitārā): the photo chest, Chest3D.astro; its lid opens by itself, sparks fly out ---- */
-  .chest { --W: 58px; translate: 0 11px; width: var(--W); height: calc(var(--W) * .768); }
-  .sp { left: 50%; top: 40%; width: 4px; height: 4px; border-radius: 50%; background: #ffe2a8; box-shadow: 0 0 6px 2px rgba(255,180,90,.9); opacity: 0; animation: spark 6s ease-out infinite; }
-  .sp.s2 { --sx: -16px; animation-delay: .25s; } .sp.s1 { --sx: 14px; } .sp.s3 { --sx: 3px; animation-delay: .5s; }
-  @keyframes spark { 0%, 45% { opacity: 0; transform: translate(0, 0); } 55% { opacity: 1; } 80%, 100% { opacity: 0; transform: translate(var(--sx, 0), -34px); } }
+  /* ---- CHEST (Pitārā): Chest3D.astro, its lid opens by itself; the 3D things that fly out are scripts/magic.ts ---- */
+  .cw { --W: 48px; --fz: 40; --persp: 420; --oy: 20; transform-style: preserve-3d; position: relative; top: 20px; display: block; width: var(--W); height: calc(var(--W) * .808); }
+  .cw canvas { position: absolute; left: 50%; top: 50%; width: 130px; height: 130px; margin: -65px 0 0 -65px; transform: translateZ(40px); pointer-events: none; }
+  .chest { width: 100%; height: 100%; animation-name: xsway; animation-duration: 14s; animation-timing-function: ease-in-out; }
+  @keyframes xsway { 0%, 100% { transform: rotateX(calc(-18deg + var(--ax))) rotateY(calc(var(--ay) - 34deg)); } 50% { transform: rotateX(calc(-22deg + var(--ax))) rotateY(calc(var(--ay) + 34deg)); } }
 
   /* ---- AGNI KUND (Sādhana): Kund3D.astro, the live 3D fire is scripts/fire.ts ---- */
   .kd { --W: 45px; --fz: 40; transform-style: preserve-3d; --persp: 420; --oy: 17; position: relative; top: 17px; display: block; width: var(--W); height: calc(var(--W) * .714); }
@@ -145,6 +157,6 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
   .cal .tp { top: calc(var(--B) - var(--D) / 2 + .5px); transform: rotateX(90deg); } .cal .bt { bottom: calc(var(--D) / -2 + .5px); transform: rotateX(-90deg); filter: brightness(.6); }
   .cal .ly { inset: calc(var(--B) + .5px) .5px .5px; border-radius: 4px; background: #6d4a30; transform: translateZ(calc((var(--i) - 2) * 1.9px)); }
 
-  @media (prefers-reduced-motion: reduce) { .xo, .sp { animation: none !important; } }
-  :global(html.calm) .xo, :global(html.calm) .sp { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { .xo { animation: none !important; } }
+  :global(html.calm) .xo { animation: none !important; }
 </style>
