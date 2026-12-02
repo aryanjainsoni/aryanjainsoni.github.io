@@ -269,7 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
-- 2026-12-02: DSA CHECKLIST at /dsa/ (src/pages/dsa.astro + src/data/dsaSheet.ts: 25 topics, 166 entries, 148 unique, from Aryan's sheet, order kept). Auto-ticks from leetcode_live(); solves outside the list become '+' rows in the matching topic (FILE_UNDER) and never change the sheet %. Owner-only manual ticks `dsa:sheet`, added questions `dsa:extra`, also merges `dsa:bank`. Opened from the Home LeetCode card, DSA topic card and Yantra. supabase/leetcode.sql is now v3 (lc_q keeps num/title/solved_at; RPC returns `solved`) — TO-DO: Aryan must re-run the whole file in Supabase; until then only the last 20 accepted + `known` tick.
+- 2026-12-02: DSA CHECKLIST at /dsa/ (src/pages/dsa.astro + src/data/dsaSheet.ts: 25 topics, 166 entries, 148 unique, from Aryan's sheet, order kept). Auto-ticks from leetcode_live(); solves outside the list become '+' rows in the matching topic (FILE_UNDER) and never change the sheet %. Owner-only manual ticks `dsa:sheet`, added questions `dsa:extra`, also merges `dsa:bank`. Opened from the Home LeetCode card, DSA topic card and Yantra. supabase/leetcode.sql is now v3 (lc_q keeps num/title/solved_at; RPC returns `solved`) — run in Supabase on 2026-12-02.
 - 2026-12-02: Sādhana per-tab background music removed (engine + public/audio/gym/*, ~9 MB). Settings switch renamed 'Book sounds'.
 - 2026-12-02: Default goal 'Protein & creatine' moved 18:30 → 19:30 (after the evening gym).
 - 2026-12-02: Diet slot times for an evening gym session of about 2 h — post-workout 19:30 (was 18:30), dinner 21:00 (was 20:45).
