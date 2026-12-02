@@ -252,9 +252,9 @@ decisions that are truly mine.
 - Fraunces italic "J" needs extra horizontal padding when using background-clip:text.
 
 ## OPEN TO-DOS
-1. Dates I still owe (ask me): school sports years; drawing (since when, newspaper date); 3D printing
-   workshop; volunteer at #Tech; Aletheia AI (from–to). Confirm approx: abacus c.2014–16, football
-   c.2017–20, gym c.2025, swimming c.2026, AI/Vedantu c.2026. Items are marked `// TODO: date`.
+1. Dates I still owe (ask me): school sports years; volunteer at #Tech; abacus exact years (I'll send the
+   certificate). Drawing: I'll send photos of my drawing books / sketches / paintings (many are dated) → build an
+   art timeline/gallery from them. Items still marked `// TODO` in src/data/profile.ts.
 2. Roadmap: Week 1 project case studies (start with Breast Cancer Prediction) → Week 2 Notes Library
    (PDFs, searchable) → Week 3 Achievements gallery (certificate/newspaper photos) → Week 4 GitHub README
    polish + SEO/OG share image + sitemap.
@@ -274,6 +274,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-02: profile.ts dates — football 2016–20 + Champions League Dec 2018, drawing published Oct 2019/Feb 2020, carrom Sep 2024, 3D printing 8–9 Mar 2025; gym lifelong; Aletheia AI removed.
 - 2026-12-01 · LIVE LEETCODE v2 (supabase/leetcode.sql — run in Supabase; adds lc_cache.recent/qreq_*, lc_q cache): leetcode_live() now also returns the last 20 accepted problems with difficulty + topic tags. Daily Log auto-fills 'DSA / LeetCode' (Title (Easy) — Pattern: idea, for today's IST date) and 'One thing I learned' (top pattern of the day) — auto: 'dsa' / 'til' in dailyLog.ts; PATTERN map in log.astro.
 - 2026-11-30 · Daily Log: headline is auto-suggested (auto: 'headline' in dailyLog.ts) from the day — latest GitHub commit idea, LeetCode count (now LIVE via leetcode_live), gym / PR, TIL, LinkedIn post, goals %, steps — and keeps updating until edited; 4 alternative ideas as tap-chips (#hl-sug).
 - 2026-11-30 · /resume/ (owner-only, vault-gated): A4 one-page resume from src/data/resume.ts + auto counts (tool pages + Panchāng, all pages) + live LeetCode (data-lc); phone/email only in the vault (key resume:contact); ⬇ Download PDF = print CSS. Yantra card 'My Resume'; Pitārā 'Resume builder' stays coming soon. RULE: when a project/skill/cert/achievement is added to the site, add it to src/data/resume.ts too.

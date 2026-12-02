@@ -36,7 +36,6 @@ export const education = [
 ];
 
 export const experience: ({ title: string; meta: string } & When)[] = [
-  { title: 'Aletheia AI', meta: 'Contributed at an early-stage startup' }, // TODO: date poochni hai
   { title: 'Internships', meta: 'Journey starting — documented here from day one.' },
 ];
 
@@ -52,20 +51,20 @@ export const certificates = [
   { name: 'Java Essentials', by: 'Infosys Springboard', when: 'Feb 2025', date: '2025-02' },
 ];
 
-// approx dates class se nikali hain (Class X = 2021): class 4–5 ≈ 2014–16, class 7–9 ≈ 2017–20
+// approx dates: abacus class 4–5 ≈ 2014–16 (certificate aane pe exact karna); football 2016–20 (Aryan ne confirm kiya, 2 Dec 2026)
 export const beyond: ({ icon: string; title: string; text: string } & When)[] = [
   { icon: '🧮', title: 'Abacus', text: 'Learned in class 4–5, certified.', date: '2014', dateEnd: '2016', approx: true },
   { icon: '🥇', title: 'School sports', text: 'Consistently first in school sports, with many certificates.' }, // TODO: date
-  { icon: '⚽', title: 'Football', text: 'Played in class 7–9; our team won tournaments and was featured in the newspaper.', date: '2017', dateEnd: '2020', approx: true },
-  { icon: '🎨', title: 'Drawing', text: 'Drawing since childhood; my drawings were published in newspapers.' }, // TODO: date
+  { icon: '⚽', title: 'Football', text: 'Played for four years; our team won the Football Champions League (Bhachau-Kutch, Dec 2018) and was featured in the newspaper.', date: '2016', dateEnd: '2020', approx: true },
+  { icon: '🎨', title: 'Drawing', text: 'Drawing since childhood; my artwork was published twice in the Young N’Gage newspaper supplement (Oct 2019 and Feb 2020).', date: '2019-10' }, // TODO: drawings ki dated photos aayengi
   { icon: '🏊', title: 'Swimming', text: 'Recently learned to swim.', date: '2026', approx: true },
-  { icon: '🏋️', title: 'Gym', text: 'Training consistently since last year.', date: '2025', dateEnd: 'now', approx: true },
+  { icon: '🏋️', title: 'Gym', text: 'Training consistently since 2025, and it’s for life now.', date: '2025', dateEnd: 'now', approx: true },
 ];
 
 export const campus: ({ title: string; meta: string } & When)[] = [
-  { title: '2nd place, carrom tournament', meta: 'Impetus 2024, ADYPU', date: '2024' },
+  { title: '2nd place, carrom tournament', meta: 'IMPETUS (Ablaze) 2024, ADYPU', date: '2024-09' },
   { title: "Organised the 'Treasure Hunt' competition", meta: '#Tech2025, ADYPU', date: '2025' },
-  { title: '3D printing workshop', meta: 'ADYPU' }, // TODO: date
+  { title: 'Art of 3D Printing workshop', meta: '#tech2025, ADYPU · 8–9 Mar 2025', date: '2025-03-08' },
   { title: 'Volunteer at #Tech', meta: 'ADYPU' }, // TODO: date
 ];
 
@@ -73,8 +72,8 @@ export const campus: ({ title: string; meta: string } & When)[] = [
 export const chapters: ({ n: string; title: string; line: string } & When)[] = [
   { n: '01', title: 'Abacus', line: 'Class 4–5. Where numbers first clicked — and a certificate to prove it.', date: '2014', dateEnd: '2016', approx: true },
   { n: '02', title: 'Sport', line: 'First on sports day, again and again. A drawer full of certificates.' }, // TODO: date
-  { n: '03', title: 'Football', line: 'Class 7–9. Tournament winners — our photo made the newspaper.', date: '2017', dateEnd: '2020', approx: true },
-  { n: '04', title: 'Art', line: 'Drawing since I can remember. Published in print.' }, // TODO: date
+  { n: '03', title: 'Football', line: 'Champions League winners, Dec 2018 — our photo made the newspaper.', date: '2016', dateEnd: '2020', approx: true },
+  { n: '04', title: 'Art', line: 'Drawing since I can remember. Published in print, Oct 2019 and Feb 2020.', date: '2019-10' }, // TODO: drawings ki photos
   { n: '05', title: 'Code', line: 'B.Tech CSE at ADYPU. C++, Python, Java — and DSA, daily.', date: '2024', dateEnd: 'now' },
   { n: '06', title: 'AI', line: 'Vedantu AI course, ML projects, a model that hits 96.5%.', date: '2026', dateEnd: 'now', approx: true },
   { n: '07', title: 'Body', line: 'Gym since last year. Swimming, just learned. Discipline travels.', date: '2025', dateEnd: 'now', approx: true },
