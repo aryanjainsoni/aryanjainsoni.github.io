@@ -142,7 +142,7 @@ const ring = (v: number | undefined, target: number, label: string, unit = '') =
 const bar = (label: string, v: number, t: number, unit = 'g', more = false) =>
   `<div class="f-bar"><div class="h"><span>${label}</span><span><b>${n0(v)}</b> / ${n0(t)}${unit}</span></div><div class="tr"><span class="${v > t * 1.08 && !more ? 'over' : v >= t * 0.92 ? 'ok' : ''}" style="width:${Math.min(100, (v / Math.max(t, 1)) * 100)}%"></span></div></div>`;
 const locked = (title: string, line: string, cta = true) => `<div class="card f-lock"><span class="f-lk" aria-hidden="true">✦</span><p class="label">Start here</p><h2>${title}</h2><p class="lead">${line}</p>
-  ${cta ? `<div class="f-row"><button class="btn primary" data-act="go-body">Add first scan</button><label class="btn ghost f-file">Import backup<input type="file" accept="application/json" data-act="import" hidden></label></div>` : ''}
+  ${cta ? `<div class="f-row"><button class="btn primary" data-act="go-body">Add first scan</button><label class="btn ghost f-file">Import backup<input type="file" data-act="import" hidden></label></div>` : ''}
   <p class="fine">Encrypted on this device — it isn't on the public site.</p></div>`;
 const NOTE = `<p class="f-note">Estimates from published formulas, not medical advice. Check with a doctor or dietitian before big changes.</p>`;
 
@@ -619,7 +619,7 @@ function settingsHtml(gate = '') {
   if (gate) return gate; // locked / setup / recovery key / fingerprint offer — handled right inside Settings
   const lockRow = lockOff() ? '' : `<div class="sd-lockrow"><span>🔓 Unlocked · encrypted on this device</span><button type="button" class="btn ghost sm" data-act="lock">Lock now</button></div>`;
   return lockRow + `<div class="card f-data sd-gym"><div><p class="label">Your data</p><p class="fine">Lives only in this browser. Export a backup now and then — and import it on your other devices.</p></div>
-    <div class="f-row"><button class="btn ghost sm" data-act="export">Export backup</button><label class="btn ghost sm f-file">Import<input type="file" accept="application/json" data-act="import" hidden></label></div></div>
+    <div class="f-row"><button class="btn ghost sm" data-act="export">Export backup</button><label class="btn ghost sm f-file">Import<input type="file" data-act="import" hidden></label></div></div>
     ${securityCard()}`;
 }
 function renderSettings(gate = '') { const r = document.querySelector('[data-sd-gym]') as HTMLElement | null; if (r) r.innerHTML = settingsHtml(gate); }
@@ -785,7 +785,7 @@ function setupCard() {
     <span class="f-lk" aria-hidden="true">🔐</span><p class="label">Private space</p><h2>${owner ? 'Turn the lock <em>back on.</em>' : 'Set a <em>passcode.</em>'}</h2>
     <p class="lead">Body scans, goals and daily logs are encrypted on this device (AES-256). Without the passcode, fingerprint or recovery key, nobody can open them — not even with developer tools.</p>
     ${passFields()}
-    ${mem ? '' : '<label class="f-in f-backup"><input type="file" name="backup" accept="application/json"><span>start from a backup file (optional)</span></label>'}
+    ${mem ? '' : '<label class="f-in f-backup"><input type="file" name="backup"><span>start from a backup file (optional)</span></label>'}
     ${msg()}
     <div class="f-row"><button class="btn primary" type="submit">Create & unlock</button>${settingUp ? '<button type="button" class="btn ghost" data-act="cancel-setup">Cancel</button>' : ''}</div>
     <p class="fine">${owner ? 'Use the same passcode as your other devices.' : 'One passcode for all your devices. Next you’ll get a one-time recovery key.'}${mem ? '' : ' <button type="button" class="f-link" data-act="no-lock">Use without a lock</button>'}</p></form>`;
