@@ -1,4 +1,4 @@
-// Shared engine for the real-time 3D effects (fire.ts = Sādhana's flames, magic.ts = what flies out of the Pitārā).
+// Shared engine for the real-time 3D effects (fire.ts = Sādhana's flames, magic.ts = what flies out of the Khazānā).
 // A WebGL canvas lies over a CSS-3D object as a NON-rotating sibling. Every frame we read the object's live CSS rotation and
 // perspective, so each canvas pixel becomes an exact ray in the object's own space (1 = its width, y down, 0 = its centre).
 // Markup: <el data-…> holds the rotating element(s) [data-fire-rot] and <canvas data-fire-c>. CSS numbers on the host:
@@ -34,8 +34,8 @@ export function volume(host: HTMLElement, full: boolean, FS: string, names: stri
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const draw = (now: number) => {
     if (!gl) init(); if (dead || !gl) return;
-    // save the GPU: nothing while the window is not in focus, ~12 fps for a small resting icon, ~30 fps otherwise
-    if (drawn && !document.hasFocus() && !host.closest('a')?.matches(':hover, .open')) { wait = window.setTimeout(() => { raf = requestAnimationFrame(draw); }, 400); return; }
+    // save the GPU: the small header icon rests while the window is not in focus (never the Explore grid: some phones report no focus and its CSS lid keeps moving), ~12 fps for a small resting icon, ~30 fps otherwise
+    if (drawn && !full && !document.hasFocus() && !host.closest('a')?.matches(':hover, .open')) { wait = window.setTimeout(() => { raf = requestAnimationFrame(draw); }, 400); return; }
     if (drawn && now - last < gap) { raf = requestAnimationFrame(draw); return; }
     const cs = getComputedStyle(host), num = (k: string) => parseFloat(cs.getPropertyValue(k)) || 0, W = num('--W'), persp = num('--persp') || 900, zm = num('--zm') || 1;
     const tf = new DOMMatrix(cs.transform === 'none' ? '' : cs.transform), s = tf.a || 1, big = full || s > .3;

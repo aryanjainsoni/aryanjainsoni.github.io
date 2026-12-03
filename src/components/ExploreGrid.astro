@@ -1,6 +1,6 @@
 ---
 // HOME → EXPLORE (phones only, for now): square tiles, each with a LIVE 3D object built in CSS from the site's own art —
-// Pitārā (a chest whose lid opens with sparks), Sādhana (the agni kund with live fire), Yantra (the brass disc: front · back · rim),
+// Khazānā (a chest whose lid opens with sparks), Sādhana (the agni kund with live fire), Yantra (the brass disc: front · back · rim),
 // Rahasya (the sealed book: 6 faces), Panchāng (the copper calendar plaque with today's date), Help (a copper coin).
 // Idle: each turns slowly. Touch-drag: spin it any way, 360°, it coasts and settles. Tap: open the page.
 // Owner phones also get Insights. Desktop keeps these in the header; if this works well we'll add it there too.
@@ -14,7 +14,7 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
   <div class="xg-grid">
     <a class="xt hot" href="/tools/" data-xt><span class="xs"><span class="cw" data-magic="full"><span class="xo chest" data-fire-rot>
       <Chest3D auto />
-    </span><canvas data-fire-c></canvas></span></span><b>Pitārā</b><small>Free tools</small><em class="xt-free">FREE</em></a>
+    </span><canvas data-fire-c></canvas></span></span><b>Khazānā</b><small>Free tools</small><em class="xt-free">FREE</em></a>
 
     <a class="xt" href="/basecamp/" data-xt><span class="xs"><span class="kd" data-fire="full"><span class="xo kund" data-fire-rot>
       <Kund3D />
@@ -134,7 +134,7 @@ const rim = (n: number) => [...Array(n)].map((_, i) => i);
   .bf.top, .bf.bot { left: 0; top: 50%; width: var(--W); height: var(--T); margin-top: calc(var(--T) / -2); background: repeating-linear-gradient(180deg, #e2cfa4 0 1px, #b99d6c 1px 2px); }
   .bf.top { transform: rotateX(90deg) translateZ(calc(var(--H) / 2)); } .bf.bot { transform: rotateX(-90deg) translateZ(calc(var(--H) / 2)); filter: brightness(.6); }
 
-  /* ---- CHEST (Pitārā): Chest3D.astro, its lid opens by itself; the 3D things that fly out are scripts/magic.ts ---- */
+  /* ---- CHEST (Khazānā): Chest3D.astro, its lid opens by itself; the 3D things that fly out are scripts/magic.ts ---- */
   .cw { --W: 48px; --fz: 40; --persp: 420; --oy: 20; transform-style: preserve-3d; position: relative; top: 20px; display: block; width: var(--W); height: calc(var(--W) * .808); }
   .cw canvas { position: absolute; left: 50%; top: 50%; width: 130px; height: 130px; margin: -65px 0 0 -65px; transform: translateZ(40px); pointer-events: none; }
   .chest { width: 100%; height: 100%; animation-name: xsway; animation-duration: 14s; animation-timing-function: ease-in-out; }

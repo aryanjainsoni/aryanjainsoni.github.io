@@ -15,7 +15,7 @@ if (box) {
   const HINT: Record<Kind, [string, string]> = {
     bug: ['What broke? Tell me what you tapped and what happened instead.', 'e.g. On Routine Builder, “Download PDF” does nothing on my phone…'],
     help: ['Stuck somewhere? Ask anything about the site or the tools.', 'e.g. How do I move my routine to my new phone?'],
-    idea: ['A tool or feature you wish existed? I read every one.', 'e.g. A Pomodoro timer inside Pitārā would be great…'],
+    idea: ['A tool or feature you wish existed? I read every one.', 'e.g. A Pomodoro timer inside Khazānā would be great…'],
     connect: ['Want to collaborate, hire, or just say hi? Add your email so I can reply.', 'Hi Aryan, I saw your … and wanted to…'],
   };
   const kind = () => ((form.querySelector<HTMLInputElement>('input[name=kind]:checked')?.value) || 'help') as Kind;

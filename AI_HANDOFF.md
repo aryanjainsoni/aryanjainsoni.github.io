@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-03 · **Pitārā renamed KHAZĀNĀ (ख़ज़ाना)** everywhere visitors see it; URL `/tools/` and the image folder `public/brand/pitara/` keep their names (older lines below say Pitārā). `magic.ts`: fountain of 16 gold coins, jewelled crown instead of the compass. `vol.ts`: the Explore grid no longer pauses when the page has no focus (it froze on screen while the lid kept moving).
 - 2026-12-03 · Home: "Try it now. Free." section removed (`TryTools.astro` deleted); the tools live in Pitārā.
 - 2026-12-03 · 3D effects lighter (`vol.ts`): paused while the window is not focused, ~12 fps for the small header icon, ~30 fps in the Explore grid.
 - 2026-12-02 · **GitHub card in "Showing up, daily"** (`Consistency.astro`, so Home + Yantra): commits, streak, contributions, heatmap, 3 latest commits. Build: `src/lib/gh-activity.ts` (public contributions page + API, skipped if GitHub is down; `lib/github.ts` is a different file, for Prompt Studio). Live: `src/scripts/gh-live.ts` asks GitHub's public API from the browser on load and every 2 min, no key, no SQL. TO-DO next session: the new Pitārā design "Kuber ka Khazana" (5 photos from Aryan).

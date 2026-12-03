@@ -51,7 +51,7 @@ export const topics = [
 export const nav: { label: string; href: string; badge?: string }[] = [
   { label: 'Home', href: '/' },
   { label: 'Yantra', href: '/journal/' }, // the tools hub (was "Journal"; URL kept)
-  { label: 'Pitārā', href: '/tools/', badge: 'Free' }, // Pitārā (पिटारा) = the free tools chest; public tools for visitors (copper FREE pill)
+  { label: 'Khazānā', href: '/tools/', badge: 'Free' }, // Khazānā (ख़ज़ाना) = the free tools chest; public tools for visitors (copper FREE pill)
   { label: 'Sādhana', href: '/basecamp/' }, // साधना — daily practice (was 'Basecamp'; URL kept so old links work)
   { label: 'About', href: '/about/' },
 ];

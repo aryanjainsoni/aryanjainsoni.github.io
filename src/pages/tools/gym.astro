@@ -1,14 +1,14 @@
 ---
-// PUBLIC TOOL → GYM PLAN BUILDER (Pitārā · Fitness). Pick muscles for each day of the week, then choose exercises from a
+// PUBLIC TOOL → GYM PLAN BUILDER (Khazānā · Fitness). Pick muscles for each day of the week, then choose exercises from a
 // library of 873 (free-exercise-db, public domain — public/data/exercises.json, photos from its CDN; each exercise
 // shows its start/end photos as a looping move). Sets × reps per exercise, a "✅ Today" checklist with streaks, PDF.
 // Saved only in the visitor's browser (localStorage tools:gym). Anonymous use counts: tool-gym-*.
 import Base from '../../layouts/Base.astro';
 ---
-<Base title="Gym Plan Builder · Pitārā · Free tools" description="Build your weekly gym plan: pick muscles for each day, choose from 870+ exercises with photos, set sets and reps, tick it off daily. Free, no login.">
+<Base title="Gym Plan Builder · Khazānā · Free tools" description="Build your weekly gym plan: pick muscles for each day, choose from 870+ exercises with photos, set sets and reps, tick it off daily. Free, no login.">
   <section class="ytool-head">
     <div class="wrap">
-      <a class="back" href="/tools/">← Pitārā</a>
+      <a class="back" href="/tools/">← Khazānā</a>
       <p class="kicker">Free tool · Gym Plan Builder</p>
       <h1>Build your gym week. <em class="sun">Then show up.</em></h1>
       <p class="lead">Pick muscles for each day, choose exercises from a library of 870+ with photos, set your sets and reps — then tick them off every day. No login. Nothing leaves your device.</p>
@@ -439,7 +439,7 @@ import Base from '../../layouts/Base.astro';
       c.fillStyle = '#fbf7f1'; c.fillRect(0, 0, cv.width, cv.height);
       c.fillStyle = '#c8452a'; c.fillRect(0, 0, cv.width, 14);
       c.fillStyle = '#2a1a10'; c.font = '600 54px Georgia, serif'; c.fillText('My gym week', 80, 120);
-      c.font = '400 22px Helvetica, Arial, sans-serif'; c.fillStyle = '#7a6656'; c.fillText('Made with Pitārā · free tools — aryanjainsoni.github.io/tools/gym/', 80, 160);
+      c.font = '400 22px Helvetica, Arial, sans-serif'; c.fillStyle = '#7a6656'; c.fillText('Made with Khazānā · free tools — aryanjainsoni.github.io/tools/gym/', 80, 160);
       let y = 220; const colW = 540;
       const drawDay = (k: string, name: string, x: number, top: number) => {
         const d = st.days[k]; let yy = top;

@@ -374,7 +374,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             <h3>Quick answers</h3>
             <input class="hp-search" type="search" placeholder="Search — e.g. install, reminders, data" aria-label="Search quick answers" data-hp-search />
             <div class="hp-faq" data-hp-faq>
-              <details><summary>Are the tools really free? Do I need an account?</summary><p>Yes, free forever — no login, no ads. Open Pitārā and start.</p></details>
+              <details><summary>Are the tools really free? Do I need an account?</summary><p>Yes, free forever — no login, no ads. Open Khazānā and start.</p></details>
               <details><summary>Where is my data saved?</summary><p>Only in your own browser on this device. Nothing you type is sent to me. Clearing browser data deletes it — the Routine Builder has Backup to keep a copy.</p></details>
               <details><summary>How do I install Ascent as an app?</summary><p>Phone: browser menu (⋮ or Share) → <b>Add to Home screen</b>. Laptop: the install icon at the right of the address bar. It works offline too.</p></details>
               <details><summary>How do phone reminders work?</summary><p>Tap the calendar icon (Panchāng) at the top → tick or write reminders → <b>Add to my phone calendar</b>. Your phone rings at that time every day, even when this site is closed.</p></details>
@@ -424,16 +424,16 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       <div class="wrap foot">
         <p class="sign">Built in public, <em class="sun">one day at a time.</em></p>
         <div class="row">
-          <span class="muted">© {new Date().getFullYear()} {site.name} · <a href="/tools/">Pitārā · free tools</a> · <button type="button" class="foot-help" data-help-open>Help &amp; contact</button></span>
+          <span class="muted">© {new Date().getFullYear()} {site.name} · <a href="/tools/">Khazānā · free tools</a> · <button type="button" class="foot-help" data-help-open>Help &amp; contact</button></span>
           <Socials size="sm" />
         </div>
       </div>
     </footer>
 
-    <!-- PHONE BOTTOM BAR (≤560px): Home · Pitārā · Search · Panchāng · More (opens ☰). Header keeps logo · Pitārā · ⚙️ Settings. -->
+    <!-- PHONE BOTTOM BAR (≤560px): Home · Khazānā · Search · Panchāng · More (opens ☰). Header keeps logo · Khazānā · ⚙️ Settings. -->
     <nav class="bnav" aria-label="Quick">
       <a href="/" aria-current={path === '/' ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Home</span></a>
-      <a href="/tools/" class="bn-hot" aria-current={path.startsWith('/tools/') ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14" r="1.2"/></svg><span>Pitārā</span></a>
+      <a href="/tools/" class="bn-hot" aria-current={path.startsWith('/tools/') ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14" r="1.2"/></svg><span>Khazānā</span></a>
       <a href="/explore/?focus" aria-current={path.startsWith('/explore/') ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></a>
       <button type="button" data-cal-open><span class="bn-cal"><i data-bn-m>NOV</i><b data-bn-d>30</b></span><span>Panchāng</span></button>
       <button type="button" data-bn-more aria-controls="mnav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>More</span><i class="bn-dot" hidden></i></button>
@@ -511,7 +511,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       import '../scripts/shortcuts.ts'; // keyboard shortcuts + cheat sheet (press ?)
       import '../scripts/pwa.ts'; // install button + offline mode (service worker)
       import '../scripts/fire.ts'; // the live 3D fire in the Sādhana kund
-      import '../scripts/magic.ts'; // the 3D things that fly out of the Pitārā
+      import '../scripts/magic.ts'; // the 3D things that fly out of the Khazānā
       import '../scripts/menu.ts'; // phone menu (☰ next to Settings)
       import '../scripts/owner-ins.ts'; // owner-only Insights icon in the header (+ visitors today / new messages)
       import '../scripts/help.ts'; // Help drawer: quick answers + messages to Aryan (Supabase)
@@ -626,7 +626,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
   /* Tools: the one link visitors should notice — copper text + glowing FREE pill */
   nav a.nav-hot { color: #f0b27a; display: inline-flex; align-items: center; gap: 6px; }
   nav a.nav-hot:hover, nav a.nav-hot[aria-current='page'] { color: #ffd2a8; }
-  /* ===== PITĀRĀ 3D chest beside the word (Chest3D.astro) — same idea as the Yantra disc: hover = it flips out below the
+  /* ===== KHAZĀNĀ 3D chest beside the word (Chest3D.astro) — same idea as the Yantra disc: hover = it flips out below the
      header, the lid swings open, gold light + sparks; hold & drag = 360° (menu.ts). Hidden on phones (the Explore grid has it). */
   .nav-hot { --rx: 0deg; --ry: 0deg; --ax: 0deg; --ay: 0deg; }
   .ct-slot { position: relative; display: block; width: 32px; height: 26px; margin-right: 2px; perspective: 900px; }
