@@ -8,6 +8,7 @@ export const site = {
   role: 'B.Tech CSE @ ADYPU · AI/ML · C++ · Python',
   location: 'Pune, India',
   leetcode: 'aryanjainsoni',
+  github: 'aryanjainsoni',
   // Apni Habit Tracker Google Sheet ka link yahan paste karo (Share → Copy link). Khaali ho to button nahi dikhega.
   trackerUrl: 'https://docs.google.com/spreadsheets/d/1Q5VmpzsFNSOjB5v1Y_DjRDtLoPALP2hmfaOsLEB1GLg/edit?gid=1146949084#gid=1146949084',
   // Journey shuru hone ki date — isse "Day X" count hota hai

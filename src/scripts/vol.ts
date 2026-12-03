@@ -30,19 +30,22 @@ export function volume(host: HTMLElement, full: boolean, FS: string, names: stri
     U = Object.fromEntries(['T', 'S', 'Z', 'E', 'M', 'J', 'PX', ...names].map((n) => [n, g.getUniformLocation(pr, n)]));
   };
   let q = 1.7, slow = 0; // canvas pixels per CSS pixel; drops by itself on a slow GPU
-  let seen = false, raf = 0, last = 0, T = Math.random() * 50, clean = false;
+  let seen = false, raf = 0, wait = 0, last = 0, T = Math.random() * 50, clean = false, drawn = false, gap = 0;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const draw = (now: number) => {
     if (!gl) init(); if (dead || !gl) return;
+    // save the GPU: nothing while the window is not in focus, ~12 fps for a small resting icon, ~30 fps otherwise
+    if (drawn && !document.hasFocus() && !host.closest('a')?.matches(':hover, .open')) { wait = window.setTimeout(() => { raf = requestAnimationFrame(draw); }, 400); return; }
+    if (drawn && now - last < gap) { raf = requestAnimationFrame(draw); return; }
     const cs = getComputedStyle(host), num = (k: string) => parseFloat(cs.getPropertyValue(k)) || 0, W = num('--W'), persp = num('--persp') || 900, zm = num('--zm') || 1;
     const tf = new DOMMatrix(cs.transform === 'none' ? '' : cs.transform), s = tf.a || 1, big = full || s > .3;
     const calm = still.matches || document.documentElement.classList.contains('calm');
     if (!calm) raf = requestAnimationFrame(draw);
-    const dt = now - last; if (!calm && dt < (big && (!full || zm > 1) ? 15 : 31)) return; last = now;
+    const dt = now - last; last = now; gap = big ? (full ? 31 : 15) : 78;
     if (big) { slow += dt > 55 ? 1 : slow > 0 ? -.5 : 0; if (slow > 30 && q > 1.1) { q -= .2; slow = 0; } }
-    T += Math.min(dt, 60) / 1000;
-    if (frame({ gl, U, T, dt: Math.min(dt, 60) / 1000, big, host, calm }) === false) { if (!clean) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); clean = true; } return; }
-    clean = false;
+    T += Math.min(dt, 100) / 1000;
+    if (frame({ gl, U, T, dt: Math.min(dt, 100) / 1000, big, host, calm }) === false) { if (!clean) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); clean = true; } return; }
+    clean = false; drawn = true;
     const box = cv.offsetWidth, n = Math.min(900, Math.round(box * zm * (big && !full ? 1 : s) * Math.min(devicePixelRatio || 1, s < .3 ? 2 : zm > 1 ? Math.min(q, 1.4) : q)));
     if (Math.abs(cv.width - n) > 2 && (big || s < .25)) { cv.width = cv.height = Math.max(48, n); gl.viewport(0, 0, cv.width, cv.height); }
     const m = new DOMMatrix(); for (const r of rots) { const c = getComputedStyle(r).transform; if (c !== 'none') m.multiplySelf(new DOMMatrix(c)); } m.invertSelf();
@@ -51,5 +54,5 @@ export function volume(host: HTMLElement, full: boolean, FS: string, names: stri
     gl.uniformMatrix3fv(U.M, false, [m.m11, m.m12, m.m13, m.m21, m.m22, m.m23, m.m31, m.m32, m.m33]);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  new IntersectionObserver((es) => { const v = es[es.length - 1].isIntersecting; if (v === seen) return; seen = v; cancelAnimationFrame(raf); if (v) { last = performance.now() - 33; raf = requestAnimationFrame(draw); } }).observe(cv);
+  new IntersectionObserver((es) => { const v = es[es.length - 1].isIntersecting; if (v === seen) return; seen = v; cancelAnimationFrame(raf); clearTimeout(wait); if (v) { last = performance.now() - 33; raf = requestAnimationFrame(draw); } }).observe(cv);
 }

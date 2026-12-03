@@ -52,6 +52,6 @@ document.querySelectorAll<HTMLElement>('[data-fire]').forEach((host) => {
       let ph = T * (.32 + .4 * hash(i + 3)) + hash(i); const id = Math.floor(ph); ph -= id; const q = i * 13 + id * 7, a = hash(q) * 6.283 + ph * 3 * (hash(q + 1) - .5), r = .07 + .26 * ph * hash(q + 2);
       K.set([Math.cos(a) * r + .03 * Math.sin(T * 6 + q), -.277 - ph * (.7 + .6 * hash(q + 4)), Math.sin(a) * r, hash(q + 9) > pw * .95 ? 1 : ph], i * 4); }
     gl.uniform1f(U.PW, pw); gl.uniform4fv(U.K, K); gl.uniform1f(U.F, .5 + .3 * Math.sin(T * 9.1) * Math.sin(T * 5.3) + .2 * Math.sin(T * 17.7));
-    host.style.setProperty('--fl', (pw * (.55 + .25 * Math.sin(T * 9.1) * Math.sin(T * 5.3) + .2 * Math.sin(T * 17.7 + Math.sin(T * 3.1) * 2))).toFixed(2));
+    if (big) host.style.setProperty('--fl', (pw * (.55 + .25 * Math.sin(T * 9.1) * Math.sin(T * 5.3) + .2 * Math.sin(T * 17.7 + Math.sin(T * 3.1) * 2))).toFixed(2));
   });
 });

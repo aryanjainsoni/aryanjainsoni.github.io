@@ -1,13 +1,13 @@
 ---
 interface Props {
-  items: { value: number | string; label: string; lc?: string }[]; // lc = key updated live by scripts/lc-live.ts
+  items: { value: number | string; label: string; lc?: string; gh?: string }[]; // keys updated live by scripts/lc-live.ts / gh-live.ts
 }
 const { items } = Astro.props;
 ---
 <div class="stats">
   {items.map((i, n) => (
     <div class="card stat" data-reveal style={`--d:${n * 0.07}s`}>
-      <b data-lc={i.lc}>{i.value}</b>
+      <b data-lc={i.lc} data-gh={i.gh}>{i.value}</b>
       <span>{i.label}</span>
     </div>
   ))}

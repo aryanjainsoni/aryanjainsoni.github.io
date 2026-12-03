@@ -1,10 +1,12 @@
 ---
-// "Showing up, daily" — journal + LeetCode stats and heatmaps.
+// "Showing up, daily" — journal + LeetCode + GitHub stats and heatmaps.
 // Used on Home and on the Journal page, so both always match.
 import Heatmap from './Heatmap.astro';
 import Stats from './Stats.astro';
 import { getEntries, getStats, streaks } from '../lib/journal';
 import { getLeetCode, leetLevel } from '../lib/leetcode';
+import { getGitHub, ghLevel } from '../lib/gh-activity';
+import { site } from '../data/site';
 
 interface Props { heading?: boolean }
 const { heading = true } = Astro.props;
@@ -13,6 +15,9 @@ const journal = getStats(await getEntries());
 const lc = await getLeetCode();
 const lcLevels = new Map([...(lc?.byDay ?? [])].map(([d, n]) => [d, leetLevel(n)]));
 const lcLabels = new Map([...(lc?.byDay ?? [])].map(([d, n]) => [d, `${n} submission${n > 1 ? 's' : ''}`]));
+const gh = await getGitHub();
+const ghLevels = new Map([...(gh?.byDay ?? [])].map(([d, n]) => [d, ghLevel(n)]));
+const ghLabels = new Map([...(gh?.byDay ?? [])].map(([d, n]) => [d, `${n} contribution${n > 1 ? 's' : ''}`]));
 const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
 ---
 {heading && (
@@ -53,6 +58,25 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
       <a class="sheet" href="/dsa/">Open my DSA checklist <span aria-hidden="true">→</span></a>
     </div>
   )}
+  {gh && (
+    <div class="card map gh" data-reveal data-user={site.github}>
+      <div class="maphead">
+        <h3>GitHub</h3>
+        <span class="muted"><b class="g"><span data-gh="repos">{gh.repos}</span> public repos</b> · <span data-gh="when">updated on every push</span></span>
+      </div>
+      <div class="mini">
+        <Stats items={[
+          { value: gh.commits, label: 'commits 💻', gh: 'commits' },
+          { value: streaks(gh.byDay.keys()).current, label: 'day streak 🔥', gh: 'streak' },
+          { value: gh.total, label: 'contributions this year 🌱', gh: 'total' },
+        ]} />
+      </div>
+      <Heatmap byDay={ghLevels} labels={ghLabels} empty="no contributions" />
+      {gh.latest.length > 0 && <div class="ghl"><h4>Latest commits</h4>
+        {gh.latest.map((c) => <a href={c.url} target="_blank" rel="noopener" data-gh-c><b>{c.msg}</b><small>{c.repo}</small></a>)}</div>}
+      <a class="sheet ghs" href={`https://github.com/${site.github}`} target="_blank" rel="noopener">Open my GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  )}
 </div>
 
 <script>
@@ -70,13 +94,19 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
   .maps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
   .map { --heat: var(--accent-2); min-width: 0; }
   .leet { --heat: #ffa116; }
+  .gh { --heat: #39d353; } .g { color: #2fb84a; } .ghs { color: #2fb84a; border-color: color-mix(in srgb, #39d353 45%, transparent); } .ghs:hover { background: color-mix(in srgb, #39d353 12%, transparent); }
+  .ghl { display: grid; gap: 6px; margin-top: 14px; } .ghl h4 { margin: 0 0 2px; font: 600 13px 'Inter', sans-serif; color: var(--muted); }
+  .ghl a { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 14px; min-width: 0; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink); } .ghl a:hover { text-decoration: none; border-color: color-mix(in srgb, #39d353 50%, var(--line)); }
+  .ghl b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px 'Inter', sans-serif; } .ghl small { flex: none; color: var(--muted); font-size: 12px; }
+  @media (max-width: 560px) { .ghl a { display: grid; } }
   .maphead { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; }
   .maphead h3 { margin: 0; font-size: 1.3rem; }
   .maphead .muted { font-size: 13px; }
   /* Box ke andar ke chhote stat cards */
   .mini { margin: 4px 0 18px; }
-  .mini :global(.stats) { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .mini :global(.stats) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .mini :global(.stat) { box-shadow: none; background: color-mix(in srgb, var(--heat) 7%, var(--bg)); padding: 14px 16px; }
   .mini :global(.stat b) { font-size: 1.9rem; }
+  @media (max-width: 560px) { .gh .mini :global(.stat) { padding: 12px 10px; } .gh .mini :global(.stat span) { display: block; font-size: 12px; line-height: 1.35; } }
   .e { color: #00b8a3; } .m { color: #ffa116; } .h { color: #ff375f; }
 </style>
