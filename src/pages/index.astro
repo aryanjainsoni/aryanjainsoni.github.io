@@ -30,7 +30,6 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
 const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 
-import TryTools from '../components/TryTools.astro';
 ---
 <Base>
   <!-- ================= 1. HERO — quiet, editorial ================= -->
@@ -109,7 +108,6 @@ import TryTools from '../components/TryTools.astro';
   <ExploreGrid desk />
 
   <!-- ================= 2a. TRY IT NOW (free tools, usable right here) ================= -->
-  <TryTools />
 
   <!-- ================= 2b. CONSISTENCY (right after the hero — the one place the dashboard lives) ================= -->
   <section class="proof" id="consistency">

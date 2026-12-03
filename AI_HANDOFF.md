@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-03 · Home: "Try it now. Free." section removed (`TryTools.astro` deleted); the tools live in Pitārā.
 - 2026-12-03 · 3D effects lighter (`vol.ts`): paused while the window is not focused, ~12 fps for the small header icon, ~30 fps in the Explore grid.
 - 2026-12-02 · **GitHub card in "Showing up, daily"** (`Consistency.astro`, so Home + Yantra): commits, streak, contributions, heatmap, 3 latest commits. Build: `src/lib/gh-activity.ts` (public contributions page + API, skipped if GitHub is down; `lib/github.ts` is a different file, for Prompt Studio). Live: `src/scripts/gh-live.ts` asks GitHub's public API from the browser on load and every 2 min, no key, no SQL. TO-DO next session: the new Pitārā design "Kuber ka Khazana" (5 photos from Aryan).
 - 2026-12-02 · **Pitārā rebuilt + Explore on laptop**: `Chest3D.astro` now has a round lid (10 bent strips), a deep lit pit and a rattle-then-swing opening; `src/scripts/magic.ts` (WebGL SDF objects: gem, key, hourglass, compass, dumbbell, coins, light shafts, stardust) flies out when the lid opens, driven only by the lid's real angle. Shared engine for fire + magic = `src/scripts/vol.ts`. `<ExploreGrid desk />` = laptop section under the Home hero (3×2, CSS zoom 2.1 + `--zm`). Sādhana hover kund is smaller (scale .66). TO-DO: new Pitārā textures (prompts sent to Aryan: front, back, side, lid panel, inside).
