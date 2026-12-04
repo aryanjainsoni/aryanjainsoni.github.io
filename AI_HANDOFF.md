@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-04 · **Khazānā chest = "Kuber ka Khazana"** (aged black ebony, gold filigree, navratna gems, peacock lock): new textures in `public/brand/pitara/` (front/back/side cut so the lid seam is at 32.5%, top, inside, new `floor.webp` coins and `wall.webp` velvet; *-s small icons regenerated). Originals in ~/Documents/Ascent_Icons/khazana-1..5. Chest3D colours darkened to ebony.
 - 2026-12-03 · **Pitārā renamed KHAZĀNĀ (ख़ज़ाना)** everywhere visitors see it; URL `/tools/` and the image folder `public/brand/pitara/` keep their names (older lines below say Pitārā). `magic.ts`: fountain of 16 gold coins, jewelled crown instead of the compass. `vol.ts`: the Explore grid no longer pauses when the page has no focus (it froze on screen while the lid kept moving).
 - 2026-12-03 · Home: "Try it now. Free." section removed (`TryTools.astro` deleted); the tools live in Pitārā.
 - 2026-12-03 · 3D effects lighter (`vol.ts`): paused while the window is not focused, ~12 fps for the small header icon, ~30 fps in the Explore grid.
