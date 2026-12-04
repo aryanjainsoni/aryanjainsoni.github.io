@@ -254,8 +254,8 @@ decisions that are truly mine.
    (PDFs, searchable) → Week 3 Achievements gallery (certificate/newspaper photos) → Week 4 GitHub README
    polish + SEO/OG share image + sitemap.
 3. Gym — status: built and live. Notebook: keep adding chapters as I learn (ask me what to add).
-   Next build ideas I liked: phase engine (habit phase → fat loss → diet break → finish), Sunday weekly
-   check-in "coach", sleep tracker, gym-day carbs, workout log with progressive overload. Lock/encryption details are under "HOW THINGS WORK → Gym lock".
+   Smart gym DONE (2026-12-05, logic in src/lib/smart.ts): workout log + progressive overload, recovery score,
+   sleep chart, gym-day carbs, phase engine, Sunday coach, weekly volume. Lock/encryption details are under "HOW THINGS WORK → Gym lock".
    Still to add: my personalised diet plan (old chart already merged into src/data/meals.ts; ask me for my vitamin report first); my exact supplements; my workout
    plan as a new Workout section (aesthetic V-shape, 60-min strength + incline walk); fingerprint on my
    Android phone failed (NotReadableError from Android credential manager, Chrome 158) — added a retry
@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-05 · **Smart gym (Sādhana)**: new `src/lib/smart.ts` (pure logic) wired into fit-app.ts. Today: workout card on the real Mon–Sat plan (src/data/workout.ts; day picker, kg × reps per set saved in DayLog.lift, double-progression hint from the last session, 🏆 PR via e1RM, ⏱ rest timer, light mode = 2 sets −10%), recovery score (sleep + soreness `sore` + yesterday's sets + deload week). plan(): phase engine (habit ×0.75 → main ≤×1.2 → 7-day diet break at day 56 for cut/recomp ≥63 days → finish), gym-day carbs (rest −250 kcal, lifting days share it), Sunday coach changes (fit:coach, ±300 kcal / +3000 steps cap, fit:coachSeen). Plan tab: phase timeline, Sunday coach card (Apply / Keep), weekly volume per muscle (10–20 sets zone), 14-night sleep chart. All data stays in the encrypted vault.
 - 2026-12-05 · **3 new Khazānā tools**: `/tools/cgpa/` (SGPA/CGPA on the 10-point scale, quick SGPA mode, % ×9.5/×10/(−0.75)×10, target SGPA, chart; tools:cgpa), `/tools/exam/` (countdown cards, chapter checklist, today's plan = chapters left ÷ days left, .ics with alarms 1 day + 2 h before; tools:exam), `/tools/dsa-revision/` (spaced repetition 1·3·7·14·30·60 days, easy/ok/forgot, weak topics; tools:dsa-rev). Wired into tools/index (Student), Explore search (new "Tools" group), sitemap, offline page, sw.js (v21) and Insights events (tool-cgpa, tool-exam, tool-exam-ics, tool-dsa).
 - 2026-12-04 · **Sādhana kund: real side + back**: `public/brand/sadhana/side.webp` (brass ring handle, paisley) replaces the stand-in, new `back.webp` (Surya mandala) used for the back face (Kund3D `.bk`, Base `.kn` --t-back); same crop as the front [206,237,1806,1355] of 2000px. Originals: ~/Documents/Ascent_Icons/sadhana-2-side, sadhana-3-back.
 - 2026-12-04 · **Khazānā chest = "Kuber ka Khazana"** (aged black ebony, gold filigree, navratna gems, peacock lock): new textures in `public/brand/pitara/` (front/back/side cut so the lid seam is at 32.5%, top, inside, new `floor.webp` coins and `wall.webp` velvet; *-s small icons regenerated). Originals in ~/Documents/Ascent_Icons/khazana-1..5. Chest3D colours darkened to ebony.

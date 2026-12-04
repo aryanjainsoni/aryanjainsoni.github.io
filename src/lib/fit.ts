@@ -26,6 +26,9 @@ export type DayLog = {
   plan?: Record<string, string>;          // snapshot of that DATE's diet plan (slot -> option id), so history never changes
   extraKcal?: number; extraP?: number; extraC?: number; extraF?: number;
   steps?: number; cardioMin?: number; workoutMin?: number; water?: number; sleep?: number; weight?: number;
+  lift?: Record<string, { kg?: number; r?: number }[]>; // sets per exercise (src/data/workout.ts id)
+  liftDay?: string;                       // which plan day was trained ('mon'..'sat' | 'rest'); default = the weekday
+  sore?: number;                          // soreness 1 (fresh) … 5 (very sore)
 };
 export type Macros = { kcal: number; p: number; c: number; f: number; fib: number };
 

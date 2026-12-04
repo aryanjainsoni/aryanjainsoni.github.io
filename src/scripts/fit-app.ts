@@ -9,6 +9,8 @@ import * as V from '../lib/vault';
 import type { AnyVault, VaultV2, KeySlot, OwnerKey } from '../lib/vault';
 import { repo } from '../data/dailyLog';
 import * as PR from '../lib/prefs';
+import { WEEK, SUNDAY, type Ex } from '../data/workout';
+import * as S from '../lib/smart';
 import '../styles/fit.css'; // also needed when Settings loads this on other pages
 
 // ---------------- store ----------------
@@ -122,14 +124,21 @@ function tdeeAdj(d: string) {
 
 function plan(d: string) {
   const g = goal(), s = scanOn(d); if (!g || !s) return null;
-  const kg = kgOn(d), adjT = tdeeAdj(d), base = F.baseTargets(g, s, kg, adjT);
+  const kg = kgOn(d), adjT = tdeeAdj(d), raw = F.baseTargets(g, s, kg, adjT);
+  // phase engine (habit ×0.75 · main ≤ ×1.2 · diet break = maintenance) + the Sunday coach's accepted changes
+  const ph = S.phaseAt(g, d), active = d >= g.start && d < F.addDays(g.start, g.days);
+  const phaseAdj = ph && active ? Math.round((ph.mult - 1) * (raw.kcal - raw.tdee)) : 0;
+  const C = ph?.key === 'break' || !active ? { kcal: 0, steps: 0 } : coachAdj();
+  const bk = Math.max(raw.bmr, raw.kcal + phaseAdj + C.kcal), base: Targets = { ...raw, ...F.macrosFor(bk, kg, g.type), kcal: bk, steps: raw.steps + C.steps };
   const L = F.ledger({ today: d, goal: g, kg, base, logFor: logOf, stepsFor: (k) => journalSteps.get(k), eatenFor: eatenOn });
-  const kcal = Math.max(base.bmr, base.kcal + L.adj.kcal);
-  const pr = PR.prefs(), m = F.macrosFor(kcal, kg, g.type);
+  const carb = active ? S.carbShift(isTrain(d), WEEK.length) : 0; // gym-day carbs: same weekly kcal, more on lifting days
+  const kcal0 = Math.max(base.bmr, base.kcal + L.adj.kcal);
+  const pr = PR.prefs(), m = F.macrosFor(kcal0, kg, g.type);
   if (pr.protein) m.p = Math.round(pr.protein * kg); // Settings → My targets → Protein g/kg (0 = auto from the goal)
-  m.p += L.adj.protein; m.c = Math.max(0, (kcal - m.p * 4 - m.f * 9) / 4);
+  m.p += L.adj.protein; m.c = Math.max(0, (kcal0 - m.p * 4 - m.f * 9) / 4 + carb / 4);
+  const kcal = Math.max(base.bmr, kcal0 + carb);
   const t: Targets = { ...base, ...m, kcal, water: pr.water, steps: base.steps + L.adj.steps, cardioMin: base.cardioMin + L.adj.cardio, burn: base.burn + L.adj.burnKcal };
-  return { g, s, kg, base, t, L, adjT };
+  return { g, s, kg, base, t, L, adjT, ph, phaseAdj, carb, C };
 }
 
 // ---------------- tiny UI pieces ----------------
@@ -171,7 +180,7 @@ function renderToday(root: HTMLElement) {
   if (!P) return (root.innerHTML = `<div class="card f-lock"><p class="label">One step left</p><h2>Set your goal first.</h2><p class="lead">Targets come from your goal. It takes a minute.</p><button class="btn primary" data-act="go-plan">Set goal →</button></div>`);
   const { g, t, L, base } = P, log = logOf(view) ?? { date: view }, food = eatenOn(view), steps = stepsOn(view);
   const actBurn = F.burn({ steps: steps ?? 0, cardioMin: log.cardioMin ?? 0, workoutMin: log.workoutMin ?? 0, kmh: g.cardioKmh, grade: g.cardioGrade }, P.kg).total;
-  const dayN = F.diffDays(g.start, view) + 1, phase = Math.min(Math.ceil(dayN / 30), Math.ceil(g.days / 30));
+  const dayN = F.diffDays(g.start, view) + 1, phase = P.ph?.name ?? '';
   const fromJournal = log.steps == null && journalSteps.has(view);
   const status = Math.abs(L.net) <= 50 ? `<b>On track.</b> The last 7 days match the plan.` :
     L.net > 0 ? `<b>${n0(L.net)} kcal over plan</b> in the last 7 days → spread over the next ${L.spread} days.` :
@@ -183,7 +192,7 @@ function renderToday(root: HTMLElement) {
 
   root.innerHTML = `
   <div class="f-dayhead">
-    <div><p class="label">${view === TODAY ? 'Today' : fmtD(view, { weekday: 'long' })} · ${dayN >= 1 && dayN <= g.days ? `day ${dayN} of ${g.days} · phase ${phase}` : dayN < 1 ? 'goal starts ' + fmtD(g.start) : 'goal finished'}</p>
+    <div><p class="label">${view === TODAY ? 'Today' : fmtD(view, { weekday: 'long' })} · ${dayN >= 1 && dayN <= g.days ? `day ${dayN} of ${g.days} · ${phase}` : dayN < 1 ? 'goal starts ' + fmtD(g.start) : 'goal finished'}</p>
       <h2>${fmtD(view, { weekday: 'short', day: 'numeric', month: 'long' })}</h2></div>
     <div class="f-row"><button class="f-nav" data-act="day" data-d="-1" aria-label="Previous day">‹</button><input type="date" class="f-date" data-act="pick" value="${view}" max="${TODAY}"><button class="f-nav" data-act="day" data-d="1" aria-label="Next day" ${view >= TODAY ? 'disabled' : ''}>›</button></div>
   </div>
@@ -192,6 +201,8 @@ function renderToday(root: HTMLElement) {
   <div class="f-rings">
     ${ring(food?.kcal, t.kcal, 'Calories eaten', '')}${ring(food?.p, t.p, 'Protein', ' g')}${ring(steps, t.steps, 'Steps')}${ring(actBurn || undefined, t.burn, 'Activity burn', '')}
   </div>
+  ${view === TODAY && [0, 6].includes(F.weekdayIdx(TODAY)) ? coachCard(true) : ''}
+  ${liftCard(view)}
   <div class="f-two">
     <div class="card f-ledger">
       <p class="label">Adaptive balance</p>
@@ -206,12 +217,13 @@ function renderToday(root: HTMLElement) {
       <ul>
         <li><span>Eat</span><b>${n0(t.kcal)} kcal</b></li>
         <li><span>Protein · Carbs · Fat</span><b>${n0(t.p)} · ${n0(t.c)} · ${n0(t.f)} g</b></li>
+        ${P.carb ? `<li><span>${P.carb > 0 ? 'Lifting day' : 'Rest day'} carbs</span><b>${P.carb > 0 ? '+' : '−'}${n0(Math.abs(P.carb) / 4)} g</b></li>` : ''}
         <li><span>Fibre · Water</span><b>${n0(t.fib)} g · ${t.water} L</b></li>
         <li><span>Steps</span><b>${n0(t.steps)}</b></li>
         <li><span>Strength</span><b>${g.workoutMin} min</b></li>
         <li><span>Incline walk</span><b>${t.cardioMin} min · ${g.cardioKmh} km/h · ${g.cardioGrade}%</b></li>
       </ul>
-      <p class="fine">Maintenance ≈ ${n0(base.tdee)} kcal · goal balance ${base.balance > 0 ? '+' : ''}${n0(base.balance)} kcal/day${P.adjT ? ` · auto-calibrated ${P.adjT > 0 ? '+' : ''}${P.adjT}` : ''}</p>
+      <p class="fine">Maintenance ≈ ${n0(base.tdee)} kcal · goal balance ${base.balance > 0 ? '+' : ''}${n0(base.balance)} kcal/day${P.adjT ? ` · auto-calibrated ${P.adjT > 0 ? '+' : ''}${P.adjT}` : ''}${P.ph && P.ph.key !== 'main' ? ` · ${P.ph.name}: ${P.ph.key === 'break' ? 'maintenance' : `${P.phaseAdj > 0 ? '+' : '−'}${n0(Math.abs(P.phaseAdj))} kcal`}` : ''}${P.C.kcal || P.C.steps ? ' · coach change on' : ''}</p>
     </div>
   </div>
   <form class="card f-log" data-form="log">
@@ -321,6 +333,132 @@ function checklistCard(d = TODAY) {
     <p class="fine">A day counts for the streak when calories land within ±10% of target and protein hits 90%+.</p></div>`;
 }
 
+// ---------------- SMART GYM (workout log · recovery · coach · volume) — logic in src/lib/smart.ts ----------------
+const WKEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'rest'];
+const EX = new Map<string, Ex>(WEEK.flatMap((w) => w.lifts.map((x) => [x.id, x] as [string, Ex])));
+const liftDayOf = (d: string) => logOf(d)?.liftDay ?? WKEYS[F.weekdayIdx(d)];
+const dayDef = (d: string) => WEEK.find((w) => w.key === liftDayOf(d));
+const isTrain = (d: string) => !!dayDef(d);
+const setsDone = (d: string) => Object.values(logOf(d)?.lift ?? {}).reduce((a, s) => a + s.filter((x) => x.r).length, 0);
+const coachAdj = () => { const c = load<{ kcal?: number; steps?: number }>('fit:coach', {}); return { kcal: c.kcal ?? 0, steps: c.steps ?? 0 }; };
+const avgOf = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : undefined);
+const restSec = (s: string) => { const n = parseFloat(s) || 60; return /min/.test(s) ? n * 60 : n; };
+/** score of a session: best e1RM when weighted, else best reps / seconds */
+const scoreOf = (sets: S.SetLog[] = []) => Math.max(0, ...sets.filter((x) => x.r).map((x) => (x.kg ? S.e1rm(x.kg, x.r!) : x.r!)));
+function lastOf(id: string, d: string) {
+  for (let i = 1; i <= 120; i++) { const k = F.addDays(d, -i), s = logOf(k)?.lift?.[id]; if (s?.some((x) => x.r)) return { date: k, sets: s }; }
+}
+const bestBefore = (id: string, d: string) => { let b = 0; for (let i = 1; i <= 180; i++) b = Math.max(b, scoreOf(logOf(F.addDays(d, -i))?.lift?.[id])); return b; };
+const isPR = (id: string, d: string) => { const now = scoreOf(logOf(d)?.lift?.[id]), b = bestBefore(id, d); return b > 0 && now > b; };
+const sleepAvg = (d: string, n = 7) => avgOf(Array.from({ length: n }, (_, i) => logOf(F.addDays(d, -i))?.sleep).filter((x): x is number => x != null));
+function recOf(d: string) {
+  const g = goal(), l = logOf(d), sl7 = Array.from({ length: 7 }, (_, i) => logOf(F.addDays(d, -i))?.sleep).filter((x) => x != null).length;
+  return S.recovery({ sleep: l?.sleep, sleep7: sl7 >= 3 ? sleepAvg(d) : undefined, sore: l?.sore, setsYesterday: setsDone(F.addDays(d, -1)), deloadWeek: g ? S.deloadWeek(g, d) : false });
+}
+const openEx = new Set<string>();
+function exHead(d: string, x: Ex, light: boolean) {
+  const reps = S.parseReps(x.reps), cur = (logOf(d)?.lift?.[x.id] ?? []).filter((s) => s.r).length, want = light ? Math.min(2, +x.sets || 3) : +x.sets || 3;
+  return `<span class="xn"><b>${esc(x.name)}</b><i>${esc(x.muscle)} · ${light ? `${want} (light)` : x.sets} × ${esc(x.reps)}</i></span>
+    <span class="xs">${isPR(x.id, d) ? '<em class="pr">🏆 PR</em>' : ''}<em class="${cur >= want ? 'ok' : ''}">${cur}/${want}</em></span>`;
+}
+function liftCard(d: string) {
+  const def = dayDef(d), R = recOf(d), g = goal(), dl = g ? S.deloadWeek(g, d) : false, light = R.mode === 'light';
+  const opts = [...WEEK.map((w) => [w.key, `${w.day.slice(0, 3)} · ${w.focus}`]), ['rest', 'Rest day']];
+  const sel = `<label class="f-in f-lsel"><select data-act="lift-day" aria-label="Which workout">${opts.map(([k, t]) => `<option value="${k}" ${liftDayOf(d) === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const total = def ? def.lifts.reduce((a, x) => a + (light ? Math.min(2, +x.sets || 3) : +x.sets || 3), 0) : 0, done = setsDone(d);
+  const mode = { heavy: 'Push hard today', normal: 'Normal session', light: 'Go light today' }[R.mode];
+  const sore = `<label class="f-in f-sore"><select name="sore">${['', 1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${logOf(d)?.sore === v ? 'selected' : ''}>${v === '' ? '—' : v + ['', ' fresh', ' ok', ' bit sore', ' sore', ' very sore'][v as number]}</option>`).join('')}</select><span>soreness</span></label>`;
+  const rec = `<div class="f-rec ${R.mode}"><span class="sc" title="Recovery score: sleep + soreness + yesterday’s load">${R.score}</span>
+    <p><b>${mode}${dl ? ' · deload week' : ''}</b>${R.why.length ? ` — ${esc(R.why.join(' · '))}` : ''}<br><span class="fine">${light ? '2 sets per lift, ~10% lighter, stop 3 reps before failure.' : R.mode === 'heavy' ? 'Sleep and recovery are good — chase the targets below.' : 'Hit the targets, leave 1–2 reps in the tank.'}</span></p>${sore}</div>`;
+  if (!def) return `<form class="card f-lift" data-form="lift"><div class="f-loghead"><div><p class="label">Workout</p><h3>Rest day <em>— muscle grows today</em></h3></div>${sel}</div>${rec}
+    <ul class="f-restl">${SUNDAY.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></form>`;
+  return `<form class="card f-lift" data-form="lift" autocomplete="off">
+    <div class="f-loghead"><div><p class="label">Workout · ${esc(def.focus)}</p><h3><b data-lift-done>${done}</b> / ${total} sets <em>done</em></h3></div>${sel}</div>
+    ${rec}
+    <div class="f-exs">${def.lifts.map((x) => {
+      const reps = S.parseReps(x.reps), last = lastOf(x.id, d), h = S.suggest(x.name, reps, last?.sets), cur = logOf(d)?.lift?.[x.id] ?? [];
+      const want = light ? Math.min(2, +x.sets || 3) : +x.sets || 3, n = Math.max(want, cur.length), unit = reps.kind === 'time' ? 's' : 'reps';
+      const kgHint = h.kg ? (light ? Math.round((h.kg * 0.9) / 0.5) * 0.5 : h.kg) : undefined;
+      return `<details class="f-ex" data-ex="${x.id}" ${openEx.has(x.id) ? 'open' : ''}><summary>${exHead(d, x, light)}</summary>
+        <p class="f-hint ${h.up}">${h.up === 'kg' ? '⬆ ' : h.up === 'rep' ? '↗ ' : ''}${esc(h.text)}${light && h.kg ? ` Light day: ~${kgHint} kg.` : ''}${last ? ` <span class="fine">(${fmtD(last.date, { weekday: 'short', day: 'numeric', month: 'short' })})</span>` : ''}</p>
+        <div class="f-sets">${Array.from({ length: n }, (_, i) => { const s = cur[i] ?? {};
+          return `<div class="f-set"><i>${i + 1}</i><label><input type="number" inputmode="decimal" step="0.5" min="0" name="kg|${x.id}|${i}" value="${s.kg ?? ''}" placeholder="${kgHint ?? (reps.kind === 'reps' ? 'kg' : '+kg')}"><span>kg</span></label><b>×</b><label><input type="number" inputmode="numeric" step="1" min="0" name="r|${x.id}|${i}" value="${s.r ?? ''}" placeholder="${h.r || x.reps}"><span>${unit}</span></label></div>`; }).join('')}</div>
+        <div class="f-row f-exa"><button type="button" class="btn ghost sm" data-act="set-add" data-id="${x.id}">+ set</button><button type="button" class="btn ghost sm" data-act="rest" data-s="${restSec(x.rest)}">⏱ Rest ${esc(x.rest)}</button><span class="fine">${esc(x.cue)}</span></div>
+      </details>`; }).join('')}</div>
+    <p class="fine">Type kg × reps as you go — it saves instantly. Hit the top of the rep range on every set → the weight goes up next time.</p>
+  </form>`;
+}
+function saveSet(d: string, name: string, raw: string) {
+  const [f, id, si] = name.split('|'), i = +si, v = num(raw), l = logOf(d) ?? { date: d };
+  const lift = { ...(l.lift ?? {}) }, sets = [...(lift[id] ?? [])].map((s) => ({ ...s }));
+  while (sets.length <= i) sets.push({});
+  if (v == null) delete sets[i][f as 'kg' | 'r']; else sets[i][f as 'kg' | 'r'] = v;
+  lift[id] = sets; set(K.log(d), { ...l, lift });
+  // update in place (no re-render, so the cursor stays where it is)
+  const box = document.querySelector(`.f-ex[data-ex="${id}"]`) as HTMLElement | null, x = EX.get(id);
+  if (box && x) box.querySelector('summary')!.innerHTML = exHead(d, x, recOf(d).mode === 'light');
+  const c = document.querySelector('[data-lift-done]'); if (c) c.textContent = String(setsDone(d));
+}
+let timer = 0;
+function restTimer(sec: number) {
+  clearInterval(timer); let el = document.querySelector('.f-timer') as HTMLElement | null;
+  if (!el) { el = document.createElement('div'); el.className = 'f-timer'; el.setAttribute('role', 'status'); document.body.append(el); }
+  const end = Date.now() + sec * 1000, box = el;
+  const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+    box.innerHTML = s ? `<b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b><span>rest</span><button type="button" aria-label="Stop timer">✕</button>` : `<b>Go!</b><span>next set</span><button type="button" aria-label="Close">✕</button>`;
+    if (!s) { clearInterval(timer); navigator.vibrate?.([200, 100, 200]); setTimeout(() => box.remove(), 4000); } };
+  el.onclick = () => { clearInterval(timer); box.remove(); };
+  tick(); timer = window.setInterval(tick, 500);
+}
+
+// weekly coach (the 7 days ending the most recent Sunday)
+function coachWeek() {
+  const g = goal(), s = g && s0(g); if (!g || !s) return null;
+  const end = F.addDays(TODAY, -((F.weekdayIdx(TODAY) + 1) % 7)), days = Array.from({ length: 7 }, (_, i) => F.addDays(end, i - 6));
+  if (end < F.addDays(g.start, 6)) return null;
+  const ws = (ds: string[]) => { const w = ds.map((k) => logOf(k)?.weight).filter((x): x is number => !!x); return w.length >= 3 ? avgOf(w) : undefined; };
+  const P = plan(end), ph = S.phaseAt(g, end), stepT = P?.base.steps ?? g.stepGoal, pT = P?.base.p ?? 0;
+  const food = days.map(eatenOn);
+  const c = S.coach({
+    type: g.type, expectKg: ((g.targetWeight - s.weight) / g.days) * 7 * (ph?.mult ?? 1),
+    avgNow: ws(days), avgPrev: ws(days.map((k) => F.addDays(k, -7))),
+    logDays: food.filter(Boolean).length, stepsPct: days.reduce((a, k) => a + Math.min(1, (stepsOn(k) ?? 0) / stepT), 0) / 7,
+    proteinDays: food.filter((f) => f && f.p >= pT * 0.9).length, sleepAvg: sleepAvg(end),
+    sessions: days.filter((k) => setsDone(k) >= 6).length, planned: days.filter(isTrain).length,
+    prs: days.reduce((a, k) => a + Object.keys(logOf(k)?.lift ?? {}).filter((id) => isPR(id, k)).length, 0), isBreak: ph?.key === 'break',
+  });
+  return { ...c, end, done: load<string>('fit:coachSeen', '') === end };
+}
+function coachCard(compact = false) {
+  const c = coachWeek(); if (!c) return compact ? '' : `<div class="card f-coach"><p class="label">Sunday coach</p><h3>First review after your first full week.</h3><p class="fine">Every Sunday it reads your weight trend, steps, protein, sleep and workouts — and suggests at most one small change.</p></div>`;
+  if (compact && c.done) return '';
+  const cur = coachAdj();
+  return `<div class="card f-coach ${c.tone}"><p class="label">Sunday coach · week to ${fmtD(c.end, { weekday: 'short', day: 'numeric', month: 'short' })}</p><h3>${esc(c.title)}</h3>
+    <ul>${c.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+    ${c.done ? `<p class="fine">✓ Reviewed.${cur.kcal || cur.steps ? ` Active coach changes: ${cur.kcal ? `${cur.kcal > 0 ? '+' : '−'}${Math.abs(cur.kcal)} kcal` : ''}${cur.kcal && cur.steps ? ' · ' : ''}${cur.steps ? `+${n0(cur.steps)} steps` : ''} a day. <button type="button" class="f-link" data-act="coach-reset">Reset</button>` : ''}</p>`
+      : `<div class="f-row">${c.kcal || c.steps ? `<button type="button" class="btn primary sm" data-act="coach-apply" data-k="${c.kcal}" data-s="${c.steps}" data-w="${c.end}">Apply change</button><button type="button" class="btn ghost sm" data-act="coach-ok" data-w="${c.end}">Keep as is</button>` : `<button type="button" class="btn ghost sm" data-act="coach-ok" data-w="${c.end}">Got it</button>`}</div>`}
+  </div>`;
+}
+// weekly sets per muscle group: done (last 7 days) vs the plan
+function volumeCard() {
+  const done = new Map<S.Group, number>(), planned = new Map<S.Group, number>();
+  WEEK.forEach((w) => w.lifts.forEach((x) => { const gr = S.groupOf(x.muscle, x.name); planned.set(gr, (planned.get(gr) ?? 0) + (+x.sets || 3)); }));
+  let any = 0;
+  for (let i = 0; i < 7; i++) Object.entries(logOf(F.addDays(TODAY, -i))?.lift ?? {}).forEach(([id, s]) => { const x = EX.get(id); if (!x) return; const n = s.filter((q) => q.r).length; any += n; const gr = S.groupOf(x.muscle, x.name); done.set(gr, (done.get(gr) ?? 0) + n); });
+  const V = new Set<S.Group>(['Back', 'Side delts']);
+  const max = Math.max(24, ...planned.values()) + 2;
+  return `<div class="card f-vol"><div class="f-loghead"><div><p class="label">Weekly volume · last 7 days</p><h3>${any} hard sets</h3></div><span class="fine">${S.VOLUME.lo}–${S.VOLUME.hi} sets / muscle / week grows muscle</span></div>
+    <div class="f-vbars">${S.GROUPS.filter((gr) => planned.has(gr)).map((gr) => { const v = done.get(gr) ?? 0, p = planned.get(gr)!;
+      return `<div class="f-vrow${V.has(gr) ? ' v' : ''}"><span>${gr}${V.has(gr) ? ' <em>V</em>' : ''}</span><div class="tr"><i class="band" style="left:${(S.VOLUME.lo / max) * 100}%;width:${((S.VOLUME.hi - S.VOLUME.lo) / max) * 100}%"></i><i class="pl" style="left:${Math.min(p, max) / max * 100}%"></i><b class="${v >= S.VOLUME.lo ? 'ok' : ''}" style="width:${Math.min(v, max) / max * 100}%"></b></div><span class="n">${v}<i>/${p}</i></span></div>`; }).join('')}</div>
+    <p class="fine">Bar = sets you logged · tick = your plan · shaded = the growth zone. <em>V</em> = the V-shape muscles (wide back, side delts).</p></div>`;
+}
+function sleepCard() {
+  const days = Array.from({ length: 14 }, (_, i) => F.addDays(TODAY, i - 13)), a = sleepAvg(TODAY);
+  return `<div class="card f-sleep"><div class="f-loghead"><div><p class="label">Sleep · 14 nights</p><h3>${a != null ? `${n1(a)} h <em>7-night average</em>` : 'Log sleep in the check-in'}</h3></div><span class="fine">Goal 7.5 h+</span></div>
+    <div class="f-sbars">${days.map((k) => { const h = logOf(k)?.sleep; return `<i class="${h == null ? 'no' : h >= 7 ? 'ok' : h < 6 ? 'low' : ''}" style="height:${h ? Math.min(100, (h / 10) * 100) : 6}%" title="${fmtD(k, { weekday: 'short', day: 'numeric' })} · ${h ?? '—'} h"></i>`; }).join('')}<span class="goal" style="bottom:75%"></span></div>
+    <p class="fine">Short sleep lowers the recovery score, so the workout card says “go light”. Under 7 h for a week also slows fat loss.</p></div>`;
+}
+
 // ---------------- PLAN ----------------
 function renderPlan(root: HTMLElement) {
   const all = scans();
@@ -328,7 +466,7 @@ function renderPlan(root: HTMLElement) {
   const s = all[all.length - 1], g = goal();
   if (!g || editingGoal) return renderGoalForm(root, s, g);
   const m = F.goalMath(g, s0(g)), issues = F.validateGoal(g, s0(g)), end = F.addDays(g.start, g.days);
-  const first = s0(g), phases = Math.ceil(g.days / 30);
+  const first = s0(g);
   const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
   const checkins = Array.from({ length: Math.floor(g.days / 14) }, (_, i) => F.addDays(g.start, (i + 1) * 14));
   const planPts = (fn: (f: number) => number) => [0, 1].map((f) => ({ x: F.addDays(g.start, f * g.days), y: fn(f) }));
@@ -344,9 +482,12 @@ function renderPlan(root: HTMLElement) {
     </div>
     <ul class="f-issues">${issues.map((i) => `<li class="${i.level}">${esc(i.msg)}</li>`).join('')}</ul>
   </div>
-  <div class="f-phases">${Array.from({ length: phases }, (_, i) => { const a = i * 30, b = Math.min(g.days, (i + 1) * 30), f = b / g.days, now = F.diffDays(g.start, TODAY);
-    return `<div class="card f-phase${now >= a && now < b ? ' cur' : ''}"><p class="label">Phase ${i + 1}${now >= a && now < b ? ' · now' : ''}</p><h3>${fmtD(F.addDays(g.start, a))} – ${fmtD(F.addDays(g.start, b - 1))}</h3>
-      <ul><li><span>Weight</span><b>${wv(lerp(first.weight, g.targetWeight, f))}${WU()}</b></li><li><span>Body fat</span><b>${n1(lerp(first.fatPct, g.targetFatPct, f))}%</b></li><li><span>SMM</span><b>${wv(lerp(first.smm, g.targetSmm, f))}${WU()}</b></li></ul></div>`; }).join('')}</div>
+  <div class="f-phases">${S.phases(g).map((p) => { const now = TODAY >= p.from && TODAY <= p.to, f = (F.diffDays(g.start, p.to) + 1) / g.days;
+    return `<div class="card f-phase ${p.key}${now ? ' cur' : ''}"><p class="label">${esc(p.name)}${now ? ' · now' : ''}</p><h3>${fmtD(p.from)} – ${fmtD(p.to)}</h3>
+      <p class="fine">${p.key === 'break' ? 'Maintenance calories' : `Deficit/surplus ×${+p.mult.toFixed(2)}`} · ${esc(p.note)}</p>
+      <ul><li><span>Weight</span><b>${wv(lerp(first.weight, g.targetWeight, f))}${WU()}</b></li><li><span>Body fat</span><b>${n1(lerp(first.fatPct, g.targetFatPct, f))}%</b></li></ul></div>`; }).join('')}</div>
+  ${coachCard()}
+  <div class="f-two">${volumeCard()}${sleepCard()}</div>
   <div class="f-two">
     <div class="card">${spark(weightActual.map((q) => ({ ...q, y: PR.wOut(q.y) })), planPts((f) => PR.wOut(lerp(first.weight, g.targetWeight, f))), WU(), 'Weight · plan vs actual')}</div>
     <div class="card">${spark(all.filter((x) => x.date >= F.addDays(g.start, -45)).map((x) => ({ x: x.date, y: x.fatPct })), planPts((f) => lerp(first.fatPct, g.targetFatPct, f)), '%', 'Body fat · plan vs actual')}</div>
@@ -1094,6 +1235,12 @@ document.addEventListener('click', (e) => {
   }
   else if (a === 'build-day') { ensureWeek(); setDayPlan(dietDate, F.buildDay(meals, dietTargets(dietDate).t, Date.now() % 2147483646, dayPlan(dietDate))); }
   else if (a === 'build-week') { put(K.week, undefined); }
+  else if (a === 'set-add') { const l = logOf(view), id = el.dataset.id!, x = EX.get(id)!, cur = l?.lift?.[id] ?? [], want = recOf(view).mode === 'light' ? Math.min(2, +x.sets || 3) : +x.sets || 3;
+    openEx.add(id); saveLog(view, { lift: { ...(l?.lift ?? {}), [id]: [...cur, ...Array(Math.max(want, cur.length) + 1 - cur.length).fill({})] } }); }
+  else if (a === 'rest') restTimer(+el.dataset.s!);
+  else if (a === 'coach-apply') { const c = coachAdj(); set('fit:coach', { kcal: Math.max(-300, Math.min(300, c.kcal + +el.dataset.k!)), steps: Math.min(3000, c.steps + +el.dataset.s!) }); put('fit:coachSeen', el.dataset.w); }
+  else if (a === 'coach-ok') put('fit:coachSeen', el.dataset.w);
+  else if (a === 'coach-reset') put('fit:coach', undefined);
 });
 document.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement; if (!el.closest('[data-fit]')) return;
@@ -1110,7 +1257,13 @@ document.addEventListener('change', (e) => {
     return saveLog(view, { [el.name]: el.name === 'weight' && v != null ? PR.wIn(v) : v } as Partial<DayLog>);
   }
   if (form?.dataset.form === 'goal') checkGoal(roots.plan!);
+  if (form?.dataset.form === 'lift') {
+    if (el.dataset.act === 'lift-day') return saveLog(view, { liftDay: el.value === WKEYS[F.weekdayIdx(view)] ? undefined : el.value });
+    if (el.name === 'sore') return saveLog(view, { sore: num(el.value) });
+    if (el.name.includes('|')) return saveSet(view, el.name, el.value);
+  }
 });
+document.addEventListener('toggle', (e) => { const d = e.target as HTMLElement; if (d.matches?.('.f-ex')) { const id = d.dataset.ex!; (d as HTMLDetailsElement).open ? openEx.add(id) : openEx.delete(id); } }, true);
 document.addEventListener('input', (e) => { const el = e.target as HTMLElement; const box = el.closest('.f-other') as HTMLElement | null; if (box && el.hasAttribute('data-food')) return foodPreview(box); if (el.closest('form[data-form="goal"]')) checkGoal(roots.plan!); });
 
 render();
