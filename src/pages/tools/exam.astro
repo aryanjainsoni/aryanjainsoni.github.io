@@ -1,0 +1,142 @@
+---
+// PUBLIC TOOL → EXAM COUNTDOWN + STUDY PLAN. Each exam: subject, date, time, chapters (tick when done).
+// "Today's plan": for every upcoming exam, the chapters still left are spread evenly over the days left (today included),
+// so today shows the next ceil(left / days) chapters. Calendar file (.ics): every exam with alarms 1 day and 2 hours before.
+// Saved only in this browser (tools:exam).
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Exam Countdown + Study Plan · Khazānā · Free tools" description="Free exam countdown: days left for every exam, chapter checklist with progress, a day-by-day study plan and phone calendar reminders. No login.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/tools/">← Khazānā</a>
+      <p class="kicker">Free tool · Exam countdown</p>
+      <h1>How many days <em class="sun">till the exam?</em></h1>
+      <p class="lead">Add your exams and their chapters. See the days left, tick chapters as you finish them, and get today’s study plan — the rest is spread evenly till exam day.</p>
+    </div>
+  </section>
+  <section class="ysection">
+    <div class="wrap ex">
+      <div class="ycard ex-today" id="today"></div>
+      <div id="list" class="ex-list"></div>
+      <form class="ycard ex-add" id="form">
+        <h2>+ Add an exam</h2>
+        <div class="ex-fr">
+          <label>Subject <input name="sub" required maxlength="40" placeholder="e.g. Data Structures" /></label>
+          <label>Date <input name="date" type="date" required /></label>
+          <label>Time <input name="time" type="time" value="10:00" /></label>
+        </div>
+        <label>Chapters / topics <small>(one per line, or separated by commas)</small><textarea name="ch" rows="4" placeholder="Arrays&#10;Linked lists&#10;Stacks & queues&#10;Trees"></textarea></label>
+        <div class="ybar"><button class="ybtn primary">Add exam</button><button type="button" class="ybtn" id="ics">📅 Add all to phone calendar</button><span class="fine" id="msg"></span></div>
+      </form>
+    </div>
+  </section>
+  <script>
+    import { track } from '../../lib/track';
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const KEY = 'tools:exam', uid = () => Math.random().toString(36).slice(2, 8);
+    type Ch = { n: string; d: boolean }; type Ex = { id: string; sub: string; date: string; time: string; ch: Ch[] };
+    const pad = (n: number) => String(n).padStart(2, '0'), ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+    const left = (e: Ex) => Math.round((new Date(e.date + 'T00:00').getTime() - day0().getTime()) / 864e5);
+    let st: { ex: Ex[] } = (() => { try { return { ex: [], ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ex: [] }; } })();
+    if (!localStorage.getItem(KEY)) { // a small example the first time, so the page is never empty
+      const at = (n: number) => { const d = day0(); d.setDate(d.getDate() + n); return ymd(d); };
+      st.ex = [{ id: uid(), sub: 'Maths (example)', date: at(12), time: '10:00', ch: ['Matrices', 'Limits', 'Derivatives', 'Integration', 'Differential equations', 'Probability'].map((n, i) => ({ n, d: i < 1 })) },
+        { id: uid(), sub: 'Physics (example)', date: at(18), time: '14:00', ch: ['Optics', 'Waves', 'Electrostatics', 'Magnetism'].map((n) => ({ n, d: false })) }];
+    }
+    let counted = false;
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* full */ } if (!counted) { counted = true; track('tool-exam', 'Exam countdown · used'); } };
+    const plan = (e: Ex) => { const rest = e.ch.filter((c) => !c.d), days = Math.max(1, left(e)); return rest.slice(0, Math.ceil(rest.length / days)); };
+    const nice = (e: Ex) => new Date(e.date + 'T00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + (e.time ? ` · ${e.time}` : '');
+    function render() {
+      st.ex.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      const up = st.ex.filter((e) => left(e) >= 0), past = st.ex.filter((e) => left(e) < 0);
+      const tasks = up.map((e) => ({ e, p: plan(e) })).filter((t) => t.p.length || left(t.e) === 0);
+      $('today').innerHTML = `<p class="ylabel">📖 Today’s plan · ${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>`
+        + (!up.length ? '<p class="ex-empty">No upcoming exams. Add one below 👇</p>'
+        : !tasks.length ? '<p class="ex-empty">🎉 Every chapter is done. Revise and rest well.</p>'
+        : `<ul class="ex-plan">${tasks.map(({ e, p }) => `<li><b>${esc(e.sub)}</b> <span class="ex-dl">${left(e) === 0 ? 'exam today!' : `${left(e)} day${left(e) > 1 ? 's' : ''} left`}</span>
+            <span class="ex-pp">${p.length ? p.map((c) => `<button type="button" class="ex-c" data-ex="${e.id}" data-ch="${esc(c.n)}">${esc(c.n)}</button>`).join('') : '<i>Quick revision of everything</i>'}</span></li>`).join('')}</ul><p class="fine">Tap a chapter when it’s done.</p>`);
+      const card = (e: Ex) => { const L = left(e), done = e.ch.filter((c) => c.d).length, pc = e.ch.length ? Math.round((done / e.ch.length) * 100) : 0;
+        return `<article class="ycard ex-card ${L < 0 ? 'past' : L <= 3 ? 'soon' : ''}" data-id="${e.id}">
+          <div class="ex-top"><div><h3>${esc(e.sub)}</h3><span class="fine">${nice(e)}</span></div>
+            <div class="ex-days"><b>${L < 0 ? '✓' : L}</b><span>${L < 0 ? 'over' : L === 0 ? 'today' : L === 1 ? 'day left' : 'days left'}</span></div></div>
+          <div class="ex-bar"><i style="width:${pc}%"></i></div><p class="fine">${done} of ${e.ch.length} chapters done · ${pc}%</p>
+          <div class="ex-chs">${e.ch.map((c, i) => `<button type="button" class="ex-chip ${c.d ? 'on' : ''}" data-i="${i}" aria-pressed="${c.d}">${c.d ? '✓ ' : ''}${esc(c.n)}<span data-del="${i}" aria-label="Remove ${esc(c.n)}" role="button">×</span></button>`).join('')}</div>
+          <div class="ex-more"><input placeholder="+ add a chapter" maxlength="50" data-new aria-label="Add a chapter to ${esc(e.sub)}" /><button type="button" class="ex-del" data-a="del">Delete exam</button></div>
+        </article>`; };
+      $('list').innerHTML = up.map(card).join('') + (past.length ? `<details class="ex-past"><summary>Finished exams (${past.length})</summary>${past.map(card).join('')}</details>` : '');
+    }
+    const ex = (el: Element) => st.ex.find((x) => x.id === (el.closest<HTMLElement>('[data-id]')?.dataset.id ?? (el as HTMLElement).dataset.ex));
+    document.querySelector('.ex')!.addEventListener('click', (ev) => {
+      const t = ev.target as HTMLElement;
+      const quick = t.closest<HTMLElement>('.ex-c'); if (quick) { const e = ex(quick); const c = e?.ch.find((x) => x.n === quick.dataset.ch); if (c) { c.d = true; save(); render(); } return; }
+      const del = t.closest<HTMLElement>('[data-del]'); if (del) { const e = ex(del)!; e.ch.splice(Number(del.dataset.del), 1); save(); render(); return; }
+      const chip = t.closest<HTMLElement>('.ex-chip'); if (chip) { const e = ex(chip)!; const c = e.ch[Number(chip.dataset.i)]; c.d = !c.d; save(); render(); return; }
+      if (t.closest('[data-a=del]')) { const e = ex(t)!; if (confirm(`Delete ${e.sub}?`)) { st.ex = st.ex.filter((x) => x !== e); save(); render(); } }
+    });
+    $('list').addEventListener('keydown', (ev) => {
+      const t = ev.target as HTMLInputElement; if (!t.matches('[data-new]') || ev.key !== 'Enter' || !t.value.trim()) return;
+      const e = ex(t)!; e.ch.push(...t.value.split(',').map((n) => n.trim()).filter(Boolean).map((n) => ({ n, d: false }))); save(); render();
+      (document.querySelector(`[data-id="${e.id}"] [data-new]`) as HTMLInputElement)?.focus();
+    });
+    const form = $('form') as HTMLFormElement; (form.elements.namedItem('date') as HTMLInputElement).min = ymd(new Date());
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault(); const f = new FormData(form), g = (k: string) => String(f.get(k) || '').trim();
+      st.ex = st.ex.filter((e) => !e.sub.endsWith('(example)'));
+      st.ex.push({ id: uid(), sub: g('sub'), date: g('date'), time: g('time'), ch: g('ch').split(/[\n,]+/).map((n) => n.trim()).filter(Boolean).map((n) => ({ n, d: false })) });
+      save(); render(); form.reset(); (form.elements.namedItem('time') as HTMLInputElement).value = '10:00'; $('msg').textContent = 'Added ✓';
+    });
+    $('ics').addEventListener('click', () => {
+      const up = st.ex.filter((e) => left(e) >= 0 && !e.sub.endsWith('(example)'));
+      if (!up.length) { $('msg').textContent = 'Add your exams first.'; return; }
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', t = (e: Ex) => (e.time || '10:00').replace(':', '') + '00';
+      const end = (e: Ex) => { const [h, m] = (e.time || '10:00').split(':').map(Number); return pad(Math.min(23, h + 3)) + pad(m) + '00'; };
+      const alarm = (when: string, text: string) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text}`, `TRIGGER:${when}`, 'END:VALARM'];
+      const ev = up.flatMap((e, i) => { const d = e.date.replace(/-/g, ''), name = e.sub.replace(/[,;\\\n]/g, ' ');
+        return ['BEGIN:VEVENT', `UID:ascent-exam-${e.id}-${i}@aryanjainsoni.github.io`, `DTSTAMP:${stamp}`, `DTSTART:${d}T${t(e)}`, `DTEND:${d}T${end(e)}`, `SUMMARY:📝 ${name} exam`,
+          ...alarm('-P1D', `${name} exam tomorrow`), ...alarm('-PT2H', `${name} exam in 2 hours`), 'END:VEVENT']; });
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ascent//Exam Countdown//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'my-exams.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      track('tool-exam-ics', 'Exam countdown → calendar'); $('msg').textContent = 'Calendar file downloaded ✓ — open it to add the exams with reminders.';
+    });
+    render();
+  </script>
+</Base>
+<style>
+  .ex { display: grid; gap: 16px; max-width: 980px; }
+  .ex-today :global(.ex-plan) { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ex-today :global(.ex-plan li) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ex-today :global(.ex-dl) { font: 500 11px 'JetBrains Mono', monospace; color: #f0a060; }
+  .ex-today :global(.ex-pp) { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+  .ex-today :global(.ex-c) { padding: 6px 12px; border-radius: 999px; border: 1px dashed color-mix(in srgb, #f0a060 60%, transparent); background: color-mix(in srgb, #f0a060 10%, transparent); color: var(--ink); font: 500 13px 'Inter', sans-serif; cursor: pointer; }
+  .ex-today :global(.ex-c:hover) { border-style: solid; }
+  .ex-today :global(.ex-empty) { margin: 0; color: var(--muted); }
+  .ex-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .ex-list :global(.ex-card.soon) { border-color: color-mix(in srgb, #e0604c 55%, var(--line)); }
+  .ex-list :global(.ex-card.past) { opacity: .6; }
+  .ex-list :global(.ex-top) { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+  .ex-list :global(h3) { margin: 0 0 2px; font: 600 1.15rem 'Fraunces', serif; }
+  .ex-list :global(.ex-days) { text-align: center; line-height: 1; } .ex-list :global(.ex-days b) { display: block; font: 600 2.6rem 'Fraunces', serif; color: #f0a060; }
+  .ex-list :global(.soon .ex-days b) { color: #e0604c; } .ex-list :global(.ex-days span) { font: 500 10px 'JetBrains Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .ex-list :global(.ex-bar) { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); margin: 14px 0 4px; overflow: hidden; }
+  .ex-list :global(.ex-bar i) { display: block; height: 100%; background: linear-gradient(90deg, #f0a060, #5fbf88); border-radius: inherit; transition: width .4s; }
+  .ex-list :global(.fine), .ex :global(.fine) { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
+  .ex-list :global(.ex-chs) { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .ex-list :global(.ex-chip) { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--ink); font: 500 12.5px 'Inter', sans-serif; cursor: pointer; }
+  .ex-list :global(.ex-chip.on) { background: color-mix(in srgb, #5fbf88 16%, transparent); border-color: color-mix(in srgb, #5fbf88 50%, transparent); color: #7fd6a2; }
+  .ex-list :global(.ex-chip span) { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
+  .ex-list :global(.ex-chip span:hover) { background: color-mix(in srgb, #e0604c 25%, transparent); color: #fff; }
+  .ex-list :global(.ex-more) { display: flex; gap: 8px; align-items: center; }
+  .ex-list :global(.ex-more input) { flex: 1; min-width: 0; }
+  .ex-list :global(.ex-del) { border: 0; background: none; color: var(--muted); font-size: .78rem; cursor: pointer; } .ex-list :global(.ex-del:hover) { color: #e0604c; }
+  .ex-list :global(.ex-past) { grid-column: 1 / -1; } .ex-list :global(.ex-past summary) { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
+  .ex-list :global(.ex-past[open]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; } .ex-list :global(.ex-past summary) { grid-column: 1 / -1; }
+  .ex-add { display: grid; gap: 12px; } .ex-add h2 { margin: 0; }
+  .ex-fr { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .ex-add label { display: grid; gap: 4px; font-size: .78rem; color: var(--muted); } .ex-add small { font-size: .72rem; }
+  .ex :global(input), .ex :global(textarea) { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 14px 'Inter', sans-serif; min-width: 0; width: 100%; box-sizing: border-box; }
+  .ex :global(textarea) { resize: vertical; }
+  @media (max-width: 640px) { .ex-fr { grid-template-columns: 1fr 1fr; } .ex-fr label:first-child { grid-column: 1 / -1; } .ex-list { grid-template-columns: minmax(0, 1fr); } }
+</style>

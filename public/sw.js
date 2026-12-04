@@ -6,10 +6,10 @@
 //  • a page you never opened while offline → /offline/ (lists what works offline) instead of a broken screen
 //  • videos / audio and other sites' APIs (GitHub, LeetCode, Supabase, GoatCounter): straight to the network
 // Bump VERSION to throw away old caches.
-const VERSION = 'v20';
+const VERSION = 'v21';
 const PAGES = `ascent-pages-${VERSION}`, ASSETS = `ascent-assets-${VERSION}`;
 const CORE = ['/', '/offline/', '/basecamp/', '/bucket/', '/log/', '/journal/', '/explore/', '/about/',
-  '/tools/', '/tools/gym/', '/tools/routine/', '/tools/post-checker/', '/tools/focus/', '/tools/habits/', '/tools/attendance/', '/tools/water/', '/tools/bmi/',
+  '/tools/', '/tools/gym/', '/tools/routine/', '/tools/post-checker/', '/tools/focus/', '/tools/habits/', '/tools/attendance/', '/tools/water/', '/tools/bmi/', '/tools/cgpa/', '/tools/exam/', '/tools/dsa-revision/',
   '/data/exercises.json', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {

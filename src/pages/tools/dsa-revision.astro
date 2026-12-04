@@ -1,0 +1,130 @@
+---
+// PUBLIC TOOL → DSA REVISION PLANNER (spaced repetition). Add a problem you solved → it comes back after 1, 3, 7, 14, 30,
+// 60 days. On each revision: 😎 easy (jumps 2 steps), 🙂 ok (next step), 😵 forgot (back to 1 day, counts as a slip).
+// Weak topics = topics with the most slips per revision. (Aryan's own list is /dsa/; this one is for every visitor.)
+// Saved only in this browser (tools:dsa-rev).
+import Base from '../../layouts/Base.astro';
+---
+<Base title="DSA Revision Planner · Khazānā · Free tools" description="Free DSA revision planner with spaced repetition: add the LeetCode problems you solved and revise each one after 1, 3, 7, 14 and 30 days, before you forget. Weak topics, no login.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/tools/">← Khazānā</a>
+      <p class="kicker">Free tool · DSA revision planner</p>
+      <h1>Revise it <em class="sun">before you forget it.</em></h1>
+      <p class="lead">Add every problem you solve. It comes back for revision after 1, 3, 7, 14 and 30 days — sooner if you forgot it, later if it was easy. Your weakest topics show up on their own.</p>
+    </div>
+  </section>
+  <section class="ysection">
+    <div class="wrap dr">
+      <div class="dr-stats" id="stats"></div>
+      <div class="dr-grid">
+        <div class="ycard dr-due"><h2>🔁 Revise today</h2><div id="due"></div></div>
+        <form class="ycard dr-add" id="form">
+          <h2>+ I solved a problem</h2>
+          <label>Problem <input name="n" required maxlength="80" placeholder="e.g. 167. Two Sum II" /></label>
+          <label>Link <small>(optional)</small><input name="u" type="url" maxlength="300" placeholder="https://leetcode.com/problems/…" /></label>
+          <div class="dr-fr">
+            <label>Difficulty <select name="d"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
+            <label>Topic <select name="t" id="topics"></select></label>
+          </div>
+          <div class="ybar"><button class="ybtn primary">Add · revise tomorrow</button><span class="fine" id="msg"></span></div>
+        </form>
+      </div>
+      <div class="ycard">
+        <div class="dr-h"><h2>📚 All problems</h2><input id="q" type="search" placeholder="Search…" aria-label="Search problems" /><select id="ft" aria-label="Filter by topic"></select></div>
+        <div id="all"></div>
+      </div>
+      <div class="ycard"><h2>🩹 Weak topics</h2><div id="weak"></div></div>
+    </div>
+  </section>
+  <script>
+    import { track } from '../../lib/track';
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const KEY = 'tools:dsa-rev', GAP = [1, 3, 7, 14, 30, 60];
+    const TOPICS = ['Arrays', 'Strings', 'Hashing', 'Two Pointers', 'Sliding Window', 'Prefix Sum', 'Binary Search', 'Stack', 'Queue', 'Linked List', 'Trees', 'BST', 'Heap', 'Graphs', 'Recursion', 'Backtracking', 'Greedy', 'Dynamic Programming', 'Bit Manipulation', 'Math', 'Sorting', 'Trie', 'Other'];
+    type P = { id: string; n: string; u: string; d: string; t: string; s: number; due: string; rev: number; slip: number; last?: string };
+    const pad = (n: number) => String(n).padStart(2, '0'), ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const plus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }, today = () => ymd(new Date());
+    const daysTo = (s: string) => Math.round((new Date(s + 'T00:00').getTime() - new Date(today() + 'T00:00').getTime()) / 864e5);
+    let st: { p: P[] } = (() => { try { return { p: [], ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { p: [] }; } })();
+    let counted = false;
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* full */ } if (!counted) { counted = true; track('tool-dsa', 'DSA revision · used'); } };
+    const opts = (sel: string, first = '') => first + TOPICS.map((t) => `<option ${t === sel ? 'selected' : ''}>${t}</option>`).join('');
+    $('topics').innerHTML = opts('Arrays'); $('ft').innerHTML = opts('', '<option value="">All topics</option>');
+    const when = (p: P) => { const n = daysTo(p.due); return n <= 0 ? (n < 0 ? `due ${-n} day${n < -1 ? 's' : ''} ago` : 'due today') : n === 1 ? 'tomorrow' : `in ${n} days`; };
+    const tag = (d: string) => `<span class="dr-d ${d.toLowerCase()}">${d}</span>`;
+    const name = (p: P) => (p.u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.n)} ↗</a>` : esc(p.n));
+    function render() {
+      const due = st.p.filter((p) => daysTo(p.due) <= 0).sort((a, b) => a.due.localeCompare(b.due)), wk = st.p.filter((p) => daysTo(p.due) > 0 && daysTo(p.due) <= 7).length;
+      const mastered = st.p.filter((p) => p.s >= 4).length;
+      $('stats').innerHTML = [[due.length, 'to revise today'], [wk, 'coming this week'], [st.p.length, 'problems saved'], [mastered, 'mastered (30+ days)']]
+        .map(([n, l]) => `<div class="ycard dr-st"><b>${n}</b><span>${l}</span></div>`).join('');
+      $('due').innerHTML = !st.p.length ? '<p class="dr-empty">Add the first problem you solved → it shows up here tomorrow. <button type="button" class="ybtn" id="demo">Try with examples</button></p>'
+        : !due.length ? '<p class="dr-empty">🎉 Nothing to revise today. Solve something new!</p>'
+        : due.map((p) => `<div class="dr-row" data-id="${p.id}"><div class="dr-nm">${name(p)}<span>${tag(p.d)} ${esc(p.t)} · ${when(p)}${p.rev ? ` · revised ${p.rev}×` : ''}</span></div>
+            <div class="dr-rate"><button type="button" data-r="2" title="Easy — I remembered it all">😎 Easy</button><button type="button" data-r="1" title="OK — needed a moment">🙂 OK</button><button type="button" data-r="0" title="Forgot — needed the solution">😵 Forgot</button></div></div>`).join('')
+          + '<p class="fine">Solve it again without looking, then rate how it went.</p>';
+      const q = ($('q') as HTMLInputElement).value.trim().toLowerCase(), ft = ($('ft') as HTMLSelectElement).value;
+      const list = st.p.filter((p) => (!ft || p.t === ft) && (!q || p.n.toLowerCase().includes(q))).sort((a, b) => a.due.localeCompare(b.due));
+      $('all').innerHTML = !st.p.length ? '<p class="dr-empty">Nothing yet.</p>' : !list.length ? '<p class="dr-empty">No match.</p>'
+        : `<div class="dr-tb">${list.map((p) => `<div class="dr-tr" data-id="${p.id}"><div class="dr-nm">${name(p)}<span>${tag(p.d)} ${esc(p.t)}</span></div>
+            <div class="dr-lv" title="Step ${p.s + 1} of ${GAP.length}">${GAP.map((_, i) => `<i class="${i <= p.s ? 'on' : ''}"></i>`).join('')}</div>
+            <span class="dr-when ${daysTo(p.due) <= 0 ? 'now' : ''}">${when(p)}</span><button type="button" class="dr-x" data-a="del" aria-label="Delete ${esc(p.n)}">🗑</button></div>`).join('')}</div>`;
+      const by = new Map<string, { n: number; rev: number; slip: number }>();
+      for (const p of st.p) { const o = by.get(p.t) ?? { n: 0, rev: 0, slip: 0 }; o.n++; o.rev += p.rev; o.slip += p.slip; by.set(p.t, o); }
+      const w = [...by].filter(([, o]) => o.rev).map(([t, o]) => ({ t, ...o, r: o.slip / o.rev })).sort((a, b) => b.r - a.r || b.slip - a.slip);
+      $('weak').innerHTML = !w.length ? '<p class="dr-empty">Shows up after your first revisions — the topics you forget most go on top.</p>'
+        : w.map((o) => `<div class="dr-wk"><span>${esc(o.t)}</span><div class="dr-wb"><i style="width:${Math.max(4, Math.round(o.r * 100))}%" class="${o.r >= .5 ? 'bad' : o.r >= .25 ? 'mid' : 'ok'}"></i></div><small>forgot ${o.slip} of ${o.rev} · ${o.n} problem${o.n > 1 ? 's' : ''}</small></div>`).join('');
+    }
+    const add = (n: string, u: string, d: string, t: string, dueIn = 1) => st.p.push({ id: Math.random().toString(36).slice(2, 8), n, u, d, t, s: 0, due: plus(dueIn), rev: 0, slip: 0 });
+    document.querySelector('.dr')!.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, row = t.closest<HTMLElement>('[data-id]'), p = st.p.find((x) => x.id === row?.dataset.id);
+      if (t.id === 'demo') { add('1. Two Sum', 'https://leetcode.com/problems/two-sum/', 'Easy', 'Hashing', 0); add('20. Valid Parentheses', 'https://leetcode.com/problems/valid-parentheses/', 'Easy', 'Stack', 0); add('3. Longest Substring Without Repeating Characters', 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', 'Medium', 'Sliding Window', 2); save(); render(); return; }
+      const r = t.closest<HTMLElement>('[data-r]');
+      if (r && p) { const k = Number(r.dataset.r); p.rev++; p.last = today();
+        if (k === 0) { p.slip++; p.s = 0; } else p.s = Math.min(GAP.length - 1, p.s + k);
+        p.due = plus(k === 0 ? 1 : GAP[p.s]); save(); render(); return; }
+      if (t.closest('[data-a=del]') && p && confirm(`Delete ${p.n}?`)) { st.p = st.p.filter((x) => x !== p); save(); render(); }
+    });
+    const form = $('form') as HTMLFormElement;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault(); const f = new FormData(form), g = (k: string) => String(f.get(k) || '').trim();
+      if (st.p.some((p) => p.n.toLowerCase() === g('n').toLowerCase())) { $('msg').textContent = 'Already in your list.'; return; }
+      add(g('n'), g('u'), g('d'), g('t')); save(); render(); form.reset(); ($('topics') as HTMLSelectElement).value = g('t'); $('msg').textContent = 'Saved ✓ — revise it tomorrow.';
+    });
+    $('q').addEventListener('input', render); $('ft').addEventListener('change', render);
+    render();
+  </script>
+</Base>
+<style>
+  .dr { display: grid; gap: 16px; }
+  .dr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .dr-stats :global(.dr-st) { padding: 16px; } .dr-stats :global(.dr-st b) { display: block; font: 600 2.2rem/1 'Fraunces', serif; color: #f0a060; } .dr-stats :global(.dr-st span) { font-size: .8rem; color: var(--muted); }
+  .dr-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .dr :global(.dr-row), .dr :global(.dr-tr) { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .dr :global(.dr-nm) { flex: 1; min-width: 0; display: grid; gap: 3px; font-weight: 600; } .dr :global(.dr-nm a) { color: var(--ink); }
+  .dr :global(.dr-nm span) { font: 400 .78rem 'Inter', sans-serif; color: var(--muted); }
+  .dr :global(.dr-d) { font: 600 10px 'JetBrains Mono', monospace; padding: 2px 7px; border-radius: 99px; margin-right: 4px; }
+  .dr :global(.dr-d.easy) { color: #5fbf88; background: color-mix(in srgb, #5fbf88 14%, transparent); } .dr :global(.dr-d.medium) { color: #e0a050; background: color-mix(in srgb, #e0a050 14%, transparent); } .dr :global(.dr-d.hard) { color: #e0604c; background: color-mix(in srgb, #e0604c 14%, transparent); }
+  .dr :global(.dr-rate) { display: flex; gap: 6px; flex-shrink: 0; }
+  .dr :global(.dr-rate button) { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--ink); font: 500 12.5px 'Inter', sans-serif; cursor: pointer; white-space: nowrap; }
+  .dr :global(.dr-rate button:hover) { border-color: #f0a060; }
+  .dr :global(.dr-empty) { color: var(--muted); margin: 0; } .dr :global(.fine) { margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
+  .dr-add { display: grid; gap: 12px; } .dr-add h2 { margin: 0; }
+  .dr-add label, .dr-fr label { display: grid; gap: 4px; font-size: .78rem; color: var(--muted); } .dr-add small { font-size: .72rem; }
+  .dr-fr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dr :global(input), .dr :global(select) { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 14px 'Inter', sans-serif; min-width: 0; width: 100%; box-sizing: border-box; }
+  .dr-h { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .dr-h h2 { margin: 0 auto 0 0; } .dr-h input, .dr-h select { width: auto; max-width: 200px; }
+  .dr :global(.dr-lv) { display: flex; gap: 3px; } .dr :global(.dr-lv i) { width: 10px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); } .dr :global(.dr-lv i.on) { background: #5fbf88; }
+  .dr :global(.dr-when) { font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); width: 110px; text-align: right; } .dr :global(.dr-when.now) { color: #f0a060; }
+  .dr :global(.dr-x) { border: 0; background: none; cursor: pointer; opacity: .55; } .dr :global(.dr-x:hover) { opacity: 1; }
+  .dr :global(.dr-wk) { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; font-size: .9rem; }
+  .dr :global(.dr-wb) { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; } .dr :global(.dr-wb i) { display: block; height: 100%; border-radius: inherit; }
+  .dr :global(.dr-wb i.bad) { background: #e0604c; } .dr :global(.dr-wb i.mid) { background: #e0a050; } .dr :global(.dr-wb i.ok) { background: #5fbf88; }
+  .dr :global(.dr-wk small) { color: var(--muted); font-size: .75rem; }
+  @media (max-width: 820px) { .dr-grid { grid-template-columns: minmax(0, 1fr); } .dr-stats { grid-template-columns: 1fr 1fr; }
+    .dr :global(.dr-row) { flex-wrap: wrap; } .dr :global(.dr-rate) { width: 100%; } .dr :global(.dr-rate button) { flex: 1; }
+    .dr :global(.dr-tr) { flex-wrap: wrap; } .dr :global(.dr-nm) { flex-basis: 100%; } .dr :global(.dr-when) { width: auto; margin-left: auto; }
+    .dr :global(.dr-wk) { grid-template-columns: 1fr; gap: 4px; } .dr-h input, .dr-h select { max-width: none; flex: 1; } }
+</style>

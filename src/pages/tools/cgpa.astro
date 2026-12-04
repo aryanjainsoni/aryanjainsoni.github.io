@@ -1,0 +1,143 @@
+---
+// PUBLIC TOOL → CGPA / SGPA CALCULATOR (10-point Indian scale). Semesters hold subjects (credits × grade) or, for old
+// semesters, just "SGPA + credits". SGPA = Σ(credit × point) / Σ credits; CGPA = credit-weighted mean of all semesters.
+// Target: the SGPA needed next semester to reach a CGPA. Percentage: ×9.5 / ×10 / (CGPA − 0.75) × 10.
+// Saved only in this browser (tools:cgpa).
+import Base from '../../layouts/Base.astro';
+---
+<Base title="CGPA / SGPA Calculator · Khazānā · Free tools" description="Free CGPA and SGPA calculator (10-point scale): add subjects with credits and grades, see every semester, your CGPA, percentage and the SGPA you need next semester. No login.">
+  <section class="ytool-head">
+    <div class="wrap">
+      <a class="back" href="/tools/">← Khazānā</a>
+      <p class="kicker">Free tool · CGPA / SGPA calculator</p>
+      <h1>What’s my <em class="sun">CGPA?</em></h1>
+      <p class="lead">Add each semester’s subjects with credits and grades, or just type the SGPA if you already know it. See your CGPA, your percentage, and the SGPA you need next semester to hit your target.</p>
+    </div>
+  </section>
+  <section class="ysection">
+    <div class="wrap cg">
+      <div class="cg-main">
+        <div id="sems"></div>
+        <div class="ybar"><button type="button" class="ybtn primary" id="add">+ Add semester</button><span class="fine">Grades: O 10 · A+ 9 · A 8 · B+ 7 · B 6 · C 5 · P 4 · F 0. Your university different? Pick “Points” and type the grade point.</span></div>
+      </div>
+      <aside class="cg-side">
+        <div class="ycard cg-sum">
+          <p class="ylabel">Overall CGPA</p>
+          <b class="cg-big" id="cgpa">—</b>
+          <p id="cred" class="fine"></p>
+          <label class="cg-f">Percentage <select id="conv"><option value="95">CGPA × 9.5</option><option value="10">CGPA × 10</option><option value="mu">(CGPA − 0.75) × 10</option></select></label>
+          <b class="cg-pct" id="pct">—</b>
+          <svg id="chart" class="cg-chart" viewBox="0 0 300 120" role="img" aria-label="SGPA of every semester"></svg>
+        </div>
+        <div class="ycard">
+          <p class="ylabel">🎯 Target</p>
+          <div class="cg-t"><label class="cg-f">I want a CGPA of <input id="tgt" type="number" min="0" max="10" step="0.1" inputmode="decimal" /></label>
+          <label class="cg-f">Next semester credits <input id="nc" type="number" min="1" max="60" inputmode="numeric" /></label></div>
+          <p id="need" class="cg-need"></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <script>
+    import { track } from '../../lib/track';
+    const $ = (id: string) => document.getElementById(id)!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const KEY = 'tools:cgpa', uid = () => Math.random().toString(36).slice(2, 8);
+    const G: [string, number][] = [['O', 10], ['A+', 9], ['A', 8], ['B+', 7], ['B', 6], ['C', 5], ['P', 4], ['F', 0]];
+    type Sub = { id: string; n: string; c: number; g: string; p?: number };
+    type Sem = { id: string; quick: boolean; sg?: number; qc?: number; subs: Sub[] };
+    type St = { sems: Sem[]; conv: string; tgt?: number; nc?: number };
+    const blank = (): Sem => ({ id: uid(), quick: false, subs: [{ id: uid(), n: 'Subject 1', c: 4, g: 'A' }, { id: uid(), n: 'Subject 2', c: 3, g: 'A+' }, { id: uid(), n: 'Subject 3', c: 3, g: 'B+' }] });
+    let st: St = (() => { try { return { sems: [], conv: '95', ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { sems: [], conv: '95' }; } })();
+    if (!st.sems.length) st.sems = [blank()];
+    let counted = false;
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* full */ } if (!counted) { counted = true; track('tool-cgpa', 'CGPA · used'); } };
+    const pt = (s: Sub) => (s.g === 'pt' ? Math.min(10, Math.max(0, s.p ?? 0)) : G.find((g) => g[0] === s.g)?.[1] ?? 0);
+    const semOf = (m: Sem) => {
+      if (m.quick) return { sg: Math.min(10, Math.max(0, m.sg ?? 0)), cr: Math.max(0, m.qc ?? 0) };
+      const cr = m.subs.reduce((a, s) => a + s.c, 0); return { sg: cr ? m.subs.reduce((a, s) => a + s.c * pt(s), 0) / cr : 0, cr };
+    };
+    const f2 = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
+    const toPct = (c: number) => (st.conv === '10' ? c * 10 : st.conv === 'mu' ? Math.max(0, (c - .75) * 10) : c * 9.5);
+    function render() {
+      $('sems').innerHTML = st.sems.map((m, i) => { const r = semOf(m);
+        return `<div class="ycard cg-sem" data-sem="${m.id}">
+          <div class="cg-sh"><h2>Semester ${i + 1}</h2><b class="cg-sg">${r.cr ? f2(r.sg) : '—'}<small>SGPA</small></b>
+            <label class="cg-q"><input type="checkbox" data-f="quick" ${m.quick ? 'checked' : ''} /> I know the SGPA</label>
+            <button type="button" class="cg-x" data-a="dsem" aria-label="Delete semester ${i + 1}">🗑</button></div>
+          ${m.quick ? `<div class="cg-quick"><label class="cg-f">SGPA <input type="number" min="0" max="10" step="0.01" data-f="sg" value="${m.sg ?? ''}" inputmode="decimal" /></label>
+            <label class="cg-f">Total credits <input type="number" min="0" max="60" data-f="qc" value="${m.qc ?? ''}" inputmode="numeric" /></label></div>`
+          : `<div class="cg-rows">${m.subs.map((s) => `<div class="cg-row" data-id="${s.id}">
+              <input class="cg-n" data-f="n" value="${esc(s.n)}" maxlength="40" aria-label="Subject" />
+              <label>Credits <input type="number" min="0" max="20" data-f="c" value="${s.c}" inputmode="numeric" /></label>
+              <label>Grade <select data-f="g">${G.map(([g, p]) => `<option value="${g}" ${s.g === g ? 'selected' : ''}>${g} (${p})</option>`).join('')}<option value="pt" ${s.g === 'pt' ? 'selected' : ''}>Points</option></select></label>
+              ${s.g === 'pt' ? `<label>Point <input type="number" min="0" max="10" step="0.1" data-f="p" value="${s.p ?? ''}" inputmode="decimal" /></label>` : '<span></span>'}
+              <button type="button" class="cg-x" data-a="dsub" aria-label="Delete ${esc(s.n)}">✕</button></div>`).join('')}</div>
+            <button type="button" class="ybtn" data-a="asub">+ Subject</button>`}
+        </div>`; }).join('');
+      const all = st.sems.map(semOf).filter((r) => r.cr > 0), C = all.reduce((a, r) => a + r.cr, 0), S = all.reduce((a, r) => a + r.sg * r.cr, 0), cg = C ? S / C : 0;
+      $('cgpa').textContent = C ? f2(cg) : '—';
+      $('cred').textContent = C ? `${all.length} semester${all.length > 1 ? 's' : ''} · ${C} credits` : 'Add credits to see your CGPA.';
+      ($('conv') as HTMLSelectElement).value = st.conv; $('pct').textContent = C ? `${f2(toPct(cg))}%` : '—';
+      // chart: one bar per semester, dashed line = CGPA
+      const n = st.sems.length, bw = Math.min(40, 260 / n - 8), y = (v: number) => 100 - v * 9;
+      $('chart').innerHTML = st.sems.map((m, i) => { const r = semOf(m), x = 20 + i * (260 / n) + (260 / n - bw) / 2;
+        return `<rect x="${x}" y="${y(r.sg)}" width="${bw}" height="${100 - y(r.sg)}" rx="4" fill="url(#cgG)"/><text x="${x + bw / 2}" y="114" text-anchor="middle">S${i + 1}</text>${r.cr ? `<text x="${x + bw / 2}" y="${y(r.sg) - 4}" text-anchor="middle" class="v">${f2(r.sg)}</text>` : ''}`; }).join('')
+        + (C ? `<line x1="14" x2="286" y1="${y(cg)}" y2="${y(cg)}" class="avg"/>` : '') + '<defs><linearGradient id="cgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a060"/><stop offset="1" stop-color="#c8452a"/></linearGradient></defs>';
+      // target
+      const t = st.tgt, nc = st.nc, el = $('need');
+      if (t == null || !nc) { el.className = 'cg-need'; el.textContent = 'Type your target CGPA and next semester’s credits.'; }
+      else { const need = (t * (C + nc) - S) / nc;
+        el.className = 'cg-need ' + (need > 10 ? 'bad' : need <= 0 ? 'ok' : need > 9 ? 'warn' : 'ok');
+        el.innerHTML = need > 10 ? `Not possible next semester — you’d need <b>${f2(need)}</b>, above 10. Aim for <b>${f2(Math.min(10, (S + 10 * nc) / (C + nc)))}</b> CGPA, or spread it over more semesters.`
+          : need <= 0 ? `You’re already there 🎉 Even a low SGPA keeps you above <b>${f2(t)}</b>.`
+          : `You need an SGPA of <b>${f2(need)}</b> next semester${need > 9 ? ' — tough, but possible 💪' : '.'}`; }
+    }
+    const find = (el: HTMLElement) => { const m = st.sems.find((x) => x.id === el.closest<HTMLElement>('[data-sem]')?.dataset.sem)!; const sid = el.closest<HTMLElement>('[data-id]')?.dataset.id; return { m, s: m?.subs.find((x) => x.id === sid) }; };
+    $('sems').addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement, f = t.dataset.f; if (!f) return; const { m, s } = find(t); if (!m) return;
+      if (f === 'quick') { m.quick = t.checked; if (m.quick && m.sg == null) { const r = semOf({ ...m, quick: false }); if (r.cr) { m.sg = Math.round(r.sg * 100) / 100; m.qc = r.cr; } } }
+      else if (f === 'sg' || f === 'qc') m[f] = t.value === '' ? undefined : Number(t.value);
+      else if (s) { if (f === 'n') s.n = t.value.trim() || 'Subject'; else if (f === 'g') s.g = t.value; else (s as Record<string, unknown>)[f] = Math.max(0, Number(t.value) || 0); }
+      save(); render();
+    });
+    $('sems').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (!b) return; const { m, s } = find(b); if (!m) return;
+      if (b.dataset.a === 'asub') m.subs.push({ id: uid(), n: `Subject ${m.subs.length + 1}`, c: 3, g: 'A' });
+      else if (b.dataset.a === 'dsub' && s) m.subs = m.subs.filter((x) => x !== s);
+      else if (b.dataset.a === 'dsem') { if (!confirm('Delete this semester?')) return; st.sems = st.sems.filter((x) => x !== m); if (!st.sems.length) st.sems = [blank()]; }
+      save(); render();
+    });
+    $('add').addEventListener('click', () => { st.sems.push(blank()); save(); render(); document.querySelector('.cg-sem:last-child')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    $('conv').addEventListener('change', (e) => { st.conv = (e.target as HTMLSelectElement).value; save(); render(); });
+    for (const k of ['tgt', 'nc'] as const) $(k).addEventListener('input', (e) => { const v = (e.target as HTMLInputElement).value; st[k] = v === '' ? undefined : Number(v); save(); render(); });
+    ($('tgt') as HTMLInputElement).value = st.tgt != null ? String(st.tgt) : ''; ($('nc') as HTMLInputElement).value = st.nc != null ? String(st.nc) : '';
+    render();
+  </script>
+</Base>
+<style>
+  .cg { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .cg-main { display: grid; gap: 14px; } #sems { display: grid; gap: 14px; }
+  .cg-side { display: grid; gap: 14px; position: sticky; top: 90px; }
+  #sems :global(.cg-sh) { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; } #sems :global(.cg-sh h2) { margin: 0; }
+  #sems :global(.cg-sg) { font: 600 1.4rem 'Fraunces', serif; color: #f0a060; display: flex; align-items: baseline; gap: 4px; } #sems :global(.cg-sg small) { font: 500 10px 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .1em; }
+  #sems :global(.cg-q) { margin-left: auto; font-size: .82rem; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  #sems :global(.cg-rows) { display: grid; gap: 8px; margin-bottom: 12px; }
+  #sems :global(.cg-row) { display: grid; grid-template-columns: minmax(0, 1.6fr) auto auto auto 34px; gap: 8px; align-items: end; }
+  #sems :global(.cg-row label), .cg-f, #sems :global(.cg-f) { display: grid; gap: 3px; font-size: .72rem; color: var(--muted); }
+  #sems :global(input), #sems :global(select), .cg-side input, .cg-side select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 400 14px 'Inter', sans-serif; min-width: 0; }
+  #sems :global(.cg-row input[type=number]) { width: 70px; } #sems :global(.cg-n) { font-weight: 600; }
+  #sems :global(.cg-x) { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+  #sems :global(.cg-x:hover) { color: #e0604c; border-color: #e0604c; }
+  #sems :global(.cg-quick) { display: flex; gap: 12px; flex-wrap: wrap; } #sems :global(.cg-quick input) { width: 120px; }
+  .cg-big { display: block; font: 600 3.4rem/1 'Fraunces', serif; color: #f0a060; margin: 4px 0; }
+  .cg-pct { display: block; font: 600 1.6rem 'Fraunces', serif; margin: 6px 0 10px; }
+  .cg-sum .cg-f { margin-top: 10px; }
+  .cg-chart { width: 100%; height: auto; margin-top: 6px; }
+  .cg-chart :global(text) { font: 500 9px 'JetBrains Mono', monospace; fill: var(--muted); } .cg-chart :global(text.v) { fill: var(--ink); }
+  .cg-chart :global(.avg) { stroke: #5fbf88; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .cg-t { display: grid; gap: 10px; } .cg-t input { width: 100%; }
+  .cg-need { margin: 12px 0 0; font-size: .92rem; } .cg-need b { font-size: 1.15rem; } .cg-need.ok b { color: #5fbf88; } .cg-need.warn b { color: #e0a050; } .cg-need.bad b { color: #e0604c; }
+  @media (max-width: 820px) { .cg { grid-template-columns: minmax(0, 1fr); } .cg-side { position: static; order: -1; }
+    #sems :global(.cg-row) { grid-template-columns: 1fr 1fr 1fr 34px; } #sems :global(.cg-n) { grid-column: 1 / -1; } #sems :global(.cg-row input[type=number]) { width: 100%; } }
+</style>

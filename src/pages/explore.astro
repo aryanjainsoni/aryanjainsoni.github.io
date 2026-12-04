@@ -38,18 +38,23 @@ const items: IndexItem[] = [
     cat: 'Sections', title: t.title, desc: t.line, href: t.ready ? t.href : undefined, external: t.external, soon: !t.ready,
     tags: ['section'],
   })),
+  ...([['Gym Plan Builder', '/tools/gym/', 'gym workout plan exercises'], ['Routine Builder', '/tools/routine/', 'routine timetable daily plan pdf calendar'], ['LinkedIn Post Checker', '/tools/post-checker/', 'linkedin ai post humanize'],
+    ['Focus timer (Pomodoro)', '/tools/focus/', 'pomodoro focus study timer'], ['Habit tracker', '/tools/habits/', 'habit streak heatmap'], ['Attendance calculator', '/tools/attendance/', 'attendance bunk 75'],
+    ['Water & sleep tracker', '/tools/water/', 'water sleep'], ['BMI · BMR · calories', '/tools/bmi/', 'bmi bmr calories protein'], ['CGPA / SGPA calculator', '/tools/cgpa/', 'cgpa sgpa grade percentage marks semester'],
+    ['Exam countdown', '/tools/exam/', 'exam countdown study plan chapters syllabus revision'], ['DSA revision planner', '/tools/dsa-revision/', 'dsa leetcode revision spaced repetition']] as const)
+    .map(([title, href, k]) => ({ cat: 'Tools', title, desc: 'Free tool in Khazānā · no login', href, tags: ['tool', 'khazana', 'free', ...k.split(' ')] })),
   ...links.map((l) => ({ cat: 'Profiles', title: l.label, desc: l.href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), href: l.href, external: true, tags: ['social', 'link'] })),
 ];
 
 // ---- Category view
-const order = ['Journal', 'Projects', 'Achievements', 'Certificates', 'Skills', 'Life', 'Education', 'Experience', 'Sections', 'Profiles'];
+const order = ['Journal', 'Projects', 'Achievements', 'Certificates', 'Skills', 'Life', 'Education', 'Experience', 'Tools', 'Sections', 'Profiles'];
 const groups = order.map((cat) => ({ cat, list: items.filter((i) => i.cat === cat) })).filter((g) => g.list.length);
 
 // ---- Timeline view (sirf dated items; sabse naya upar)
 const datedItems = items.filter((i) => i.key).sort((a, b) => b.key!.localeCompare(a.key!));
 const years = [...new Set(datedItems.map((i) => i.key!.slice(0, 4)))];
 const timeline = years.map((y) => ({ year: y, list: datedItems.filter((i) => i.key!.startsWith(y)) }));
-const undated = items.filter((i) => !i.key && !['Sections', 'Profiles', 'Skills'].includes(i.cat));
+const undated = items.filter((i) => !i.key && !['Sections', 'Profiles', 'Skills', 'Tools'].includes(i.cat));
 
 const searchText = (i: IndexItem) => [i.cat, i.title, i.desc, i.when, ...(i.tags ?? []), i.text].filter(Boolean).join(' ').toLowerCase();
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
