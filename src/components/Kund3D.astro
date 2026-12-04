@@ -19,7 +19,7 @@ const hole = (h: number, o = 0) => `polygon(evenodd, ${o}% ${o}%, ${100 - o}% ${
   .f { backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #3a1c10 center / 100% 100% no-repeat; }
   .fr, .bk, .lf, .rt { left: var(--in); top: var(--R); width: var(--b); height: var(--B); }
   .fr { background-image: var(--t-front, url('/brand/sadhana/front.webp')); transform: translateZ(calc(var(--b) / 2)); }
-  .bk { background-image: var(--t-back, url('/brand/sadhana/side.webp')); transform: rotateY(180deg) translateZ(calc(var(--b) / 2)); }
+  .bk { background-image: var(--t-back, url('/brand/sadhana/back.webp')); transform: rotateY(180deg) translateZ(calc(var(--b) / 2)); }
   .lf, .rt { background-image: var(--t-side, url('/brand/sadhana/side.webp')); filter: brightness(.8); }
   .lf { transform: rotateY(-90deg) translateZ(calc(var(--b) / 2)); } .rt { transform: rotateY(90deg) translateZ(calc(var(--b) / 2)); }
   .bt { left: var(--in); bottom: calc(var(--b) / -2); width: var(--b); height: var(--b); transform: rotateX(-90deg); background: radial-gradient(closest-side, #4a2514, #24110a); }
