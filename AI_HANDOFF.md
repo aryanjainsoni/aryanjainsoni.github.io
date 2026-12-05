@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-05 · Rahasya: new wish kind 'Wish' (shooting-star icon), listed just before Dream in src/data/bucket.ts CATS.
 - 2026-12-05 · Rahasya: darker ink everywhere on the pages (--ink #241205, --ink2 #3f2309, running header no longer faded, kind label + icons heavier) and stronger sepia emoji — small labels were too light to read.
 - 2026-12-05 · Rahasya pages: paper texture no longer tiles (bg-size auto 150% no-repeat) → no seam lines at the top/bottom of a page. 'Pressed ink' look: crisp 1px paper highlight + hair shadow (no blur), darker/heavier wish title, darker 'why'; emoji wrapped in .emo (ink() in bucket.ts) and printed in sepia ink so they sit in the paper.
 - 2026-12-05 · Rahasya wish page: fixed layout — the memory-photo slot is always the same size (5.4r) at the bottom; the story (why / notes / steps) fills the space above at full size and scrolls inside when long (no more shrinking ink or 'tight' smaller photo). Emoji in wishes render fine (system emoji font).
