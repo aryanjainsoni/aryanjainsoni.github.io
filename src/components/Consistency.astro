@@ -28,7 +28,7 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
 )}
 <!-- Har box ke apne numbers usi ke upar — Journal ke Journal par, LeetCode ke LeetCode par -->
 <div class="maps">
-  <div class="card map" data-reveal>
+  <div class="card map jrn" data-reveal data-go="/log/">
     <div class="maphead"><h3>Journal</h3><span class="muted">one square = one day written</span></div>
     <div class="mini">
       <Stats items={[
@@ -38,6 +38,7 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
       ]} />
     </div>
     <Heatmap byDay={journal.byDay} empty="no entry" />
+    <a class="sheet jr" href="/log/">Write today’s log <span aria-hidden="true">→</span></a>
   </div>
   {lc && (
     <div class="card map leet" data-reveal data-go="/dsa/">
@@ -80,7 +81,7 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
 </div>
 
 <script>
-  // the whole LeetCode card opens the DSA checklist (dots keep their own tap / hover; text selection is left alone)
+  // the whole Journal card opens the Daily Log, the whole LeetCode card the DSA checklist (dots keep their own tap / hover; text selection is left alone)
   document.querySelectorAll<HTMLElement>('[data-go]').forEach((c) => c.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('a, button, .cell') || getSelection()?.toString()) return;
     location.href = c.dataset.go!;
@@ -88,9 +89,11 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
 </script>
 
 <style>
-  .leet { cursor: pointer; transition: border-color .25s; } .leet:hover { border-color: color-mix(in srgb, #ffa116 55%, var(--line)); }
+  .leet, .jrn { cursor: pointer; transition: border-color .25s; } .leet:hover { border-color: color-mix(in srgb, #ffa116 55%, var(--line)); }
+  .jrn:hover { border-color: color-mix(in srgb, var(--accent-2) 55%, var(--line)); }
   .sheet { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; margin-top: 14px; padding: 0 18px; border-radius: 999px; font-weight: 600; color: #ffa116; border: 1px solid color-mix(in srgb, #ffa116 45%, transparent); }
   .sheet:hover { background: color-mix(in srgb, #ffa116 12%, transparent); text-decoration: none; }
+  .sheet.jr { color: var(--accent-2); border-color: color-mix(in srgb, var(--accent-2) 45%, transparent); } .sheet.jr:hover { background: color-mix(in srgb, var(--accent-2) 12%, transparent); }
   .maps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
   .map { --heat: var(--accent-2); min-width: 0; }
   .leet { --heat: #ffa116; }

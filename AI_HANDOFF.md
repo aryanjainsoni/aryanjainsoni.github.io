@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-05 · Consistency (Home + Journal page): the whole Journal card is clickable → /log/ (Daily Log, publish to GitHub), plus a 'Write today’s log →' button; same data-go pattern as the LeetCode card.
 - 2026-12-05 · Rahasya back button goes one step at a time: open pages → 'Close the book' shows the closed book (long-press/drag to turn it) → then 'Back to the cove'. Esc does the same. Label switches automatically (after() in bucket.ts).
 - 2026-12-05 · Rahasya memory VIDEOS: the memory slot takes a photo or a video (accept image/*,video/*). Video → shrinkVideo() in src/lib/photos.ts re-records it at ≤720p ~2.5 Mbps in real time (progress card .mem-busy, max 60 s, longer = first 60 s kept); sound only when WebAudio really runs; output is checked (plays + not cut short) else the original is kept (≤40 MB). Stored encrypted like photos (PhotoRec.kind 'video', data-URL) → shown as a silent looping <video> with ▶, tap = big view with sound. Tested in real Chrome: 13 MB → 1.3 MB, full length.
 - 2026-12-05 · Rahasya: new wish kind 'Wish' (shooting-star icon), listed just before Dream in src/data/bucket.ts CATS.
