@@ -453,6 +453,7 @@ function init(root: HTMLElement) {
     const closed = cur === 0, total = pages.length, p = firstPage();
     book.classList.toggle('closed', closed); root.classList.toggle('is-closed', closed);
     prevB.disabled = closed; nextB.disabled = cur >= maxCur();
+    { const bb = $('[data-back]'); bb.querySelector('span')!.textContent = closed ? 'Back to the cove' : 'Close the book'; bb.setAttribute('aria-label', closed ? 'Put the book down and return to the cove' : 'Close the book'); }
     ind.textContent = closed ? 'Touch the cover' : mode === 'spread' && cur > 1 && p + 1 <= total ? `Pages ${p} – ${p + 1} of ${total}` : `Page ${Math.min(p, total)} of ${total}`;
     say.textContent = closed ? 'The book is closed.' : ind.textContent;
     if (!stage.hidden) {
@@ -495,7 +496,9 @@ function init(root: HTMLElement) {
   // ---------------- interactions ----------------
   const next = () => go(cur + 1), prev = () => go(cur - 1);
   nextB.addEventListener('click', next); prevB.addEventListener('click', prev);
-  $('[data-back]').addEventListener('click', () => closeBook());
+  // step back one level: open pages → the closed book (turn it round with a long press) → the cove
+  const back = () => (cur > 0 ? go(0) : closeBook());
+  $('[data-back]').addEventListener('click', back);
   $('[data-lockbtn]').addEventListener('click', () => api?.lock());
   $('[data-contents]').addEventListener('click', () => go(curFor(2)));
   $('[data-new]').addEventListener('click', () => openEditor());
@@ -559,7 +562,7 @@ function init(root: HTMLElement) {
   addEventListener('keydown', (e) => {
     if (stage.hidden || editor.open || e.altKey || e.ctrlKey || e.metaKey) return;
     const t = e.target as HTMLElement;
-    if (e.key === 'Escape') { if (!findBox.hidden) { closeFind(); findBtn.focus(); } else closeBook(); return; }
+    if (e.key === 'Escape') { if (!findBox.hidden) { closeFind(); findBtn.focus(); } else back(); return; }
     if (t.matches?.('input, textarea, select')) return;
     if (document.documentElement.classList.contains('sd-open')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
