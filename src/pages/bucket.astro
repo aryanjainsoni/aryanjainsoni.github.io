@@ -275,7 +275,7 @@ import { BOOK } from '../data/bucket';
       var(--fox, none),
       radial-gradient(130% 100% at 50% 45%, transparent 55%, rgba(60,30,4,.55) 100%),
       linear-gradient(rgba(150,92,30,.30), rgba(110,62,14,.38)),
-      url('/images/bucket/paper.jpg') var(--ppos, 50% 50%) / 170% auto,
+      url('/images/bucket/paper.jpg') var(--ppos, 50% 50%) / auto 150% no-repeat, /* always taller than the page → no tiling seam */
       #b88a4e;
     background-blend-mode: normal, normal, multiply, normal, normal;
     box-shadow: inset 0 0 calc(var(--r) * 1.6) rgba(70,38,8,.55);
@@ -296,6 +296,18 @@ import { BOOK } from '../data/bucket';
   .pp.blank .pp-corner { display: none; }
 
   .pp h2, .pp h3 { font-weight: 400; margin: 0; }
+  /* PRESSED INK — the writing sits IN the paper: a crisp 1px paper highlight under each stroke + a hair of shadow above (no blur) */
+  .pp { --press: 0 1px 0 rgba(255,236,196,.42), 0 -0.5px 0 rgba(28,10,0,.32); }
+  .pp .pp-body, .pp .pp-run, .pp .pp-no { text-shadow: var(--press); }
+  .pp .wi-title h3 { color: #1f0d03; -webkit-text-stroke: .45px #1f0d03; text-shadow: 0 1.2px 0 rgba(255,236,196,.5), 0 -0.6px 0 rgba(20,6,0,.45); letter-spacing: .005em; }
+  .pp .wi-why { color: #3a1f07; -webkit-text-stroke: .2px currentColor; text-shadow: 0 1px 0 rgba(255,236,196,.26); }
+  .pp .wi-notes, .pp .wi-steps li button { color: #2e1708; -webkit-text-stroke: .12px currentColor; }
+  .pp .wi-top, .pp .wi-ledger i { -webkit-text-stroke: .1px currentColor; }
+  .pp .toc-row .t { -webkit-text-stroke: .2px currentColor; }
+  /* emoji: printed in sepia ink, the paper shows through — no glossy stickers */
+  .pp .emo { display: inline-block; -webkit-text-stroke: 0; text-shadow: none; opacity: .9; font-size: .92em; line-height: 1; vertical-align: -.04em;
+    filter: sepia(.9) saturate(.95) hue-rotate(-8deg) brightness(.6) contrast(1.6) drop-shadow(0 1px 0 rgba(255,236,196,.35)); }
+  .pp .wi.done .emo, .pp .wi-steps li.ok .emo { opacity: .6; }
   .pp .script { font-family: 'Pinyon Script', cursive; }
   .pp .sc { font-family: 'IM Fell English SC', serif; letter-spacing: .14em; }
   .ow { text-align: center; display: grid; gap: calc(var(--r) * .4); padding-top: calc(var(--r) * 1.2); }

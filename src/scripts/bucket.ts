@@ -27,6 +27,8 @@ function init(root: HTMLElement) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const calm = () => document.documentElement.classList.contains('calm') || reduce.matches;
   const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  // emoji get their own span so they can look printed into the paper (see .emo in bucket.astro)
+  const ink = (v: unknown) => esc(v).replace(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu, '<span class="emo">$&</span>');
   const pad = (n: number) => String(n).padStart(2, '0');
   const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   root.classList.toggle('reduce', reduce.matches);
@@ -256,8 +258,8 @@ function init(root: HTMLElement) {
     const steps = w.steps.filter((s) => s.t.trim()), ok = steps.filter((s) => s.ok).length;
     return `<article class="wi ${w.done ? 'done' : ''}" data-wish="${esc(w.id)}">
       <div class="wi-top">${icon(w.cat)}<span>${esc(catOf(w.cat).label)}</span><span class="when">${w.done ? 'fulfilled' : 'by ' + esc(when(w))}</span><button type="button" class="wi-edit" data-edit="${esc(w.id)}" aria-label="Amend this wish">✎</button></div>
-      <div class="wi-title"><button type="button" class="wi-check" data-done="${esc(w.id)}" aria-pressed="${!!w.done}" aria-label="${w.done ? 'Fulfilled' : 'Mark as fulfilled'}: ${esc(w.title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${BOX}${TICK}</svg></button><h3${w.title.length > 38 ? ' class="long"' : ''}>${esc(w.title)}</h3></div>
-      <div class="wi-text">${w.why ? `<p class="wi-why">${esc(w.why.trim())}</p>` : ''}${w.notes ? `<p class="wi-notes">${esc(w.notes.trim())}</p>` : ''}${steps.length ? `<ul class="wi-steps">${steps.map((s) => `<li class="${s.ok ? 'ok' : ''}"><button type="button" data-step="${esc(w.id)}:${w.steps.indexOf(s)}" aria-pressed="${!!s.ok}">${esc(s.t)}</button></li>`).join('')}</ul>
+      <div class="wi-title"><button type="button" class="wi-check" data-done="${esc(w.id)}" aria-pressed="${!!w.done}" aria-label="${w.done ? 'Fulfilled' : 'Mark as fulfilled'}: ${esc(w.title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${BOX}${TICK}</svg></button><h3${w.title.length > 38 ? ' class="long"' : ''}>${ink(w.title)}</h3></div>
+      <div class="wi-text">${w.why ? `<p class="wi-why">${ink(w.why.trim())}</p>` : ''}${w.notes ? `<p class="wi-notes">${ink(w.notes.trim())}</p>` : ''}${steps.length ? `<ul class="wi-steps">${steps.map((s) => `<li class="${s.ok ? 'ok' : ''}"><button type="button" data-step="${esc(w.id)}:${w.steps.indexOf(s)}" aria-pressed="${!!s.ok}">${ink(s.t)}</button></li>`).join('')}</ul>
         <div class="wi-prog" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${ok}"><i style="width:${Math.round((ok / steps.length) * 100)}%"></i></div>` : ''}</div>
       ${w.done ? seal(w.id, w.done) : ''}
       <div class="wi-foot">
@@ -299,7 +301,7 @@ function init(root: HTMLElement) {
     body.innerHTML = `<h2 class="toc-h">Contents</h2>${summary}`;
     if (!list.length) body.insertAdjacentHTML('beforeend', `<p class="toc-empty">No wish is written yet.<br>Every great list starts with one line.</p>`);
     for (const w of list) {
-      body.insertAdjacentHTML('beforeend', `<button type="button" class="toc-row ${w.done ? 'done' : ''}" data-goto-wish="${esc(w.id)}"><span class="ok">${w.done ? '✓' : '·'}</span><span class="t">${esc(w.title)}</span><span class="d">${esc(when(w))}</span><span class="n">0</span></button>`);
+      body.insertAdjacentHTML('beforeend', `<button type="button" class="toc-row ${w.done ? 'done' : ''}" data-goto-wish="${esc(w.id)}"><span class="ok">${w.done ? '✓' : '·'}</span><span class="t">${ink(w.title)}</span><span class="d">${esc(when(w))}</span><span class="n">0</span></button>`);
       if (over(body)) { const row = body.lastElementChild!; row.remove(); tp = page('toc', 'Contents', 'continued'); body = mount(tp); tocPages.push(tp); body.append(row); }
     }
     body.insertAdjacentHTML('beforeend', `<button type="button" class="bk-ink toc-new" data-newwish>✒ Write a new wish</button>`);
@@ -317,7 +319,7 @@ function init(root: HTMLElement) {
     let cp = page('done', 'Fulfilled', ''); body = mount(cp); out.push(cp);
     body.innerHTML = `<h2 class="cg-h">Fulfilled</h2>` + (done.length ? '' : `<p class="cg-empty">Nothing sealed yet.<br>The first wax seal is waiting.</p>`);
     for (const w of done) {
-      body.insertAdjacentHTML('beforeend', `<button type="button" class="cg-row" data-goto-wish="${esc(w.id)}"><span>${icon(w.cat)}</span><span class="t">${esc(w.title)}</span><span class="d">${esc(fmtDay(w.done!))}</span></button>`);
+      body.insertAdjacentHTML('beforeend', `<button type="button" class="cg-row" data-goto-wish="${esc(w.id)}"><span>${icon(w.cat)}</span><span class="t">${ink(w.title)}</span><span class="d">${esc(fmtDay(w.done!))}</span></button>`);
       if (over(body)) { const row = body.lastElementChild!; row.remove(); cp = page('done', 'Fulfilled', 'continued'); body = mount(cp); out.push(cp); body.append(row); }
     }
     meas.remove();
