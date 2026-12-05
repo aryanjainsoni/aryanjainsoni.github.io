@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-05 · Rahasya memory VIDEOS: the memory slot takes a photo or a video (accept image/*,video/*). Video → shrinkVideo() in src/lib/photos.ts re-records it at ≤720p ~2.5 Mbps in real time (progress card .mem-busy, max 60 s, longer = first 60 s kept); sound only when WebAudio really runs; output is checked (plays + not cut short) else the original is kept (≤40 MB). Stored encrypted like photos (PhotoRec.kind 'video', data-URL) → shown as a silent looping <video> with ▶, tap = big view with sound. Tested in real Chrome: 13 MB → 1.3 MB, full length.
 - 2026-12-05 · Rahasya: new wish kind 'Wish' (shooting-star icon), listed just before Dream in src/data/bucket.ts CATS.
 - 2026-12-05 · Rahasya: darker ink everywhere on the pages (--ink #241205, --ink2 #3f2309, running header no longer faded, kind label + icons heavier) and stronger sepia emoji — small labels were too light to read.
 - 2026-12-05 · Rahasya pages: paper texture no longer tiles (bg-size auto 150% no-repeat) → no seam lines at the top/bottom of a page. 'Pressed ink' look: crisp 1px paper highlight + hair shadow (no blur), darker/heavier wish title, darker 'why'; emoji wrapped in .emo (ink() in bucket.ts) and printed in sepia ink so they sit in the paper.

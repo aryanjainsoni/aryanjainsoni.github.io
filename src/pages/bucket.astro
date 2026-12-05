@@ -387,7 +387,7 @@ import { BOOK } from '../data/bucket';
   /* black album photo-corners */
   .mc { position: absolute; width: 16px; height: 16px; z-index: 2; background: linear-gradient(135deg, #1b140d 50%, transparent 50%); filter: drop-shadow(0 1px 0 rgba(255,240,210,.15)); }
   .mc.tl { left: 2px; top: 2px; } .mc.tr { right: 2px; top: 2px; transform: rotate(90deg); } .mc.br { right: 2px; bottom: 13px; transform: rotate(180deg); } .mc.bl { left: 2px; bottom: 13px; transform: rotate(270deg); }
-  .mem-ph img { display: block; width: 100%; height: 100%; object-fit: cover; filter: sepia(.4) contrast(1.06) saturate(.85) brightness(.97); cursor: zoom-in; }
+  .mem-ph img, .mem-ph video { display: block; width: 100%; height: 100%; object-fit: cover; filter: sepia(.4) contrast(1.06) saturate(.85) brightness(.97); cursor: zoom-in; }
   /* empty: an un-developed daguerreotype plate, faint and mysterious */
   .mem-add { position: relative; width: 100%; height: 100%; border: 0; cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 6px; overflow: hidden; color: #d9c49a;
     background: radial-gradient(70% 60% at 50% 42%, #5b4a33, #2c2116 70%, #17110b), #2c2116; box-shadow: inset 0 0 18px rgba(0,0,0,.7); }
@@ -404,7 +404,13 @@ import { BOOK } from '../data/bucket';
   .mem-ph:hover .mem-x, .mem-x:focus-visible { opacity: .9; }
   .bk-photo { border: 0; padding: 12px 12px 34px; background: #efe4cc; max-width: 92vw; max-height: 90vh; box-shadow: 0 30px 80px rgba(0,0,0,.8); }
   .bk-photo::backdrop { background: rgba(6,3,1,.8); }
-  .bk-photo img { display: block; max-width: 88vw; max-height: 78vh; filter: sepia(.3) contrast(1.05); }
+  .bk-photo img, .bk-photo video { display: block; max-width: 88vw; max-height: 78vh; filter: sepia(.3) contrast(1.05); }
+  .bk-photo video { filter: none; background: #000; }
+  .bk-photo-x { position: absolute; right: 10px; bottom: 6px; border: 0; background: none; color: #5b3714; font: 400 18px 'IM Fell English', serif; cursor: pointer; }
+  .mem-play { position: absolute; z-index: 2; right: 14px; top: 12px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: rgba(20,10,2,.55); color: #f1e2bd; font-size: 10px; padding-left: 2px; pointer-events: none; }
+  .mem-busy { position: fixed; z-index: 120; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(360px, 90vw); display: grid; gap: 8px; padding: 14px 18px; border-radius: 14px; background: #efe4cc; color: #2b1607; box-shadow: 0 16px 40px rgba(0,0,0,.6); font: 400 15px 'IM Fell English', serif; }
+  .mem-busy .tr { height: 6px; border-radius: 3px; background: rgba(60,30,6,.2); overflow: hidden; } .mem-busy .tr i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #9a6d1d, #e8c46a); transition: width .4s; }
+  .mem-busy small { opacity: .75; font-style: italic; }
   /* wax seal */
   .seal { position: absolute; z-index: 3; right: -2%; bottom: 1%; width: 25%; aspect-ratio: 1; pointer-events: none; transform: rotate(-12deg); filter: drop-shadow(2px 4px 4px rgba(40,6,4,.55)); }
   .seal svg { width: 100%; height: 100%; display: block; overflow: visible; }

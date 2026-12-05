@@ -5,7 +5,7 @@
 import { BOOK, CATS } from '../data/bucket';
 import { createCove } from './cove-gl';
 import { bindGain } from '../lib/volume';
-import { getPhoto, putPhoto, delPhoto, allPhotos, shrink, type Sealed } from '../lib/photos';
+import { getPhoto, putPhoto, delPhoto, allPhotos, shrink, shrinkVideo, videoUrl, VIDEO_MAX_S, type Sealed } from '../lib/photos';
 
 type Step = { t: string; ok?: boolean };
 type Wish = { id: string; title: string; cat: string; month?: string; date?: string; why?: string; notes?: string; steps: Step[]; done?: string; created: string };
@@ -44,7 +44,7 @@ function init(root: HTMLElement) {
     const wasLocked = root.dataset.state !== 'open';
     api = a; clearTimeout(openTimer);
     if (!a) {
-      memUrl.clear(); memIds = null;
+      memUrl.forEach((m) => m.video && URL.revokeObjectURL(m.url)); memUrl.clear(); memIds = null;
       root.dataset.state = 'locked'; hint.textContent = 'The book is sealed.'; hint.hidden = false;
       cove3?.setOpen(false, firstState); firstState = false; placeAgain(); closeBook(true); return;
     }
@@ -265,7 +265,7 @@ function init(root: HTMLElement) {
       <div class="wi-foot">
         <div class="wi-ledger"><span><i>Inscribed</i><b>${esc(fmtDay(w.created))}</b></span><span class="${w.done ? 'ok' : 'wait'}"><i>Fulfilled</i><b>${w.done ? esc(fmtDay(w.done)) : '— — —'}</b></span>${w.done ? `<em>${esc(took(w.created, w.done))}</em>` : ''}</div>
         <figure class="mem empty" data-mem="${esc(w.id)}">
-          <div class="mem-ph">${CORNERS}<button type="button" class="mem-add" data-mem-add="${esc(w.id)}" aria-label="Add a memory photo for ${esc(w.title)}"><span class="mem-eye" aria-hidden="true"></span><b>${w.done ? 'Affix the memory' : 'A memory waits here'}</b><small>${w.done ? 'add the photo of this day' : 'add it the day this comes true'}</small></button></div>
+          <div class="mem-ph">${CORNERS}<button type="button" class="mem-add" data-mem-add="${esc(w.id)}" aria-label="Add a memory photo or video for ${esc(w.title)}"><span class="mem-eye" aria-hidden="true"></span><b>${w.done ? 'Affix the memory' : 'A memory waits here'}</b><small>${w.done ? 'a photo or video of this day' : 'add it the day this comes true'}</small></button></div>
         </figure>
       </div>
     </article>`;
@@ -333,28 +333,48 @@ function init(root: HTMLElement) {
   }
 
   // ---------------- memory photos (encrypted in IndexedDB) ----------------
-  const memUrl = new Map<string, string>(); let memIds: Set<string> | null = null;
+  const memUrl = new Map<string, { url: string; video: boolean }>(); let memIds: Set<string> | null = null;
+  const memHtml = (id: string, m: { url: string; video: boolean }) => `${CORNERS}${m.video
+    ? `<video src="${m.url}" muted loop autoplay playsinline preload="metadata" data-mem-view="${esc(id)}" aria-label="Memory video — tap to play with sound"></video><span class="mem-play" aria-hidden="true">▶</span>`
+    : `<img src="${m.url}" alt="Memory photo" data-mem-view="${esc(id)}">`}<button type="button" class="mem-x" data-mem-del="${esc(id)}" aria-label="Remove this memory">remove</button><button type="button" class="mem-x swap" data-mem-add="${esc(id)}" aria-label="Replace this memory">replace</button>`;
   async function memories() {
     if (!api) return;
     if (!memIds) { try { memIds = new Set((await allPhotos()).map((r) => r.id)); } catch { memIds = new Set(); } }
     for (const fig of book.querySelectorAll<HTMLElement>('.bk-leaf:not(.far) .mem[data-mem]')) {
-      const id = fig.dataset.mem!; if (!memIds.has(id) || fig.querySelector('img')) continue;
-      let url = memUrl.get(id);
-      if (!url) { try { const rec = await getPhoto(id); if (!rec || !api) continue; url = await api.open(rec.data); memUrl.set(id, url); } catch { continue; } }
+      const id = fig.dataset.mem!; if (!memIds.has(id) || fig.querySelector('img, video')) continue;
+      let m = memUrl.get(id);
+      if (!m) { try { const rec = await getPhoto(id); if (!rec || !api) continue; const d = await api.open(rec.data); m = rec.kind === 'video' ? { url: await videoUrl(d), video: true } : { url: d, video: false }; memUrl.set(id, m); } catch { continue; } }
       fig.classList.remove('empty');
-      fig.querySelector('.mem-ph')!.innerHTML = `${CORNERS}<img src="${url}" alt="Memory photo" data-mem-view="${esc(id)}"><button type="button" class="mem-x" data-mem-del="${esc(id)}" aria-label="Remove this photo">remove</button><button type="button" class="mem-x swap" data-mem-add="${esc(id)}" aria-label="Replace this photo">replace</button>`;
+      fig.querySelector('.mem-ph')!.innerHTML = memHtml(id, m);
     }
   }
-  const memFile = document.createElement('input'); memFile.type = 'file'; memFile.accept = 'image/*'; memFile.hidden = true; root.append(memFile);
+  const memFile = document.createElement('input'); memFile.type = 'file'; memFile.accept = 'image/*,video/*'; memFile.hidden = true; root.append(memFile);
   let memFor = '';
+  // progress card while a video is being shrunk (it runs in real time)
+  function busy(text: string) {
+    let d = root.querySelector<HTMLElement>('.mem-busy');
+    if (!d) { d = document.createElement('div'); d.className = 'mem-busy'; d.setAttribute('role', 'status'); d.innerHTML = '<b></b><span class="tr"><i></i></span><small>Keep this page open.</small>'; root.append(d); }
+    d.querySelector('b')!.textContent = text; return d;
+  }
   memFile.addEventListener('change', async () => {
-    const f = memFile.files?.[0]; memFile.value = ''; if (!f || !api || !memFor) return;
+    const f = memFile.files?.[0], id = memFor; memFile.value = ''; if (!f || !api || !id) return;
+    const isVid = f.type.startsWith('video/');
     try {
-      const url = await shrink(f), data = await api.seal(url);
-      await putPhoto({ id: memFor, data, at: todayKey() }); memIds?.add(memFor); memUrl.set(memFor, url);
-      book.querySelectorAll<HTMLElement>(`.mem[data-mem="${CSS.escape(memFor)}"] img`).forEach((i) => i.remove());
-      memories(); say.textContent = 'Memory photo added.';
-    } catch { alert('That photo could not be saved.'); }
+      let url: string, cut = false;
+      if (isVid) {
+        const d = busy('Preparing the video…');
+        const r = await shrinkVideo(f, (a, b) => { d.querySelector('b')!.textContent = `Shrinking the video… ${Math.round(a)} / ${Math.round(b)} s`; (d.querySelector('.tr i') as HTMLElement).style.width = `${(a / b) * 100}%`; });
+        url = r.url; cut = r.cut; d.querySelector('b')!.textContent = 'Sealing it in the book…';
+      } else url = await shrink(f);
+      const data = await api.seal(url);
+      await putPhoto({ id, data, at: todayKey(), ...(isVid ? { kind: 'video' as const } : {}) }); memIds?.add(id);
+      const old = memUrl.get(id); if (old?.video) URL.revokeObjectURL(old.url);
+      memUrl.set(id, isVid ? { url: await videoUrl(url), video: true } : { url, video: false });
+      book.querySelectorAll<HTMLElement>(`.mem[data-mem="${CSS.escape(id)}"] .mem-ph`).forEach((p) => p.querySelector('img, video')?.remove());
+      memories(); say.textContent = isVid ? `Memory video added.${cut ? ` Only the first ${VIDEO_MAX_S} seconds were kept.` : ''}` : 'Memory photo added.';
+      if (cut) alert(`The video was longer than ${VIDEO_MAX_S} seconds — the first ${VIDEO_MAX_S} seconds were kept.`);
+    } catch (e) { alert(isVid ? `That video could not be saved. ${(e as Error)?.message ?? ''}` : 'That photo could not be saved.'); }
+    finally { root.querySelector('.mem-busy')?.remove(); }
   });
 
   // ---------------- leaves ----------------
@@ -487,8 +507,12 @@ function init(root: HTMLElement) {
     if (t.closest('[data-newwish]')) return openEditor();
     const ed = t.closest<HTMLElement>('[data-edit]'); if (ed) return openEditor(ed.dataset.edit);
     const ma = t.closest<HTMLElement>('[data-mem-add]'); if (ma) { memFor = ma.dataset.memAdd!; return memFile.click(); }
-    const md = t.closest<HTMLElement>('[data-mem-del]'); if (md) { if (!confirm('Remove this memory photo?')) return; const id = md.dataset.memDel!; delPhoto(id).then(() => { memIds?.delete(id); memUrl.delete(id); build(firstPage()); }); return; }
-    const mv = t.closest<HTMLImageElement>('[data-mem-view]'); if (mv) { const d = document.createElement('dialog'); d.className = 'bk-photo'; d.innerHTML = `<img src="${mv.src}" alt="Memory photo">`; d.addEventListener('click', () => { d.close(); d.remove(); }); root.append(d); d.showModal(); return; }
+    const md = t.closest<HTMLElement>('[data-mem-del]'); if (md) { if (!confirm('Remove this memory?')) return; const id = md.dataset.memDel!; delPhoto(id).then(() => { memIds?.delete(id); memUrl.delete(id); build(firstPage()); }); return; }
+    const mv = t.closest<HTMLElement>('[data-mem-view]'); if (mv) {
+      const d = document.createElement('dialog'), src = (mv as HTMLImageElement | HTMLVideoElement).src; d.className = 'bk-photo';
+      d.innerHTML = mv.tagName === 'VIDEO' ? `<video src="${src}" controls autoplay playsinline></video><button type="button" class="bk-photo-x" aria-label="Close">✕</button>` : `<img src="${src}" alt="Memory photo">`;
+      d.addEventListener('click', (e) => { if (mv.tagName === 'VIDEO' && (e.target as HTMLElement).tagName === 'VIDEO') return; d.close(); });
+      d.addEventListener('close', () => d.remove()); root.append(d); d.showModal(); return; }
     const dn = t.closest<HTMLElement>('[data-done]'); if (dn) return toggleDone(dn.dataset.done!, dn);
     const st = t.closest<HTMLElement>('[data-step]'); if (st) return toggleStep(st.dataset.step!);
     const c = t.closest('.pp-corner'); if (c) return c.closest('.pp')!.classList.contains('left') ? prev() : next();
