@@ -250,8 +250,8 @@ function init(root: HTMLElement) {
     const y = Math.floor(m / 12), r2 = m % 12; return `${y} year${y > 1 ? 's' : ''}${r2 ? ` ${r2} month${r2 > 1 ? 's' : ''}` : ''} later`;
   }
   const CORNERS = '<span class="mc tl"></span><span class="mc tr"></span><span class="mc bl"></span><span class="mc br"></span>';
-  // One wish = one page: story, dates and photo always together. A long story gets smaller ink, then a smaller photo,
-  // and only if it is still too long does the story itself scroll inside the page (nothing is ever cut off).
+  // One wish = one page: story on top, dates + a FIXED-size photo slot below. Text never shrinks;
+  // a long story scrolls inside its own area (nothing is ever cut off).
   function wishHtml(w: Wish) {
     const steps = w.steps.filter((s) => s.t.trim()), ok = steps.filter((s) => s.ok).length;
     return `<article class="wi ${w.done ? 'done' : ''}" data-wish="${esc(w.id)}">
@@ -269,15 +269,8 @@ function init(root: HTMLElement) {
     </article>`;
   }
   function fitWish(body: HTMLElement) {
-    const art = body.querySelector<HTMLElement>('.wi')!, text = art.querySelector<HTMLElement>('.wi-text')!;
-    const over = () => text.scrollHeight > text.clientHeight + 1;
-    const ink = (k: number) => art.style.setProperty('--k', k.toFixed(2));
-    const least = Math.min(1, Math.max(0.64, 12 / (r * 0.6))); // notes never go below ~12px
-    const shrink = (to: number) => { for (let k = 1; ; k = Math.max(to, k - 0.04)) { ink(k); if (!over()) return true; if (k <= to) return false; } };
-    if (shrink(Math.max(least, 0.82))) return;
-    art.classList.add('tight');
-    if (shrink(least)) return;
-    text.classList.add('scroll'); text.tabIndex = 0;
+    const text = body.querySelector<HTMLElement>('.wi-text')!;
+    if (text.scrollHeight > text.clientHeight + 1) { text.classList.add('scroll'); text.tabIndex = 0; text.setAttribute('aria-label', 'Story — scroll to read more'); }
   }
 
   function paginate() {

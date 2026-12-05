@@ -327,7 +327,8 @@ import { BOOK } from '../data/bucket';
   .pp.pp-wish { padding-top: calc(var(--r) * .95); padding-bottom: calc(var(--r) * .85); grid-template-rows: minmax(0, 1fr) auto; }
   .pp-wish .pp-run { display: none; } .pp-wish .pp-body { padding-top: 0; }
   .wi-text { display: flex; flex-direction: column; gap: calc(var(--r) * .25); min-height: 0; }
-  .wi > .wi-text { flex: 0 1 auto; overflow: hidden; }
+  /* fixed layout: the story fills the space above, the photo slot below is always the same size; a long story scrolls inside */
+  .wi > .wi-text { flex: 1 1 0; overflow: hidden; }
   .wi-text > * { flex-shrink: 0; }
   .wi > .wi-text.scroll { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: rgba(126,26,26,.6) transparent; padding: 0 6px calc(var(--r) * .7) 0;
     -webkit-mask: linear-gradient(#000 calc(100% - var(--r) * .9), transparent); mask: linear-gradient(#000 calc(100% - var(--r) * .9), transparent); }
@@ -357,7 +358,7 @@ import { BOOK } from '../data/bucket';
   .wi-edit { flex-shrink: 0; border: 0; background: none; color: var(--ink2); font: 400 calc(var(--r) * .7)/1 'IM Fell English', serif; cursor: pointer; padding: 2px 4px; opacity: .75; }
   .wi-edit:hover, .wi-edit:focus-visible { color: var(--red); opacity: 1; }
   /* footer: the date ledger + an old memory photo */
-  .wi-foot { margin-top: auto; flex: 1 0 0; min-height: calc(var(--r) * 5.6); display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--r) * .4); }
+  .wi-foot { margin-top: auto; flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--r) * .4); }
   .wi-ledger { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px calc(var(--r) * .8); padding-top: calc(var(--r) * .3); border-top: 1px solid rgba(60,30,6,.3); font: 400 calc(var(--r) * .55)/1.2 'IM Fell English', serif; color: var(--ink); }
   .wi-ledger span { display: inline-flex; gap: 6px; align-items: baseline; }
   .wi-ledger i { font: 400 calc(var(--r) * .44)/1 'IM Fell English SC', serif; letter-spacing: .14em; color: var(--ink2); font-style: normal; }
@@ -365,15 +366,10 @@ import { BOOK } from '../data/bucket';
   .wi-ledger .wait b { color: var(--ink2); opacity: .7; letter-spacing: .2em; }
   .wi-ledger .ok b { color: var(--red); }
   .wi-ledger em { font-size: .9em; color: var(--ink2); }
-  .mem { margin: 0; padding-bottom: calc(var(--r) * .2); display: flex; justify-content: center; align-items: flex-end; flex: 1 1 auto; min-height: 0; }
-  .mem-ph { position: relative; width: 74%; height: 100%; max-height: calc(var(--r) * 6.2); min-height: calc(var(--r) * 3.8); padding: 7px 7px 18px; background: #efe4cc; transform: rotate(-1.6deg); border-radius: 2px;
+  .mem { margin: 0; padding-bottom: calc(var(--r) * .2); display: flex; justify-content: center; align-items: flex-end; flex: none; }
+  .mem-ph { position: relative; width: 74%; height: calc(var(--r) * 5.4); padding: 7px 7px 18px; background: #efe4cc; transform: rotate(-1.6deg); border-radius: 2px;
     box-shadow: inset 0 0 0 1px rgba(120,90,50,.25), 0 2px 3px rgba(40,20,4,.35), 0 10px 18px -8px rgba(30,12,0,.55); }
   .mem-ph::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 100% at 50% 40%, transparent 55%, rgba(90,60,20,.35)); }
-  .wi.done .wi-foot { min-height: calc(var(--r) * 6.9); }
-  .wi.tight .wi-foot { min-height: calc(var(--r) * 4.3); gap: calc(var(--r) * .25); }
-  .tight .mem-ph { min-height: calc(var(--r) * 2.7); width: 60%; padding-bottom: 12px; } .tight .mem-eye, .tight .mem-add small { display: none; }
-  .wi.tight.done .wi-foot { min-height: calc(var(--r) * 5); }
-  .tight .mc.bl, .tight .mc.br { bottom: 7px; }
   /* black album photo-corners */
   .mc { position: absolute; width: 16px; height: 16px; z-index: 2; background: linear-gradient(135deg, #1b140d 50%, transparent 50%); filter: drop-shadow(0 1px 0 rgba(255,240,210,.15)); }
   .mc.tl { left: 2px; top: 2px; } .mc.tr { right: 2px; top: 2px; transform: rotate(90deg); } .mc.br { right: 2px; bottom: 13px; transform: rotate(180deg); } .mc.bl { left: 2px; bottom: 13px; transform: rotate(270deg); }
@@ -386,7 +382,6 @@ import { BOOK } from '../data/bucket';
   .mem-eye { width: calc(var(--r) * 1.3); height: calc(var(--r) * 1.3); opacity: .55;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9c49a' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 7l1.5-2.5h5L16 7'/%3E%3Ccircle cx='12' cy='13.5' r='3.6'/%3E%3C/svg%3E") center / contain no-repeat; }
   .mem-add b { font: italic 400 calc(var(--r) * .66)/1.1 'Pinyon Script', cursive; font-size: calc(var(--r) * .9); color: #e8d6ad; text-shadow: 0 0 10px rgba(255,230,170,.25); }
-  .tight .mem-add b { font-size: calc(var(--r) * .72); white-space: nowrap; }
   .mem-add small { font: italic 400 calc(var(--r) * .46)/1.2 'IM Fell English', serif; opacity: .65; }
   .mem-add:hover b, .mem-add:focus-visible b { color: #fff1cc; }
   .mem-add:focus-visible { outline: 1px dashed #e8d6ad; outline-offset: -5px; }
