@@ -269,7 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
-- 2026-12-06 Projects: Parkinson's Disease Detection folder now shows its date (since 28 Dec 2026, confirmed by Aryan).
+- 2026-12-06 Projects: Parkinson's Disease Detection folder now shows its date (since 28 Nov 2026, confirmed by Aryan).
 - 2026-12-05 · Yantra coin: new BACK face (brass back-plate with visible clockwork, 'ASCENT · ARYAN JAIN · MMXXVI' medallion, यन्त्र, No. 001 · THE TOOLS). public/brand/yantra/yantra-back.webp = disc [70,70,884] of the 1024 Gemini image → 404 + 8 px pad = 420, circular mask, white keyed out. Original: ~/Documents/Ascent_Icons/yantra-2-back.webp. sw.js v22.
 - 2026-12-05 · Consistency (Home + Journal page): the whole Journal card is clickable → /log/ (Daily Log, publish to GitHub), plus a 'Write today’s log →' button; same data-go pattern as the LeetCode card.
 - 2026-12-05 · Rahasya back button goes one step at a time: open pages → 'Close the book' shows the closed book (long-press/drag to turn it) → then 'Back to the cove'. Esc does the same. Label switches automatically (after() in bucket.ts).

@@ -34,7 +34,7 @@ export const folders: ProjectFolder[] = [
     line: 'Spots signs of Parkinson’s in hand-drawn spirals and waves — a scratch CNN vs VGG16 vs ResNet50, explained with Grad-CAM.',
     kind: 'Deep learning · Vision',
     status: 'building',
-    since: '2026-12-28', // date Aryan confirmed (6 Dec 2026)
+    since: '2026-11-28', // date Aryan confirmed (6 Dec 2026)
     tags: ['Python', 'TensorFlow / Keras', 'CNN', 'VGG16', 'ResNet50', 'Grad-CAM', 'Gradio'],
     tone: ['#1f3330', '#5fa39a'],
   },
