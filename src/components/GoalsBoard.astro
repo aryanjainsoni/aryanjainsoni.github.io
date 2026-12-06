@@ -43,7 +43,8 @@ import { goals } from '../data/profile';
           </div>
           <div class="ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" /><circle class="fg" cx="22" cy="22" r="19" /></svg><span data-pct>0%</span></div>
         </header>
-        <p class="future" data-future hidden>That day hasn’t happened yet — come back then.</p>
+        <p class="future" data-future hidden>Planning ahead — add goals just for this day. You can tick them when the day comes. <button type="button" class="link" id="plan-day">✎ Plan this day</button></p>
+        <p class="ahead" data-ahead hidden></p>
         <p class="own" data-own hidden>✦ This day has its own list (edited for this day only).</p>
         <div data-daily></div>
         <p class="done" data-done>—</p>
@@ -205,7 +206,8 @@ import { goals } from '../data/profile';
       const todayKey = ymd(today);
       let sel = new Date(today);
       const qp = new URLSearchParams(location.search);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(qp.get('date') || '') && parse(qp.get('date')) <= today) sel = parse(qp.get('date'));
+      const MAXF = addDays(today, 365); // plan up to a year ahead
+      if (/^\d{4}-\d{2}-\d{2}$/.test(qp.get('date') || '') && parse(qp.get('date')) <= MAXF) sel = parse(qp.get('date'));
 
       const C = 2 * Math.PI * 19;
       const ring = (panel, done, total, unit = '') => {
@@ -220,7 +222,7 @@ import { goals } from '../data/profile';
 
       // ---------- DAY ----------
       const dayPanel = $('[data-scope="day"]');
-      const pick = $('#pick'); pick.max = todayKey;
+      const pick = $('#pick'); pick.max = ymd(MAXF);
       const renderDaily = (k, readOnly) => {
         const v = load(k), L = listFor(k);
         $('[data-own]').hidden = !L.only;
@@ -292,7 +294,13 @@ import { goals } from '../data/profile';
         $('[data-day-label]').textContent = diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : future ? 'Upcoming' : `${diff} days ago`;
         $('[data-future]').hidden = !future;
         $('#to-today').hidden = diff === 0;
-        $('[data-shift="1"]').disabled = sel >= today;
+        $('[data-shift="1"]').disabled = sel >= MAXF;
+        // days ahead that already have their own list — so you don't forget them
+        const ahead = [];
+        for (let i = 1; i <= 30; i++) { const dk = ymd(addDays(today, i)); if (onlyFor(dk)) ahead.push(dk); }
+        const ah = $('[data-ahead]');
+        ah.hidden = !(diff === 0 && ahead.length);
+        ah.innerHTML = ahead.length ? '✦ Planned ahead: ' + ahead.slice(0, 6).map((dk) => `<button type="button" class="link" data-goto="${dk}">${parse(dk).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</button>`).join(' · ') : '';
         pick.value = k;
         renderDaily(k, future);
         renderWeekly(sel, future);
@@ -301,9 +309,9 @@ import { goals } from '../data/profile';
         k === todayKey ? url.searchParams.delete('date') : url.searchParams.set('date', k);
         history.replaceState(null, '', url);
       };
-      $$('[data-shift]').forEach((b) => b.addEventListener('click', () => { const n = addDays(sel, Number(b.dataset.shift)); if (n <= today) { sel = n; renderDay(); } }));
+      $$('[data-shift]').forEach((b) => b.addEventListener('click', () => { const n = addDays(sel, Number(b.dataset.shift)); if (n <= MAXF) { sel = n; renderDay(); } }));
       $('#to-today').addEventListener('click', () => { sel = new Date(today); renderDay(); });
-      pick.addEventListener('change', () => { if (pick.value) { const d = parse(pick.value); if (d <= today) { sel = d; renderDay(); } } });
+      pick.addEventListener('change', () => { if (pick.value) { const d = parse(pick.value); if (d <= MAXF) { sel = d; renderDay(); } } });
 
       // ---------- OVERVIEW ----------
       const cal = $('[data-cal]');
@@ -496,6 +504,8 @@ import { goals } from '../data/profile';
         dlg.showModal();
       };
       $('#edit-open').addEventListener('click', openEditor);
+      $('#plan-day').addEventListener('click', openEditor);
+      $('[data-ahead]').addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) { sel = parse(b.dataset.goto); renderDay(); } });
       $('#edit-autotag').addEventListener('click', () => {
         let n = 0;
         draft.daily.forEach((g) => { const c = guessCat(g.name); if (c && c !== g.cat) { g.cat = c; n++; } });
@@ -764,6 +774,9 @@ import { goals } from '../data/profile';
   .escope label { display: flex; align-items: center; gap: 10px; font: 500 14px 'Inter', sans-serif; cursor: pointer; }
   .escope input { width: auto !important; accent-color: var(--accent); }
   .escope .fine { margin: 2px 0 0; }
+  .ahead { margin: 0 0 12px; font: 500 13px 'Inter', sans-serif; color: var(--muted); }
+  .ahead :global(.link) { border: none; background: none; color: var(--accent); font: 600 13px 'Inter', sans-serif; cursor: pointer; padding: 4px 0; }
+  .future .link { font-style: normal; }
   .own { margin: 0 0 10px; font: 500 12px 'Inter', sans-serif; color: var(--accent); }
   .efoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
   .ebtns { display: flex; gap: 10px; }
