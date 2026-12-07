@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-07 Home → Explore ("in chapters") tidied: only LIVE topics as big cards (Journal wide · DSA · Projects · Goals wide; Sādhana left out — it already has its own section above); every ready:false topic moved to a compact "Coming soon" chip shelf below. A topic flips from chip to card by setting ready:true in src/data/site.ts.
 - 2026-12-06 Today habits (GoalsBoard): future days open (up to 1 year ahead) to plan a goal list for that ONE day (goals:only:<day>); ticking stays locked until the day; Today shows "Planned ahead" links for the next 30 days.
 - 2026-12-06 Projects: Parkinson's Disease Detection folder now shows its date (since 28 Nov 2026, confirmed by Aryan).
 - 2026-12-05 · Yantra coin: new BACK face (brass back-plate with visible clockwork, 'ASCENT · ARYAN JAIN · MMXXVI' medallion, यन्त्र, No. 001 · THE TOOLS). public/brand/yantra/yantra-back.webp = disc [70,70,884] of the 1024 Gemini image → 404 + 8 px pad = 420, circular mask, white keyed out. Original: ~/Documents/Ascent_Icons/yantra-2-back.webp. sw.js v22.

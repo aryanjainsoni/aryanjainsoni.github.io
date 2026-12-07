@@ -101,4 +101,12 @@ const Tag = topic.ready ? 'a' : 'div';
     .wide { grid-column: auto; }
     .topic { min-height: 240px; }
   }
+  @media (max-width: 560px) {
+    .topic { min-height: 0; border-radius: 18px; }
+    .topic .cover { min-height: 104px; }
+    .topic .emoji { font-size: 48px; }
+    .topic .text { padding: 10px 12px 12px; }
+    .topic h3 { font-size: 1.1rem; }
+    .topic p { font-size: .8rem; }
+  }
 </style>
