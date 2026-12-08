@@ -15,6 +15,9 @@ let vaultLoaded = !!document.querySelector('[data-fit="today"]');
 // visitors never load it: their Settings has no vault / security / backup section at all
 const ownerDevice = () => document.documentElement.classList.contains('is-owner');
 function loadVault() { if (vaultLoaded || !ownerDevice()) return; vaultLoaded = true; import('./fit-app'); }
+// laptop ↔ phone sync of the Today habits (needs the open vault; does nothing for visitors)
+if (ownerDevice()) import('./sync');
+addEventListener('ascent:owner', () => import('./sync'));
 
 function open() {
   lastFocus = document.activeElement as HTMLElement;

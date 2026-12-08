@@ -66,7 +66,8 @@ import { goals } from '../data/profile';
 
       <div class="panel backup">
         <p class="label">Backup &amp; sync</p>
-        <p class="fine">Everything here — ticks and your edited goals — lives in this browser only. Export a file to back it up, or import it on your phone/laptop.</p>
+        <p class="fine sync-note" data-sync-note>Auto-sync is off — turn it on in Settings → Sync.</p>
+        <p class="fine">Export a file to keep a copy of everything here (ticks and your edited goals).</p>
         <div class="bbtns">
           <button type="button" class="btn ghost small-btn" id="export">Export history</button>
           <label class="btn ghost small-btn importlbl">Import file<input type="file" id="import" hidden /></label>
@@ -177,7 +178,8 @@ import { goals } from '../data/profile';
       const PREF = () => { try { return JSON.parse(localStorage.getItem('pref:settings') || '{}'); } catch { return {}; } }; // Settings (src/lib/prefs.ts)
       const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return PREF().clock === '24' ? `${pad(h)}:${pad(m)}` : `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`; };
       const load = (k) => { try { return JSON.parse(localStorage.getItem(`goals:${k}`) || '{}'); } catch { return {}; } };
-      const save = (k, v) => { try { localStorage.setItem(`goals:${k}`, JSON.stringify(v)); } catch {} };
+      const changed = () => dispatchEvent(new Event('ascent:goals-changed')); // → src/scripts/sync.ts uploads it
+      const save = (k, v) => { try { localStorage.setItem(`goals:${k}`, JSON.stringify(v)); } catch {} changed(); };
 
       // ---------- Config (your edited list, or the defaults) ----------
       const getConfig = () => {
@@ -285,6 +287,8 @@ import { goals } from '../data/profile';
         ring(weekPanel, doneCount(), total, 'times ');
       };
 
+      // the other device changed something (sync pulled it in) → redraw, unless the editor is open
+      addEventListener('ascent:goals-synced', () => { reloadLists(); if (!dlg.open) { renderOverview(); renderDay(); } });
       addEventListener('ascent:prefs', () => renderDay()); // clock / week start changed in Settings
       const renderDay = () => {
         const k = ymd(sel);
@@ -514,7 +518,7 @@ import { goals } from '../data/profile';
         setTimeout(() => ($('#edit-autotag').textContent = '✦ Auto-tag my list'), 3200);
       });
       $('#edit-unown').addEventListener('click', () => {
-        localStorage.removeItem('goals:only:' + editKey); reloadLists(); dlg.close(); renderOverview(); renderDay();
+        localStorage.removeItem('goals:only:' + editKey); changed(); reloadLists(); dlg.close(); renderOverview(); renderDay();
         $('#backup-msg').textContent = 'That day follows your normal list again.';
       });
       $('#edit-cancel').addEventListener('click', () => dlg.close());
@@ -530,7 +534,7 @@ import { goals } from '../data/profile';
           localStorage.removeItem('goals:only:' + editKey);
           save('config', pickList(LISTS[LISTS.length - 1])); // newest list, for Settings → reminders
         }
-        reloadLists(); dlg.close(); renderOverview(); renderDay();
+        changed(); reloadLists(); dlg.close(); renderOverview(); renderDay();
         $('#backup-msg').textContent = scope === 'only' ? `Saved for ${fmtLong(editKey)} only — other days are untouched.` : `Saved from ${fmtLong(editKey)} on — earlier days keep their own list.`;
       });
       $('#edit-reset').addEventListener('click', () => {
@@ -561,7 +565,7 @@ import { goals } from '../data/profile';
             if (!/^goals:\d{4}-(\d{2}-\d{2}|W\d{1,2})$/.test(k)) return;
             save(k.slice(6), { ...load(k.slice(6)), ...v }); n++;
           });
-          reloadLists();
+          changed(); reloadLists();
           msg.textContent = `Imported ${n} entries — merged with what was here.`;
           renderOverview(); renderDay();
         } catch { msg.textContent = 'That file could not be read. Use a file exported from this page.'; }

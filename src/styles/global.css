@@ -241,6 +241,12 @@ html.sd-open .toggle.gear svg { transform: rotate(90deg); }
 .sd-in input, .sd-in select, .sd-sel { width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 4%, var(--bg)); color: var(--ink); border-radius: 10px; padding: 9px 10px; font: 600 14px 'Inter', sans-serif; }
 .sd-sel { width: auto; padding: 7px 10px; font-size: 13px; }
 .sd-in input:focus, .sd-in select:focus, .sd-sel:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Settings → Sync (src/scripts/sync.ts) */
+.sync-form { display: grid; gap: 10px; }
+.sync-steps { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+.sync-steps a { color: var(--accent); font-weight: 600; }
+.sync-f { display: grid; gap: 4px; }
+.sync-f span { font: 600 12px 'Inter', sans-serif; color: var(--muted); }
 .sd-rem { display: grid; gap: 2px; margin: 12px 0; }
 .sd-rem label { display: flex; align-items: center; gap: 10px; padding: 7px 2px; font-size: .9rem; cursor: pointer; }
 .sd-rem input { accent-color: var(--accent); width: 16px; height: 16px; }
