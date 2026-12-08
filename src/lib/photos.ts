@@ -20,10 +20,12 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   });
 }
 export const getPhoto = (id: string) => tx<PhotoRec>('readonly', (s) => s.get(id));
-export const putPhoto = (rec: PhotoRec) => tx('readwrite', (s) => { s.put(rec); });
-export const delPhoto = (id: string) => tx('readwrite', (s) => { s.delete(id); });
+// every change tells src/scripts/sync.ts (laptop ↔ phone) to upload it
+const changed = <T,>(p: Promise<T>) => p.then((v) => { dispatchEvent(new Event('ascent:photos-changed')); return v; });
+export const putPhoto = (rec: PhotoRec) => changed(tx('readwrite', (s) => { s.put(rec); }));
+export const delPhoto = (id: string) => changed(tx('readwrite', (s) => { s.delete(id); }));
 export const allPhotos = async () => (await tx<PhotoRec[]>('readonly', (s) => s.getAll())) ?? [];
-export const putAllPhotos = (recs: PhotoRec[]) => tx('readwrite', (s) => { recs.forEach((r) => s.put(r)); });
+export const putAllPhotos = (recs: PhotoRec[]) => changed(tx('readwrite', (s) => { recs.forEach((r) => s.put(r)); }));
 
 // shrink a picked image to a small JPEG data-URL (≈100–200 KB)
 export async function shrink(file: File, max = 1100, q = 0.8): Promise<string> {
