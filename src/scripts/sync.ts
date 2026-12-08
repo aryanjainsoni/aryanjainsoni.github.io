@@ -219,8 +219,8 @@ function paint() {
         <li><b>Make a token</b>: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">open GitHub ↗</a> → name it, set Expiration → Repository access: <b>Only select repositories → ascent-sync</b> → Permissions → <b>Contents: Read and write</b> → Generate → copy it. Keep it somewhere safe — you need it on the phone too.</li>
         <li>Paste it below and pick a <b>sync passphrase</b> (same on both devices).</li>
       </ol>
-      <label class="sync-f sd-in"><span>GitHub token</span><input name="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" data-nosmart></label>
-      <label class="sync-f sd-in"><span>Sync passphrase</span><input name="pass" type="password" autocomplete="new-password" placeholder="Same on every device" data-nosmart></label>
+      <label class="sync-f sd-in"><span>GitHub token</span><input name="token" type="text" class="sync-secret" autocomplete="off" data-lpignore="true" data-1p-ignore spellcheck="false" autocapitalize="off" placeholder="github_pat_…" data-nosmart></label>
+      <label class="sync-f sd-in"><span>Sync passphrase</span><input name="pass" type="text" class="sync-secret" autocomplete="off" data-lpignore="true" data-1p-ignore spellcheck="false" autocapitalize="off" placeholder="Same on every device" data-nosmart></label>
       <label class="sync-f sd-in"><span>Repo name</span><input name="repo" type="text" value="ascent-sync" autocomplete="off" spellcheck="false" data-nosmart></label>
       <fieldset class="sync-role"><legend>This device is</legend>
         <label><input type="radio" name="role" value="main" checked> <span><b>Main</b> (laptop) — its data goes to the cloud and wins</span></label>

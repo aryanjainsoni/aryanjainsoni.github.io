@@ -247,6 +247,7 @@ html.sd-open .toggle.gear svg { transform: rotate(90deg); }
 .sync-steps a { color: var(--accent); font-weight: 600; }
 .sync-f { display: grid; gap: 4px; }
 .sync-f span { font: 600 12px 'Inter', sans-serif; color: var(--muted); }
+.sync-secret { -webkit-text-security: disc; } /* looks like a password, but Chrome won't offer to save / overwrite it */
 .sync-role { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; display: grid; gap: 8px; margin: 0; }
 .sync-role legend { font: 600 12px 'Inter', sans-serif; color: var(--muted); padding: 0 4px; }
 .sync-role label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink); line-height: 1.4; }
