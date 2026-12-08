@@ -30,8 +30,10 @@ export type MergeOut = {
   pushed: boolean;                      // remote map changed → upload it
 };
 
-/** firstJoin: this device never synced before → for lists/config the cloud copy wins (ticks are combined). */
-export function merge(local: Record<string, string>, remote: Remote, base: Base, now: number, firstJoin: boolean): MergeOut {
+/** mode: 'normal' = 3-way merge. First sync of a device: 'local' = this device is the MAIN copy (laptop) and
+ *  replaces the cloud; 'remote' = this device copies the main one exactly (its own old data is dropped). */
+export type Mode = 'normal' | 'local' | 'remote';
+export function merge(local: Record<string, string>, remote: Remote, base: Base, now: number, mode: Mode = 'normal'): MergeOut {
   const keys = new Set([...Object.keys(local), ...Object.keys(remote), ...Object.keys(base)]);
   const outLocal: Record<string, string | null> = {}, outRemote: Remote = {}, outBase: Base = {};
   let pushed = false;
@@ -40,7 +42,9 @@ export function merge(local: Record<string, string>, remote: Remote, base: Base,
     const lh = hash(l), rh = hash(r);
     const lCh = lh !== b, rCh = rh !== b;
     let f: string | null;
-    if (!lCh && !rCh) f = l;
+    if (mode === 'local') f = l;
+    else if (mode === 'remote') f = r;
+    else if (!lCh && !rCh) f = l;
     else if (lCh && !rCh) f = l;
     else if (!lCh && rCh) f = r;
     else if (lh === rh) f = l;
@@ -50,7 +54,7 @@ export function merge(local: Record<string, string>, remote: Remote, base: Base,
       const m: Record<string, unknown> = { ...ro, ...lo };
       for (const id of Object.keys(ro)) if (ro[id] === true) m[id] = true;
       f = JSON.stringify(m);
-    } else f = firstJoin && r != null ? r : l;
+    } else f = l;
 
     if (f !== l) outLocal[k] = f;
     if (f != null) {

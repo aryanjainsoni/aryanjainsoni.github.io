@@ -109,6 +109,7 @@ function init(root: HTMLElement) {
   document.addEventListener('visibilitychange', () => dust(true));
 
   addEventListener('ascent:vault', (e) => setApi((e as CustomEvent<Api | null>).detail));
+  addEventListener('ascent:vault-synced', () => { if (stage.hidden) setApi(api); }); // wishes came in from the other device
   queueMicrotask(() => setApi(api)); // after everything below is defined
   // wrong passcode: the plate shakes and the slot flashes dim red
   let lastErr = '';

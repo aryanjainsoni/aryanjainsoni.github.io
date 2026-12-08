@@ -26,6 +26,7 @@ const saveVault = (v: VaultV2) => localStorage.setItem(VAULT, JSON.stringify(v))
 const persist = () => {
   if (!mem) return;
   const text = JSON.stringify(mem);
+  queueMicrotask(() => dispatchEvent(new Event('ascent:data-changed'))); // → sync.ts uploads it
   if (lockOff()) return void localStorage.setItem(PLAIN, text);
   const k = dk; if (!k || !v2()) return;
   chain = chain.then(async () => { const data = await V.sealData(k, text); const cur = v2(); if (cur) saveVault({ ...cur, data }); }).catch(() => {});
@@ -745,6 +746,13 @@ const vaultApi = {
   // encrypt / decrypt big things (bucket memory photos) with the same data key — they live in IndexedDB
   seal: async (text: string): Promise<{ iv: string; ct: string } | { plain: string }> => (dk ? V.sealData(dk, text) : { plain: text }),
   open: async (d: { iv: string; ct: string } | { plain: string }) => ('plain' in d ? d.plain : dk ? V.openData(dk, d) : Promise.reject(new Error('locked'))),
+  // laptop ↔ phone sync (src/scripts/sync.ts): read every key, and write many at once (one save + one redraw)
+  dump: (): Record<string, unknown> => ({ ...(mem ?? {}) }),
+  apply: (changes: Record<string, unknown>) => {
+    if (!mem) return;
+    for (const [k, v] of Object.entries(changes)) { if (v === undefined) delete mem[k]; else mem[k] = v; }
+    persist(); render(); dispatchEvent(new Event('ascent:vault-synced'));
+  },
 };
 let vaultOpen: boolean | null = null;
 function announceVault() {
