@@ -55,25 +55,47 @@ async function gh(token: string, path: string, init: RequestInit & { accept?: st
   if (!r.ok && r.status !== 404 && r.status !== 409 && r.status !== 422) throw new GhErr(r.status, `GitHub error ${r.status}`);
   return { r, data: r.status === 204 ? null : init.accept?.includes('raw') && r.ok ? await r.text() : await r.json().catch(() => null) };
 }
+// Everything lives on the branch "sync", NOT the default branch: GitHub only counts commits on the default branch
+// as contributions, so auto-sync never fills Aryan's contribution graph with fake commits.
+const BRANCH = 'sync';
 const path = (c: { repo: string }, f: string) => `/repos/${c.repo}/contents/${f}`;
+const ref = `?ref=${BRANCH}`;
+let branchOk = '';
+async function ensureBranch(c: { token: string; repo: string }) {
+  if (branchOk === c.repo) return;
+  const has = await gh(c.token, `/repos/${c.repo}/git/ref/heads/${BRANCH}`);
+  if (has.r.status !== 404) { branchOk = c.repo; return; }
+  const repo = (await gh(c.token, `/repos/${c.repo}`)).data as { default_branch?: string };
+  const def = repo?.default_branch || 'main';
+  let head = await gh(c.token, `/repos/${c.repo}/git/ref/heads/${def}`);
+  if (head.r.status === 404 || head.r.status === 409) { // brand-new empty repo: give it a first commit to branch from
+    await gh(c.token, path(c, 'README.md'), { method: 'PUT', body: JSON.stringify({ message: 'init', content: b64(te.encode('# ascent-sync\nEncrypted sync data for Ascent (branch: sync). Do not edit.\n')) }) });
+    head = await gh(c.token, `/repos/${c.repo}/git/ref/heads/${def}`);
+  }
+  const sha = (head.data as { object?: { sha?: string } })?.object?.sha;
+  if (!sha) throw new GhErr(500, 'Could not prepare the sync branch on GitHub.');
+  const made = await gh(c.token, `/repos/${c.repo}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${BRANCH}`, sha }) });
+  if (!made.r.ok && made.r.status !== 422) throw new GhErr(made.r.status, 'Could not create the sync branch on GitHub.');
+  branchOk = c.repo;
+}
 type FileBody = { app: 'ascent-sync'; v: 2; salt: string; iv?: string; ct?: string };
 /** read a file: {text, sha} · null = not there. Files over 1 MB come back without content → fetch raw. */
 async function readFile(c: { token: string; repo: string }, f: string, etag = ''): Promise<{ text: string; sha: string; etag: string } | null | 'same'> {
-  const { r, data } = await gh(c.token, path(c, f), { etag });
+  const { r, data } = await gh(c.token, path(c, f) + ref, { etag });
   if (r.status === 304) return 'same';
   if (r.status === 404) { if (f === DATA) { const repo = await gh(c.token, `/repos/${c.repo}`); if (repo.r.status === 404) throw new GhErr(404, `Repo “${c.repo}” not found — check the name, and that the token can see it.`); } return null; }
   const d = data as { content?: string; encoding?: string; sha: string };
-  const text = d.encoding === 'base64' && d.content ? td.decode(unb64(d.content)) : String((await gh(c.token, path(c, f), { accept: 'application/vnd.github.raw' })).data ?? '');
+  const text = d.encoding === 'base64' && d.content ? td.decode(unb64(d.content)) : String((await gh(c.token, path(c, f) + ref, { accept: 'application/vnd.github.raw' })).data ?? '');
   return { text, sha: d.sha, etag: r.headers.get('ETag') || '' };
 }
 async function writeFile(c: Cfg, f: string, text: string, sha?: string) {
-  const { r, data } = await gh(c.token, path(c, f), { method: 'PUT', body: JSON.stringify({ message: `sync ${f}`, content: b64(te.encode(text)), ...(sha ? { sha } : {}) }) });
+  const { r, data } = await gh(c.token, path(c, f), { method: 'PUT', body: JSON.stringify({ message: `sync ${f}`, branch: BRANCH, content: b64(te.encode(text)), ...(sha ? { sha } : {}) }) });
   if (r.status === 409 || (r.status === 422 && sha)) throw new GhErr(409, 'conflict'); // the other device wrote first → run again
   if (r.status === 422) return ''; // media file already there
   return (data as { content?: { sha?: string } })?.content?.sha || '';
 }
 async function deleteFile(c: Cfg, f: string) {
-  try { const cur = await readFile(c, f); if (cur && cur !== 'same') await gh(c.token, path(c, f), { method: 'DELETE', body: JSON.stringify({ message: `sync delete ${f}`, sha: cur.sha }) }); } catch { /* best effort */ }
+  try { const cur = await readFile(c, f); if (cur && cur !== 'same') await gh(c.token, path(c, f), { method: 'DELETE', body: JSON.stringify({ message: `sync delete ${f}`, branch: BRANCH, sha: cur.sha }) }); } catch { /* best effort */ }
 }
 
 // ---------- local data ----------
@@ -103,6 +125,7 @@ export async function syncNow() {
   let photosTouched = false;
   try {
     const key = unb64(c.key);
+    await ensureBranch(c);
     const got = await readFile(c, DATA, cache.body ? cache.etag : '');
     if (got === 'same') { /* nothing new on GitHub */ }
     else if (got) cache = { etag: got.etag, sha: got.sha, body: JSON.parse(got.text) };
@@ -176,6 +199,7 @@ async function turnOn(token: string, pass: string, role: 'main' | 'copy', repoNa
   const info = await gh(token, `/repos/${repo}`);
   if (info.r.status === 404) throw new Error(`Repo “${repo}” not found — create it first (step 1), and pick it in the token’s repository access.`);
   if ((info.data as { private?: boolean }).private === false) throw new Error(`“${repo}” is PUBLIC. Make it private first (repo Settings → Danger zone → Change visibility).`);
+  await ensureBranch({ token, repo });
   const cur = await readFile({ token, repo }, DATA);
   if ((!cur || cur === 'same') && role === 'copy') throw new Error('No sync found yet. Turn it on on your laptop (main device) first, then here.');
   let salt: string, key: Uint8Array;
