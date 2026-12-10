@@ -40,6 +40,8 @@ function init(root: HTMLElement) {
   const save = (list: Wish[]) => api?.set(KEY, { v: 1, wishes: list } satisfies Store);
   // unlock = the padlock turns + springs open, then the book in the photo opens and glows
   let firstState = true, openTimer = 0;
+  // a page left open (#p-N in the URL) must not reopen by itself on reload/unlock
+  if (/^#p-\d+$/.test(location.hash)) history.replaceState(null, '', location.pathname);
   function setApi(a: Api | null) {
     const wasLocked = root.dataset.state !== 'open';
     api = a; clearTimeout(openTimer);
@@ -48,7 +50,6 @@ function init(root: HTMLElement) {
       root.dataset.state = 'locked'; hint.textContent = 'The book is sealed.'; hint.hidden = false;
       cove3?.setOpen(false, firstState); firstState = false; placeAgain(); closeBook(true); return;
     }
-    const deep = location.hash.match(/^#p-(\d+)$/);
     if (!wasLocked || firstState || calm()) {
       root.dataset.state = 'open'; cove3?.setOpen(true, true); hint.textContent = 'Open the book'; placeAgain();
     } else {
@@ -57,8 +58,7 @@ function init(root: HTMLElement) {
       setTimeout(() => cove3?.setOpen(true), 550);
       openTimer = window.setTimeout(() => { root.dataset.state = 'open'; plate.style.minHeight = ''; hint.textContent = 'Open the book'; hint.hidden = false; placeAgain(); }, 2100);
     }
-    firstState = false;
-    if (deep) openBook(+deep[1], true);
+    firstState = false; // the book stays shut after unlock — it opens only when Aryan taps it
   }
 
   // ---------------- dates ----------------
