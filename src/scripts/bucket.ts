@@ -182,8 +182,8 @@ function init(root: HTMLElement) {
     const card = plate; lockWrap.querySelector<HTMLInputElement>('input[type="password"], input')?.focus();
     if (card && !calm()) card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 380 });
   };
-  sbook.addEventListener('click', () => (api ? openBook() : knock()));
-  sbook.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); api ? openBook() : knock(); } });
+  sbook.addEventListener('click', () => (api ? openBook(0) : knock()));
+  sbook.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); api ? openBook(0) : knock(); } });
 
   // ================= THE BOOK =================
   let mode: 'spread' | 'single' = 'spread', r = 24, W = 380, H = 540;
@@ -470,12 +470,13 @@ function init(root: HTMLElement) {
   }
 
   // ---------------- open / close ----------------
+  // toPage 0 = bring the book up CLOSED (cover only); it opens when the cover is tapped
   function openBook(toPage = 1, instant = false) {
     if (!api) return knock();
     if (!stage.hidden && cur > 0) return go(curFor(toPage));
     stage.hidden = false; cove.inert = true; document.documentElement.style.overflow = 'hidden'; document.documentElement.classList.add('bq-open'); dust(false);
     build();
-    if (instant || calm()) { go(curFor(toPage), { instant: true }); return; }
+    if (instant || calm()) { if (toPage) go(curFor(toPage), { instant: true }); return; }
     // the book rises out of the sand toward you
     const from = sbook.getBoundingClientRect(), to = book.getBoundingClientRect();
     const cx = to.left + to.width * (mode === 'spread' ? 0.75 : 0.5), cy = to.top + to.height / 2;
@@ -484,7 +485,7 @@ function init(root: HTMLElement) {
       { transform: `translate(${from.left + from.width / 2 - cx}px, ${from.top + from.height / 2 - cy}px) scale(${s}) rotate(-8deg)`, opacity: 0.4 },
       { transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 },
     ], { duration: 850, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    setTimeout(() => go(curFor(toPage)), 900);
+    if (toPage) setTimeout(() => go(curFor(toPage)), 900);
   }
   function closeBook(instant = false) {
     if (stage.hidden) return;
