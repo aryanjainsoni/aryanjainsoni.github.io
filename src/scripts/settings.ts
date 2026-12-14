@@ -76,6 +76,7 @@ $('[data-clear-words]', drawer)?.addEventListener('click', () => {
 
 function sync() {
   drawer.querySelectorAll<HTMLElement>('[data-pref]').forEach((b) => b.setAttribute('aria-checked', String(isOn(b.dataset.pref!))));
+  drawer.querySelectorAll<HTMLElement>('[data-hindi]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.hindi === hindiNow())));
   const t = localStorage.getItem('theme') || 'dark'; // nothing saved = the dark default
   drawer.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeSet === t)));
   let n = 0; try { n = Object.values(JSON.parse(localStorage.getItem('smart:vocab') || '{}') as Record<string, number>).filter((c) => c >= 2).length; } catch {}
@@ -210,6 +211,18 @@ $('[data-vrem-ics]', cal)?.addEventListener('click', () => {
 });
 renderVRem();
 
+// ---- Hindi dates in Panchāng (pref:hindi: full · num · off) — the formatter lives in Base.astro (window.pcDate) ----
+type PcDate = { mode: string; d: string; ms: string; m: string; w: string };
+const pcDate = (d: Date): PcDate => ((window as any).pcDate ? (window as any).pcDate(d) : { mode: 'off', d: String(d.getDate()), ms: '', m: d.toLocaleString('en', { month: 'long' }), w: d.toLocaleString('en', { weekday: 'long' }) });
+function paintCalDate() {
+  const p = pcDate(new Date()), put = (k: string, v: string) => { const e = $(`[data-pc-${k}]`, cal); if (e) e.textContent = v; };
+  put('d', p.d); put('m', p.m); put('w', p.w);
+  const t = $('[data-cal-today]', cal); if (t) t.textContent = p.mode === 'full' ? `आज · ${p.w}, ${p.d} ${p.m}` : `Today · ${p.w}, ${p.d} ${p.m}`;
+}
+const hindiNow = () => localStorage.getItem('pref:hindi') || 'full';
+drawer.querySelectorAll<HTMLElement>('[data-hindi]').forEach((b) => b.addEventListener('click', () => {
+  localStorage.setItem('pref:hindi', b.dataset.hindi!); (window as any).pcPaint?.(); paintCalDate(); sync();
+}));
 // ---- Reminders panel open / close (header calendar icon, Settings → Reminders → Open) ----
 const calScrim = $('.sd-scrim[data-cal-close]')!;
 let calFocus: HTMLElement | null = null;
@@ -217,9 +230,7 @@ function openCal() {
   if (!drawer.hidden) close();
   calFocus = document.activeElement as HTMLElement;
   renderReminders(); renderVRem();
-  const t = $('[data-cal-today]', cal); if (t) t.textContent = 'Today · ' + new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-  const now = new Date(), put = (k: string, v: string) => { const e = $(`[data-pc-${k}]`, cal); if (e) e.textContent = v; };
-  put('d', String(now.getDate())); put('m', now.toLocaleString('en', { month: 'long' })); put('w', now.toLocaleString('en', { weekday: 'long' }));
+  paintCalDate();
   cal.hidden = false; calScrim.hidden = false;
   requestAnimationFrame(() => { cal.classList.add('in'); calScrim.classList.add('in'); });
   document.documentElement.classList.add('sd-open');

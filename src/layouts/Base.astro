@@ -199,9 +199,18 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
             </span>
           </button>
           <script is:inline>
-            (function () { var d = new Date(), b = document.getElementById('cal-open'); if (!b) return;
-              b.querySelector('[data-cal-m]').textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase();
-              b.querySelector('[data-cal-d]').textContent = d.getDate();
+            // Hindi dates (Settings → Panchāng · "Hindi dates"): pref:hindi = 'full' (default: १४ दिसंबर) · 'num' (१४ DEC) · 'off' (14 DEC)
+            window.pcDate = function (d) { var h = 'full'; try { h = localStorage.getItem('pref:hindi') || 'full'; } catch (e) {}
+              var hiN = function (n) { return String(n).replace(/\d/g, function (c) { return '०१२३४५६७८९'[c]; }); };
+              var full = h === 'full', loc = full ? 'hi-IN' : 'en';
+              return { mode: h, d: h === 'off' ? String(d.getDate()) : hiN(d.getDate()),
+                ms: full ? d.toLocaleString(loc, { month: 'short' }).replace('.', '') : d.toLocaleString(loc, { month: 'short' }).toUpperCase(),
+                m: d.toLocaleString(loc, { month: 'long' }), w: d.toLocaleString(loc, { weekday: 'long' }) }; };
+            window.pcPaint = function () { var d = new Date(), p = window.pcDate(d), b = document.getElementById('cal-open'); if (!b) return;
+              b.querySelector('[data-cal-m]').textContent = p.ms; b.querySelector('[data-cal-d]').textContent = p.d;
+              var m = document.querySelector('[data-bn-m]'), n = document.querySelector('[data-bn-d]'); if (m) m.textContent = p.ms; if (n) n.textContent = p.d;
+              document.documentElement.classList.toggle('pc-hi', p.mode === 'full'); };
+            (function () { var d = new Date(), b = document.getElementById('cal-open'); if (!b) return; window.pcPaint();
               b.setAttribute('aria-label', 'Panchāng — reminders · today is ' + d.getDate() + ' ' + d.toLocaleString('en', { month: 'long' })); })();
           </script>
           <button id="settings-open" class="toggle gear" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" title="Settings">
@@ -274,6 +283,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         <section class="sd-sec">
           <h3>Panchāng · reminders</h3>
           <div class="sd-row"><div><b>Phone reminders</b><p>Daily alarms in your Google or Apple Calendar — they ring even when this site is closed.</p></div><button type="button" class="sd-btn" data-cal-open>Open</button></div>
+          <div class="sd-row"><div><b>Hindi dates</b><p>Panchāng ki tareekh: poori Hindi (१४ दिसंबर), sirf Hindi ank (१४ DEC), ya English.</p></div><div class="sd-seg mini" role="radiogroup" aria-label="Hindi dates"><button type="button" role="radio" data-hindi="full" lang="hi">हिंदी</button><button type="button" role="radio" data-hindi="num" lang="hi">१२३</button><button type="button" role="radio" data-hindi="off">Off</button></div></div>
         </section>
         <section class="sd-sec" data-owner-sec>
           <h3>Units</h3>
@@ -447,7 +457,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       // phones: the ☰ panel is a bottom sheet → move it out of the header (the header's blur makes `position: fixed` stick to it)
       if (matchMedia('(max-width: 560px)').matches) { var mn = document.getElementById('mnav'); if (mn) document.body.appendChild(mn); }
       (function () { var d = new Date(), m = document.querySelector('[data-bn-m]'), b = document.querySelector('[data-bn-d]');
-        if (m) m.textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase(); if (b) b.textContent = d.getDate();
+        if (window.pcPaint) window.pcPaint(); else { if (m) m.textContent = d.toLocaleString('en', { month: 'short' }).toUpperCase(); if (b) b.textContent = d.getDate(); }
         document.addEventListener('click', function (e) {
           var t = e.target.closest && e.target.closest('[data-bn-more],[data-settings-open],[data-totop]'); if (!t) return;
           if (t.hasAttribute('data-bn-more')) { e.stopImmediatePropagation(); document.getElementById('menu-open').click(); }

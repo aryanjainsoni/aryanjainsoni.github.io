@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-14: Panchāng Hindi dates — header plaque, phone bar and the open panel show the date in Hindi (window.pcDate/pcPaint in Base.astro). Settings → Panchāng → "Hindi dates": हिंदी (१४ दिसंबर, default) · १२३ (१४ DEC) · Off; stored in localStorage pref:hindi (per device).
 - 2026-12-10: Rahasya — tapping the book in the sand now brings it up CLOSED (cover, "Touch the cover"); pages open only on a second tap on the cover.
 - 2026-12-10: Rahasya — the book no longer opens by itself after unlock (a leftover #p-N in the URL used to reopen it); it opens only when tapped. Stale #p-N is cleared on load.
 - 2026-12-10: Sync now writes to branch `sync` of the private repo (created from the default branch on first run, so old data carries over) — auto-sync commits no longer inflate the GitHub contribution graph. Deploy cron is now hourly so the Home GitHub graph stays close to github.com.
