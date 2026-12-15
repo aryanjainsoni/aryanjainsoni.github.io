@@ -127,6 +127,20 @@
 .f-spark .pl { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 6; vector-effect: non-scaling-stroke; opacity: .7; }
 .f-spark .dots { position: absolute; left: 0; right: 0; bottom: 30px; height: 130px; pointer-events: none; }
 .f-spark .dots i { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); pointer-events: auto; }
+/* value bubble on hover / tap (phones: tap focuses the dot) */
+.f-spark .dots i { cursor: pointer; outline: none; transition: transform .15s, background .15s; }
+.f-spark .dots i::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; } /* bigger finger target */
+.f-spark .dots i:is(:hover, :focus-visible, :focus) { transform: scale(1.45); background: var(--accent); z-index: 3; }
+.f-spark .tip { position: absolute; left: 50%; bottom: calc(100% + 9px); transform: translateX(-50%) scale(.69); transform-origin: bottom center; white-space: nowrap;
+  padding: 5px 9px; border-radius: 9px; background: var(--surface, #1b1512); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .35); font: 500 .8rem/1.25 Inter, system-ui, sans-serif; color: var(--text, #f3e9df); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.f-spark .tip b { font: 600 .95rem 'Fraunces', serif; color: var(--accent); filter: none !important; }
+.f-spark .tip em { display: block; font-style: normal; font-size: .72rem; opacity: .7; }
+.f-spark .dots i:is(:hover, :focus-visible, :focus) .tip { opacity: 1; }
+.f-spark .dots i.tl .tip { left: -4px; transform: scale(.69); transform-origin: bottom left; }
+.f-spark .dots i.tr .tip { left: auto; right: -4px; transform: scale(.69); transform-origin: bottom right; }
+.f-spark .dots i.tb .tip { bottom: auto; top: calc(100% + 9px); }
+
 .f-spark .ax { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font: 500 10px 'JetBrains Mono', monospace; color: var(--muted); }
 .f-spark .lg { display: inline-flex; align-items: center; gap: 6px; }
 .f-spark .lg i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--accent); }

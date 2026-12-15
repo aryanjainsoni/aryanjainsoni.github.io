@@ -170,7 +170,8 @@ function spark(pts: { x: string; y: number }[], planPts: { x: string; y: number 
       ${planPts.length ? `<path d="${path(planPts)}" class="pl"/>` : ''}
       ${pts.length > 1 ? `<path d="${path(pts)}" class="ln"/>` : ''}
     </svg>
-    <div class="dots">${pts.map((p) => `<i style="left:${(X(p.x) / W) * 100}%;top:${(Y(p.y) / H) * 100}%" title="${fmtD(p.x)} · ${n1(p.y)}${unit}"></i>`).join('')}</div>
+    <div class="dots">${pts.map((p) => { const l = (X(p.x) / W) * 100, t = (Y(p.y) / H) * 100; // hover / tap a dot → its value pops up above it
+      return `<i tabindex="0" role="img" class="${l < 18 ? 'tl' : l > 82 ? 'tr' : ''}${t < 30 ? ' tb' : ''}" style="left:${l}%;top:${t}%" aria-label="${label} ${fmtD(p.x)}: ${n1(p.y)}${unit}"><span class="tip"><b>${n1(p.y)}${unit}</b> ${label ? label.toLowerCase() : ''}<em>${fmtD(p.x)}</em></span></i>`; }).join('')}</div>
     <div class="ax"><span>${fmtD(new Date(x0).toISOString().slice(0, 10), { month: 'short', year: '2-digit' })}</span>${planPts.length ? '<span class="lg"><i class="a"></i>actual <i class="p"></i>plan</span>' : ''}<span>${fmtD(new Date(x1).toISOString().slice(0, 10), { month: 'short', year: '2-digit' })}</span></div></div>`;
 }
 
