@@ -201,8 +201,13 @@ import { goals } from '../data/profile';
         return ONLY[k];
       };
       const listFor = (k) => { const o = onlyFor(k), b = baseFor(k); return o ? { daily: o.daily, weekly: o.weekly || b.weekly, only: true } : { daily: b.daily, weekly: b.weekly, only: false }; };
+      // a daily goal can repeat only on some weekdays (g.days = ['wed', 'sat']); no days = every day
+      const dayKey = (k) => DAYS[(parse(k).getDay() + 6) % 7];
+      const dueOn = (g, k) => !(g.days && g.days.length) || g.days.includes(dayKey(k));
+      const dailyFor = (k) => listFor(k).daily.filter((g) => dueOn(g, k));
+      const daysTxt = (days) => (days.length === 5 && !days.includes('sat') && !days.includes('sun') ? 'Weekdays' : days.length === 2 && days.includes('sat') && days.includes('sun') ? 'Weekends' : days.map((x) => DAYLBL[x]).join(' · '));
       const reloadLists = () => { LISTS = loadLists(); ONLY = {}; };
-      const dayPct = (k) => { const v = load(k), L = listFor(k).daily, n = L.length; return n ? L.filter((g) => v[g.id]).length / n : 0; };
+      const dayPct = (k) => { const v = load(k), L = dailyFor(k), n = L.length; return n ? L.filter((g) => v[g.id]).length / n : 0; };
 
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const todayKey = ymd(today);
@@ -226,15 +231,15 @@ import { goals } from '../data/profile';
       const dayPanel = $('[data-scope="day"]');
       const pick = $('#pick'); pick.max = ymd(MAXF);
       const renderDaily = (k, readOnly) => {
-        const v = load(k), L = listFor(k);
-        $('[data-own]').hidden = !L.only;
+        const v = load(k), LL = listFor(k), L = { ...LL, daily: dailyFor(k) };
+        $('[data-own]').hidden = !LL.only;
         // one list in YOUR order: number · name · time · category · tick box (last)
         $('[data-daily]', dayPanel).innerHTML = `<div class="dcols" aria-hidden="true"><span>#</span><span>Habit</span><span>Time</span><span>Tag</span><span>Done</span></div><ol class="dlist">${L.daily.map((x, i) => {
           const cat = x.cat || 'Other';
           return `<li><label class="chk">
               <input type="checkbox" data-id="${esc(x.id)}" ${v[x.id] ? 'checked' : ''} ${readOnly ? 'disabled' : ''}/>
               <span class="num">${i + 1}.</span>
-              <span class="txt">${esc(x.name)}</span>
+              <span class="txt">${esc(x.name)}${x.days && x.days.length ? `<span class="rday" title="Repeats on ${esc(daysTxt(x.days))}">${esc(daysTxt(x.days))}</span>` : ''}</span>
               <span class="meta"><span class="tcol">${x.time ? `<span class="time">${fmtTime(x.time)}</span>` : '<span class="notime" aria-hidden="true">—</span>'}</span><span class="gcol"><span class="ctag" data-cat="${esc(cat.toLowerCase())}">${esc(cat)}</span></span></span>
               <span class="box" aria-hidden="true"></span>
             </label></li>`;
@@ -365,20 +370,20 @@ import { goals } from '../data/profile';
         $('[data-stat="month"]').textContent = avg(new Date(today.getFullYear(), today.getMonth(), 1)) + '%';
 
         const TL = listFor(todayKey).daily;
-        const counts = Object.fromEntries(TL.map((g) => [g.id, 0]));
+        const counts = Object.fromEntries(TL.map((g) => [g.id, 0])), due = Object.fromEntries(TL.map((g) => [g.id, 0]));
         let logged = 0;
         for (let i = 0; i < 30; i++) {
-          const v = load(ymd(addDays(today, -i)));
+          const dk = ymd(addDays(today, -i)), v = load(dk);
           if (!Object.values(v).some(Boolean)) continue;
           logged++;
-          TL.forEach((g) => { if (v[g.id]) counts[g.id]++; });
+          TL.forEach((g) => { if (!dueOn(g, dk)) return; due[g.id]++; if (v[g.id]) counts[g.id]++; });
         }
         $('[data-logged]').textContent = logged;
         if (logged && TL.length) {
-          const ranked = TL.map((g) => ({ ...g, n: counts[g.id] })).sort((a, b) => b.n - a.n);
-          $('[data-best-habit]').textContent = `${ranked[0].name} · ${ranked[0].n}/${logged}`;
+          const ranked = TL.filter((g) => due[g.id]).map((g) => ({ ...g, n: counts[g.id], of: due[g.id] })).sort((a, b) => b.n / b.of - a.n / a.of || b.n - a.n);
+          $('[data-best-habit]').textContent = ranked.length ? `${ranked[0].name} · ${ranked[0].n}/${ranked[0].of}` : 'Start ticking ✦';
           const w = ranked[ranked.length - 1];
-          $('[data-weak-habit]').textContent = `${w.name} · ${w.n}/${logged}`;
+          $('[data-weak-habit]').textContent = w ? `${w.name} · ${w.n}/${w.of}` : '—';
         } else {
           $('[data-best-habit]').textContent = 'Start ticking ✦';
           $('[data-weak-habit]').textContent = '—';
@@ -396,7 +401,9 @@ import { goals } from '../data/profile';
             <input class="ename" aria-label="Goal name" value="${esc(g.name)}" placeholder="Goal name" data-f="name"/>
             <select aria-label="Category" data-f="cat">${CATS.map((c) => `<option ${((g.cat || 'Other') === c) ? 'selected' : ''}>${c}</option>`).join('')}</select>
             <input type="time" aria-label="Time (optional)" value="${esc(g.time || '')}" data-f="time"/>
+            <button type="button" class="rep ${g.days && g.days.length ? 'some' : ''}" data-rep aria-expanded="${!!g._open}" title="Which days this goal shows up">↻ ${g.days && g.days.length ? esc(daysTxt(g.days)) : 'Every day'}</button>
             <button type="button" class="del" aria-label="Remove ${esc(g.name)}" data-del>✕</button>
+            ${g._open ? `<div class="days rdays" role="group" aria-label="Repeat on"><span class="rlbl">Repeat on</span>${DAYS.map((dd) => `<button type="button" class="dchip ${(g.days || []).includes(dd) ? 'on' : ''}" data-day="${dd}" aria-pressed="${(g.days || []).includes(dd)}">${DAYLBL[dd].slice(0, 2)}</button>`).join('')}<button type="button" class="link rall" data-rall>Every day</button></div>` : ''}
             ${i === 0 ? `<button type="button" class="ins top" data-ins="before" aria-label="Add a goal above">+</button>` : ''}<button type="button" class="ins" data-ins="after" aria-label="Add a goal below ${esc(g.name)}">+</button>
           </div>`).join('');
         $('[data-edit-weekly]').innerHTML = draft.weekly.map((t, i) => `
@@ -484,11 +491,13 @@ import { goals } from '../data/profile';
       dlg.addEventListener('click', (e) => {
         const row = e.target.closest('.erow');
         if (e.target.matches('[data-del]') && row) { draft[row.dataset.kind].splice(row.dataset.i, 1); renderEditor(); }
+        if (e.target.closest('[data-rep]') && row) { const g = draft.daily[row.dataset.i]; g._open = !g._open; renderEditor(); }
+        if (e.target.matches('[data-rall]') && row) { const g = draft.daily[row.dataset.i]; delete g.days; g._open = false; renderEditor(); }
         if (e.target.matches('.dchip') && row) {
-          const t = draft.weekly[row.dataset.i]; t.days = t.days || [];
+          const t = draft[row.dataset.kind][row.dataset.i]; t.days = t.days || [];
           const dd = e.target.dataset.day;
           t.days = t.days.includes(dd) ? t.days.filter((x) => x !== dd) : DAYS.filter((x) => x === dd || t.days.includes(x));
-          if (t.days.length > (Number(t.target) || 1)) t.target = t.days.length;
+          if (row.dataset.kind === 'weekly' && t.days.length > (Number(t.target) || 1)) t.target = t.days.length;
           renderEditor();
         }
         if (e.target.matches('[data-add]')) addAt(e.target.dataset.add, draft[e.target.dataset.add].length);
@@ -523,7 +532,7 @@ import { goals } from '../data/profile';
       });
       $('#edit-cancel').addEventListener('click', () => dlg.close());
       $('#edit-save').addEventListener('click', () => {
-        draft.daily = draft.daily.filter((g) => g.name.trim()).map(({ _new, _picked, ...g }) => ({ ...g, name: g.name.trim(), time: g.time || undefined }));
+        draft.daily = draft.daily.filter((g) => g.name.trim()).map(({ _new, _picked, _open, ...g }) => ({ ...g, name: g.name.trim(), time: g.time || undefined, days: g.days && g.days.length && g.days.length < 7 ? g.days : undefined }));
         draft.weekly = draft.weekly.filter((t) => t.name.trim()).map((t) => ({ ...t, name: t.name.trim(), time: t.time || undefined }));
         const scope = dlg.querySelector('input[name="escope"]:checked')?.value || 'from';
         if (scope === 'only') {
@@ -739,7 +748,16 @@ import { goals } from '../data/profile';
   .privacy { padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); }
   .editor h3 { margin: 26px 0 10px; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
   .editor :global(.erow) { position: relative; display: grid; grid-template-columns: 22px 1fr 110px 120px 32px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); background: var(--surface); transition: box-shadow .2s, background .2s; }
+  .editor :global(.erow[data-kind='daily']) { grid-template-columns: 22px 1fr 110px 120px 112px 32px; }
   .editor :global(.wrow) { grid-template-columns: 22px 1fr auto 88px 120px 32px; }
+  .editor :global(.rep) { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font: 600 12px 'Inter', sans-serif; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .editor :global(.rep:hover), .editor :global(.rep[aria-expanded='true']) { color: var(--accent); border-color: var(--accent); }
+  .editor :global(.rep.some) { border-style: solid; color: var(--accent); background: var(--accent-soft); }
+  .editor :global(.rdays) { grid-column: 2 / -1; flex-wrap: wrap; align-items: center; gap: 5px; padding: 2px 0 4px; }
+  .editor :global(.rlbl) { font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .editor :global(.rall) { margin-left: 6px; padding: 4px 2px; border: 0; background: none; color: var(--accent); font: 600 12px 'Inter', sans-serif; cursor: pointer; }
+  .editor :global(.rall:hover) { text-decoration: underline; }
+  [data-daily] :global(.rday) { display: inline-block; margin-left: 10px; padding: 2px 7px; vertical-align: middle; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); font: 600 9.5px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
   /* drag handle */
   .editor :global(.grip) { width: 22px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; display: grid; place-items: center; border-radius: 6px; touch-action: none; -webkit-user-select: none; user-select: none; }
   .editor :global(.grip svg) { width: 10px; height: 18px; fill: currentColor; opacity: .55; transition: opacity .2s; }
@@ -794,6 +812,9 @@ import { goals } from '../data/profile';
     .editor :global(.erow) { grid-template-columns: 22px 1fr 1fr 32px; }
     .editor :global(.erow .grip) { grid-row: span 2; height: 100%; }
     .editor :global(.erow .ename) { grid-column: 2 / -1; }
+    .editor :global(.erow[data-kind='daily'] .grip) { grid-row: span 3; }
+    .editor :global(.erow[data-kind='daily'] .rep) { grid-column: 2 / -2; justify-self: start; }
+    .editor :global(.erow[data-kind='daily']) { grid-template-columns: 22px 1fr 1fr 32px; }
     .editor :global(.wrow) { grid-template-columns: 22px 1fr 1fr 32px; }
     .editor :global(.wrow .grip) { grid-row: span 3; }
     .editor :global(.wrow .days) { grid-column: 2 / -1; }

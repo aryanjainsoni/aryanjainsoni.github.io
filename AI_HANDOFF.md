@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-16 — Today goals: each daily goal can repeat on chosen weekdays (Edit goals → "↻ Every day" → pick Mo–Su, `g.days`). Sheet, %, streak, best/weakest habit, Yantra review, Daily Log and reminders count it only on those days.
 - 2026-12-15: Sādhana Body charts — hover (laptop) or tap (phone) a dot to see a bubble with value + date (e.g. "64.9 kg weight · 18 Nov"); edge dots flip the bubble so it stays inside the card. fit-app.ts spark() + fit.css .f-spark .tip.
 - 2026-12-14: Panchāng Hindi dates — header plaque, phone bar and the open panel show the date in Hindi (window.pcDate/pcPaint in Base.astro). Settings → Panchāng → "Hindi dates": हिंदी (१४ दिसंबर, default) · १२३ (१४ DEC) · Off; stored in localStorage pref:hindi (per device).
 - 2026-12-10: Rahasya — tapping the book in the sand now brings it up CLOSED (cover, "Touch the cover"); pages open only on a second tap on the cover.

@@ -129,7 +129,7 @@ function reminderList(): Rem[] {
   let cfg: any = GOAL_DEFAULTS;
   try { const c = JSON.parse(localStorage.getItem('goals:config') || 'null'); if (c && Array.isArray(c.daily) && Array.isArray(c.weekly)) cfg = c; } catch {}
   const out: Rem[] = [];
-  for (const g of cfg.daily) if (g.time || g.id === 'd-morning-weigh-in') out.push({ id: g.id, name: g.name, time: g.id === 'd-morning-weigh-in' ? prefs().weighTime : g.time });
+  for (const g of cfg.daily) if (g.time || g.id === 'd-morning-weigh-in') out.push({ id: g.id, name: g.name, time: g.id === 'd-morning-weigh-in' ? prefs().weighTime : g.time, ...(g.days?.length ? { days: g.days } : {}) });
   for (const g of cfg.weekly) if (g.time && g.days?.length) out.push({ id: g.id, name: g.name, time: g.time, days: g.days });
   if (!out.some((r) => r.id === 'd-morning-weigh-in')) out.unshift({ id: 'd-morning-weigh-in', name: 'Morning weigh-in', time: prefs().weighTime });
   return out.sort((a, b) => a.time.localeCompare(b.time));
