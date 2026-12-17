@@ -232,14 +232,17 @@ import { goals } from '../data/profile';
       const pick = $('#pick'); pick.max = ymd(MAXF);
       const renderDaily = (k, readOnly) => {
         const v = load(k), LL = listFor(k), L = { ...LL, daily: dailyFor(k) };
+        // goals written only for this day (not in the normal list) get a "Planned" mark
+        const baseIds = new Set(baseFor(k).daily.map((g) => g.id));
+        const extra = (x) => LL.only && !baseIds.has(x.id);
         $('[data-own]').hidden = !LL.only;
         // one list in YOUR order: number · name · time · category · tick box (last)
         $('[data-daily]', dayPanel).innerHTML = `<div class="dcols" aria-hidden="true"><span>#</span><span>Habit</span><span>Time</span><span>Tag</span><span>Done</span></div><ol class="dlist">${L.daily.map((x, i) => {
           const cat = x.cat || 'Other';
-          return `<li><label class="chk">
+          return `<li class="${extra(x) ? 'planned' : ''}"><label class="chk">
               <input type="checkbox" data-id="${esc(x.id)}" ${v[x.id] ? 'checked' : ''} ${readOnly ? 'disabled' : ''}/>
               <span class="num">${i + 1}.</span>
-              <span class="txt">${esc(x.name)}${x.days && x.days.length ? `<span class="rday" title="Repeats on ${esc(daysTxt(x.days))}">${esc(daysTxt(x.days))}</span>` : ''}</span>
+              <span class="txt">${esc(x.name)}${extra(x) ? '<span class="pday" title="Added only for this day">✦ Planned</span>' : ''}${x.days && x.days.length ? `<span class="rday" title="Repeats on ${esc(daysTxt(x.days))}">${esc(daysTxt(x.days))}</span>` : ''}</span>
               <span class="meta"><span class="tcol">${x.time ? `<span class="time">${fmtTime(x.time)}</span>` : '<span class="notime" aria-hidden="true">—</span>'}</span><span class="gcol"><span class="ctag" data-cat="${esc(cat.toLowerCase())}">${esc(cat)}</span></span></span>
               <span class="box" aria-hidden="true"></span>
             </label></li>`;
@@ -757,6 +760,10 @@ import { goals } from '../data/profile';
   .editor :global(.rlbl) { font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
   .editor :global(.rall) { margin-left: 6px; padding: 4px 2px; border: 0; background: none; color: var(--accent); font: 600 12px 'Inter', sans-serif; cursor: pointer; }
   .editor :global(.rall:hover) { text-decoration: underline; }
+  /* a goal planned only for this day: accent bar on the left + soft tint + small badge */
+  [data-daily] :global(li.planned .chk) { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent) 3%, transparent) 70%); box-shadow: inset 3px 0 0 var(--accent); }
+  [data-daily] :global(li.planned .txt) { color: color-mix(in srgb, var(--accent) 35%, var(--ink)); }
+  [data-daily] :global(.pday) { display: inline-block; margin-left: 10px; padding: 2px 8px; vertical-align: middle; border-radius: 999px; background: var(--accent); color: #fff; font: 600 9.5px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
   [data-daily] :global(.rday) { display: inline-block; margin-left: 10px; padding: 2px 7px; vertical-align: middle; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); font: 600 9.5px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
   /* drag handle */
   .editor :global(.grip) { width: 22px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; display: grid; place-items: center; border-radius: 6px; touch-action: none; -webkit-user-select: none; user-select: none; }
