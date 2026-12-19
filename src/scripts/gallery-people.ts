@@ -3,16 +3,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const DIR = '/images/gallery/people/';
-export type Who = 'm1' | 'f1';
-export type Person = { id: Who; root: THREE.Group; box: THREE.Mesh; face: number; alpha: number; show: boolean; twins: THREE.SkinnedMesh[]; step(dt: number, speed: number): void };
+export type Who = 'm1' | 'f1'; // the two a visitor can walk in as
+export type Guest = 'm2' | 'm3' | 'f2' | 'f3'; // the others, standing at the paintings (their "look" clip is a thinking pose)
+export type Person<T = Who> = { id: T; root: THREE.Group; box: THREE.Mesh; face: number; alpha: number; show: boolean; twins: THREE.SkinnedMesh[]; step(dt: number, speed: number): void };
 
 let blob: THREE.Texture | null = null;
 const shade = () => { if (blob) return blob; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(0.5, 'rgba(0,0,0,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (blob = new THREE.CanvasTexture(c)); };
 
-export async function person(id: Who, env: THREE.Texture | null): Promise<Person> {
+export async function person<T extends Who | Guest>(id: T, env: THREE.Texture | null): Promise<Person<T>> {
   const tl = new THREE.TextureLoader();
   const tex = async (n: string, colour = true) => { const t = await tl.loadAsync(`${DIR}${id}-${n}.webp`); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-  const [gltf, body, bodyN, head, headN, hair] = await Promise.all([new GLTFLoader().loadAsync(`${DIR}${id}.glb`), tex('body'), tex('body-n', false), tex('head'), tex('head-n', false), tex('hair')]);
+  const [gltf, body, bodyN, head, headN, hair] = await Promise.all([new GLTFLoader().loadAsync(`${DIR}${id}.glb`), tex('body'), tex('body-n', false), tex('head'), tex('head-n', false), id === 'm3' ? null : tex('hair')]);
   const base = { envMap: env, envMapIntensity: 1.5 }, k = new THREE.Vector2(0.8, 0.8);
   const mats: Record<string, THREE.MeshStandardMaterial> = {
     body: new THREE.MeshStandardMaterial({ ...base, map: body, normalMap: bodyN, normalScale: k, roughness: 0.82 }),
@@ -27,7 +28,7 @@ export async function person(id: Who, env: THREE.Texture | null): Promise<Person
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.85, 0.6), new THREE.MeshBasicMaterial({ visible: false })); box.position.y = 0.92; root.add(box);
 
   const mixer = new THREE.AnimationMixer(model), act = (n: string) => mixer.clipAction(THREE.AnimationClip.findByName(gltf.animations, n));
-  const walk = act('walk'), idle = act('idle'), look = act('look'), pace = (model.userData.walkSpeed as number) || 1.35; let w = 0, l = 0, still = 0;
+  const walk = act('walk'), idle = act('idle'), look = act('look'), pace = (model.userData.walkSpeed as number) || 1.35; let w = 0, l = 0, still = /[23]/.test(id) ? Math.random() * 13 : 0;
   idle.time = Math.random() * 5; for (const a of [walk, idle, look]) a.play(); walk.setEffectiveWeight(0); look.setEffectiveWeight(0);
   const len = look.getClip().duration;
   return { id, root, box, face: 0, alpha: 1, show: true, twins,

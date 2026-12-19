@@ -16,7 +16,7 @@ import ScrollReveal from '../components/bits/ScrollReveal';
 import { site, topics } from '../data/site';
 // Explore: live chapters as a bento (first + last wide), unfinished ones as a small "coming soon" shelf.
 // Sādhana is left out here — it already has its own big section higher up on Home.
-const LIVE_ORDER = ['journal', 'dsa', 'projects', 'progress'];
+const LIVE_ORDER = ['journal', 'dsa', 'chitrashala', 'projects', 'progress'];
 const live = topics.filter((t) => t.ready && t.slug !== 'gym')
   .sort((a, b) => (LIVE_ORDER.indexOf(a.slug) + 1 || 99) - (LIVE_ORDER.indexOf(b.slug) + 1 || 99));
 const liveTopics = live.map((t, i) => ({ ...t, size: i === 0 || (i === live.length - 1 && live.length % 3 === 1) ? 'wide' : undefined }));

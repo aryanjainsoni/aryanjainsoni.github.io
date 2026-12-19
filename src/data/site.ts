@@ -38,7 +38,7 @@ export const topics = [
   { slug: 'projects', title: 'Projects', line: "Things I've built.", href: '/projects/', ready: true, emoji: '🛠️', art: ['#f9844a', '#d64161'], size: 'wide' },
   { slug: 'achievements', title: 'Achievements', line: 'Certificates & wins.', href: '/achievements/', ready: false, emoji: '🏆', art: ['#ffd166', '#f78c35'] },
   { slug: 'football', title: 'Football', line: 'Tournament winners — in the newspaper.', href: '/football/', ready: false, emoji: '⚽', art: ['#43aa8b', '#f9c74f'] },
-  { slug: 'art', title: 'Art', line: 'Drawings, published in print.', href: '/art/', ready: false, emoji: '🎨', art: ['#f15bb5', '#fee440'] },
+  { slug: 'chitrashala', title: 'Chitrashala', line: 'My drawings, in a walkable 3D palace.', href: '/chitrashala/', ready: true, emoji: '🎨', art: ['#f15bb5', '#fee440'] },
   { slug: 'abacus', title: 'Abacus', line: 'Where numbers first clicked.', href: '/abacus/', ready: false, emoji: '🧮', art: ['#ff8fa3', '#c9184a'] },
   { slug: 'swimming', title: 'Swimming', line: 'New skill. Deep end.', href: '/swimming/', ready: false, emoji: '🏊', art: ['#4cc9f0', '#f72585'] },
   { slug: 'gym', title: 'Sādhana', line: 'Habits, steps, training & diet — every day.', href: '/basecamp/', ready: true, emoji: '🏋️', art: ['#ff6b35', '#1a1a2e'] },

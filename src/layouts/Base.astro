@@ -231,6 +231,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
         </div>
         <nav class="mn-list" aria-label="Pages">
           {nav.map((item) => <a href={item.href} class={item.href === '/' || item.href === '/about/' ? undefined : 'mn-ph'} aria-current={(item.href === '/' ? path === '/' : path.startsWith(item.href)) ? 'page' : undefined}><span>{item.label}{item.badge && <em class="mn-free">{item.badge}</em>}</span><span aria-hidden="true">→</span></a>)}
+          <a href="/chitrashala/" aria-current={path.startsWith('/chitrashala') ? 'page' : undefined}><span>Chitrashala</span></a>
           <button type="button" class="mn-help" data-help-open><span><span aria-hidden="true">💬</span> Help &amp; contact</span><b class="mn-hb" data-help-badge hidden></b></button>
         </nav>
       </div>

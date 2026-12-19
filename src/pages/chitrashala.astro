@@ -1,10 +1,10 @@
 ---
 // CHITRASHALA (चित्रशाला) — a walkable 3D museum of my drawings. Scene: src/scripts/chitrashala.ts · pictures: src/data/gallery.ts
-// noindex + not linked in the menu until the first real drawings are in.
+// On Home it is the old "Art" card (src/data/site.ts topics).
 import Base from '../layouts/Base.astro';
 import { gallery, ART } from '../data/gallery';
 ---
-<Base title="Chitrashala" description="A walkable 3D museum of my drawings." noindex={!ART.length}>
+<Base title="Chitrashala" description="Walk through a 3D Rajasthani palace hung with my own drawings." noindex={!ART.length}>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&display=swap" />
   <section class="cs" data-cs data-state="loading" aria-label="Chitrashala, 3D museum">
     <div class="cs-view" data-cs-view></div>
@@ -21,9 +21,9 @@ import { gallery, ART } from '../data/gallery';
 
   <section class="cs-all wrap" id="all-works">
     <h2>All works</h2>
-    {!ART.length && <p class="muted">My drawings are being photographed. These frames are samples and will be replaced one by one.</p>}
-    <ul>{gallery.map((a, i) => (
-      <li><button type="button" data-cs-open={i}><span class="fr"><img src={a.src} alt={a.sample ? `Sample picture in frame ${i + 1}` : a.title} width={a.w} height={a.h} loading="lazy" decoding="async" /></span><b>{a.title}</b><small>{[a.year, a.medium].filter(Boolean).join(' · ')}</small></button></li>
+    {ART.length < gallery.length && <p class="muted">More drawings are on their way. The empty frames inside are waiting for them.</p>}
+    <ul>{ART.map((a, i) => (
+      <li><button type="button" data-cs-open={i}><span class="fr"><img src={a.src} alt={`${a.title}, drawing by Aryan Jain`} width={a.w} height={a.h} loading="lazy" decoding="async" /></span><b>{a.title}</b><small>{[a.year, a.medium].filter(Boolean).join(' · ')}</small></button></li>
     ))}</ul>
   </section>
   <dialog class="cs-flat" data-cs-flat aria-label="Artwork"><img alt="" data-cs-flat-img /><p data-cs-flat-t></p><button type="button" data-cs-flat-x>Close</button></dialog>
@@ -35,6 +35,7 @@ import { gallery, ART } from '../data/gallery';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const cs = $('[data-cs]'), card = $('[data-cs-card]'), tourB = $('[data-cs-tour]'), flat = $<HTMLDialogElement>('[data-cs-flat]');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('calm');
+  const real = gallery.filter((a) => !a.empty).length || gallery.length;
   let m: Museum | null = null, cur = 0, pushed = false;
   // who walks in: a man, a woman or nobody (you see through your own eyes)
   type W = 'm1' | 'f1' | 'none'; let who: W = 'm1'; try { const w = localStorage.getItem('cs:who'); if (w === 'f1' || w === 'none') who = w; } catch {}
@@ -46,7 +47,7 @@ import { gallery, ART } from '../data/gallery';
   const label = (i: number | null) => {
     cs.classList.toggle('viewing', i != null); card.hidden = i == null;
     if (i == null) { if (pushed) { pushed = false; history.back(); } return; }
-    cur = i; const a = gallery[i]; $('[data-cs-n]').textContent = `${i + 1} / ${gallery.length}`; $('[data-cs-title]').textContent = a.title;
+    cur = i; const a = gallery[i]; $('[data-cs-n]').textContent = a.empty ? 'Empty frame' : `${i + 1} / ${real}`; $('[data-cs-title]').textContent = a.title;
     $('[data-cs-meta]').textContent = [a.year, a.medium, a.age].filter(Boolean).join(' · '); $('[data-cs-story]').textContent = a.story || '';
     if (!pushed) { pushed = true; history.pushState({ art: 1 }, ''); } // the phone's Back button steps away from the painting
   };
@@ -57,7 +58,7 @@ import { gallery, ART } from '../data/gallery';
   };
   document.querySelectorAll<HTMLElement>('[data-cs-open]').forEach((b) => b.addEventListener('click', () => open(Number(b.dataset.csOpen))));
   $('[data-cs-flat-x]').addEventListener('click', () => flat.close());
-  const step = (d: number) => { m?.tour(false); m?.view((cur + d + gallery.length) % gallery.length); };
+  const step = (d: number) => { m?.tour(false); m?.view((cur + d + real) % real); };
   $('[data-cs-prev]').addEventListener('click', () => step(-1)); $('[data-cs-next]').addEventListener('click', () => step(1));
   $('[data-cs-close]').addEventListener('click', () => m?.close()); tourB.addEventListener('click', () => m?.tour());
   $('[data-cs-enter]').addEventListener('click', () => m?.enter());
