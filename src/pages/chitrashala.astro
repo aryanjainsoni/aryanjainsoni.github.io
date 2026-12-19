@@ -1,0 +1,114 @@
+---
+// CHITRASHALA (चित्रशाला) — a walkable 3D museum of my drawings. Scene: src/scripts/chitrashala.ts · pictures: src/data/gallery.ts
+// noindex + not linked in the menu until the first real drawings are in.
+import Base from '../layouts/Base.astro';
+import { gallery, ART } from '../data/gallery';
+---
+<Base title="Chitrashala" description="A walkable 3D museum of my drawings." noindex={!ART.length}>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&display=swap" />
+  <section class="cs" data-cs data-state="loading" aria-label="Chitrashala, 3D museum">
+    <div class="cs-view" data-cs-view></div>
+    <div class="cs-load" data-cs-load><p>चित्रशाला</p><i><b data-cs-bar></b></i></div>
+    <div class="cs-door"><h1>Chitrashala</h1><p>A museum of my drawings</p><button type="button" class="cs-enter" data-cs-enter>Open the door</button></div>
+    <p class="cs-tip" data-cs-tip aria-live="polite"><span class="lap">Drag to look around. Click the floor to walk, or a painting to see it up close.</span><span class="pho">Drag to look around. Tap the floor to walk, or a painting to see it up close.</span></p>
+    <div class="cs-hud"><button type="button" data-cs-tour aria-pressed="false">Guided tour</button><a href="#all-works">All works</a></div>
+    <div class="cs-stick" data-cs-stick aria-hidden="true"><i></i></div>
+    <aside class="cs-card" data-cs-card hidden aria-live="polite"><p class="cs-n" data-cs-n></p><h2 data-cs-title></h2><p class="cs-meta" data-cs-meta></p><p class="cs-story" data-cs-story></p>
+      <div class="cs-act"><button type="button" data-cs-prev aria-label="Previous painting">←</button><button type="button" data-cs-next aria-label="Next painting">→</button><button type="button" class="cs-x" data-cs-close>Step back</button></div></aside>
+  </section>
+
+  <section class="cs-all wrap" id="all-works">
+    <h2>All works</h2>
+    {!ART.length && <p class="muted">My drawings are being photographed. These frames are samples and will be replaced one by one.</p>}
+    <ul>{gallery.map((a, i) => (
+      <li><button type="button" data-cs-open={i}><span class="fr"><img src={a.src} alt={a.sample ? `Sample picture in frame ${i + 1}` : a.title} width={a.w} height={a.h} loading="lazy" decoding="async" /></span><b>{a.title}</b><small>{[a.year, a.medium].filter(Boolean).join(' · ')}</small></button></li>
+    ))}</ul>
+  </section>
+  <dialog class="cs-flat" data-cs-flat aria-label="Artwork"><img alt="" data-cs-flat-img /><p data-cs-flat-t></p><button type="button" data-cs-flat-x>Close</button></dialog>
+</Base>
+
+<script>
+  import { gallery } from '../data/gallery';
+  import type { Museum } from '../scripts/chitrashala';
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const cs = $('[data-cs]'), card = $('[data-cs-card]'), tourB = $('[data-cs-tour]'), flat = $<HTMLDialogElement>('[data-cs-flat]');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('calm');
+  let m: Museum | null = null, cur = 0, pushed = false;
+  const state = (s: string) => (cs.dataset.state = s);
+  const label = (i: number | null) => {
+    cs.classList.toggle('viewing', i != null); card.hidden = i == null;
+    if (i == null) { if (pushed) { pushed = false; history.back(); } return; }
+    cur = i; const a = gallery[i]; $('[data-cs-n]').textContent = `${i + 1} / ${gallery.length}`; $('[data-cs-title]').textContent = a.title;
+    $('[data-cs-meta]').textContent = [a.year, a.medium, a.age].filter(Boolean).join(' · '); $('[data-cs-story]').textContent = a.story || '';
+    if (!pushed) { pushed = true; history.pushState({ art: 1 }, ''); } // the phone's Back button steps away from the painting
+  };
+  addEventListener('popstate', () => { if (pushed) { pushed = false; m?.close(); } });
+  const open = (i: number) => {
+    if (m) { cs.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'end' }); m.view(i); return; }
+    const a = gallery[i]; const im = $<HTMLImageElement>('[data-cs-flat-img]'); im.src = a.src; im.alt = a.title; $('[data-cs-flat-t]').textContent = [a.title, a.year, a.medium].filter(Boolean).join(' · '); flat.showModal();
+  };
+  document.querySelectorAll<HTMLElement>('[data-cs-open]').forEach((b) => b.addEventListener('click', () => open(Number(b.dataset.csOpen))));
+  $('[data-cs-flat-x]').addEventListener('click', () => flat.close());
+  const step = (d: number) => { m?.tour(false); m?.view((cur + d + gallery.length) % gallery.length); };
+  $('[data-cs-prev]').addEventListener('click', () => step(-1)); $('[data-cs-next]').addEventListener('click', () => step(1));
+  $('[data-cs-close]').addEventListener('click', () => m?.close()); tourB.addEventListener('click', () => m?.tour());
+  $('[data-cs-enter]').addEventListener('click', () => { state('entering'); m?.enter(); });
+  cs.addEventListener('pointerup', (e) => { if (cs.dataset.state === 'door' && (e.target as HTMLElement).tagName === 'CANVAS') state('entering'); });
+  // phone joystick
+  const st = $('[data-cs-stick]'), knob = st.firstElementChild as HTMLElement; let sid = -1;
+  const pull = (e: PointerEvent) => { const r = st.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } knob.style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`; m?.stick(Math.abs(x) < 0.12 ? 0 : x, Math.abs(y) < 0.12 ? 0 : y); };
+  st.addEventListener('pointerdown', (e) => { sid = e.pointerId; try { st.setPointerCapture(sid); } catch {} pull(e); e.preventDefault(); });
+  st.addEventListener('pointermove', (e) => { if (e.pointerId === sid) pull(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, () => { sid = -1; knob.style.transform = ''; m?.stick(0, 0); });
+
+  const flatOnly = () => { state('flat'); };
+  (async () => {
+    try {
+      const t = document.createElement('canvas'); if (!t.getContext('webgl2')) return flatOnly();
+      const { museum } = await import('../scripts/chitrashala');
+      m = await museum($('[data-cs-view]'), gallery, {
+        progress: (p) => ($('[data-cs-bar]').style.width = `${Math.round(p * 100)}%`), ready: () => state('door'),
+        inside: () => { if (cs.dataset.state !== 'in') { state('in'); setTimeout(() => cs.classList.add('tipped'), 9000); } }, label,
+        touring: (on) => { tourB.setAttribute('aria-pressed', String(on)); tourB.textContent = on ? 'Stop tour' : 'Guided tour'; },
+      }, { calm });
+    } catch (e) { console.error('[chitrashala]', e); flatOnly(); }
+  })();
+</script>
+
+<style>
+  .cs { --gold: #e3b163; position: relative; height: calc(100svh - 77px); min-height: 480px; overflow: hidden; background: #070504; color: #f3e6cf; padding: 0 !important; margin: 0 !important; isolation: isolate; }
+  .cs[data-state='flat'] { display: none; }
+  .cs-view, .cs-view :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; }
+  .cs-view :global(canvas.drag) { cursor: grabbing !important; }
+  .cs-load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: #070504; transition: opacity .9s; z-index: 4; }
+  .cs-load p { margin: 0; font: 400 clamp(40px, 8vw, 68px) 'Tiro Devanagari Hindi', serif; color: var(--gold); }
+  .cs-load i { width: 190px; height: 2px; background: rgba(227,177,99,.2); } .cs-load b { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s; }
+  .cs:not([data-state='loading']) .cs-load { opacity: 0; pointer-events: none; }
+  .cs-door { position: absolute; inset: auto 0 0; padding: 70px 20px 22px; text-align: center; background: linear-gradient(transparent, rgba(7,5,4,.88)); pointer-events: none; transition: opacity .6s; }
+  .cs-door h1 { margin: 0; font: 600 clamp(20px, 2.4vw, 26px)/1.1 'Cinzel', serif; color: #f6e2b6; } .cs-door p { margin: 4px 0 12px; color: #d8c6a6; font-size: 15px; }
+  .cs:not([data-state='door']) .cs-door { opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }
+  .cs-enter { pointer-events: auto; padding: 13px 30px; border-radius: 999px; border: 1px solid #f3d08d; background: linear-gradient(#e9bd70, #b57f35); color: #23140a; font: 700 15px 'Inter', sans-serif; cursor: pointer; } .cs-enter:hover { filter: brightness(1.1); }
+  .cs :global(:focus-visible) { outline: 2px solid #ffe2a8; outline-offset: 3px; }
+  .cs-tip { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 9px 16px; border-radius: 12px; background: rgba(10,7,5,.78); font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; opacity: 0; transition: opacity .8s; } .cs-tip .pho { display: none; }
+  .cs[data-state='in']:not(.tipped):not(.viewing) .cs-tip { opacity: 1; }
+  .cs-hud { position: absolute; right: 18px; bottom: 18px; display: none; gap: 8px; } .cs[data-state='in'] .cs-hud { display: flex; }
+  .cs-hud button, .cs-hud a, .cs-act button { min-height: 42px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid rgba(227,177,99,.45); background: rgba(14,9,6,.82); color: #f3e0bb; font: 600 13.5px 'Inter', sans-serif; text-decoration: none; cursor: pointer; }
+  .cs-hud button:hover, .cs-hud a:hover, .cs-act button:hover, .cs-hud [aria-pressed='true'] { background: #3a2512; border-color: var(--gold); }
+  .cs-card { position: absolute; right: clamp(18px, 5vw, 80px); top: 50%; transform: translateY(-50%); width: min(310px, 30vw); padding: 24px; border-radius: 4px; background: #efe7d6; color: #2a1d12; animation: cs-in .6s .5s both; } .cs-card[hidden] { display: none; }
+  @keyframes cs-in { from { opacity: 0; translate: 16px 0; } }
+  .cs-n { margin: 0 0 8px; font: 500 13px 'Inter', sans-serif; color: #7a5a30; font-variant-numeric: tabular-nums; } .cs-card h2 { margin: 0 0 6px; font: 600 27px/1.15 'Fraunces', serif; color: #2a1d12; } .cs-meta { margin: 0 0 12px; font-size: 14px; color: #6b5338; } .cs-story { margin: 0 0 18px; font-size: 15px; line-height: 1.55; }
+  .cs-act { display: flex; gap: 8px; flex-wrap: wrap; } .cs-act button { background: #2a1d12; }
+  .cs-stick { display: none; position: absolute; left: 22px; bottom: 22px; width: 104px; height: 104px; border-radius: 50%; border: 1px solid rgba(227,177,99,.45); background: rgba(14,9,6,.5); touch-action: none; place-items: center; } .cs-stick i { width: 44px; height: 44px; border-radius: 50%; background: #d8a75a; }
+  @media (pointer: coarse), (max-width: 900px) { .cs[data-state='in']:not(.viewing) .cs-stick { display: grid; } .cs-tip .lap { display: none; } .cs-tip .pho { display: inline; } }
+  @media (max-width: 900px) and (orientation: portrait) {
+    .cs-card { left: 12px; right: 12px; top: auto; bottom: 12px; transform: none; width: auto; padding: 16px 18px; } .cs-card h2 { font-size: 22px; } .cs-story { margin-bottom: 12px; font-size: 14px; } .viewing .cs-hud { display: none !important; }
+    @keyframes cs-in { from { opacity: 0; translate: 0 16px; } }
+  }
+  @media (max-width: 560px) { .cs-all ul { grid-template-columns: 1fr 1fr !important; gap: 24px 16px !important; } .cs-all .fr { padding: 8px !important; border-width: 4px !important; outline-offset: -5px !important; } .cs { height: calc(100svh - 77px - 63px - env(safe-area-inset-bottom)); } }
+  .cs-all { padding-block: 56px 70px; scroll-margin-top: 60px; } .cs-all h2 { margin: 0 0 8px; }
+  .cs-all ul { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 30px 22px; align-items: end; }
+  .cs-all li button { display: grid; gap: 4px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; } .cs-all small { color: var(--muted); font-size: 13px; }
+  .cs-all .fr { display: block; margin-bottom: 8px; padding: 12px; background: #efe9dc; border: 6px solid #151210; outline: 1px solid #c39a4e; outline-offset: -8px; } .cs-all img { display: block; width: 100%; height: auto; }
+  .cs-flat { border: 0; padding: 18px; background: #efe9dc; color: #2a1d12; max-width: 92vw; } .cs-flat::backdrop { background: rgba(0,0,0,.85); } .cs-flat img { display: block; max-width: 100%; max-height: 74vh; height: auto; margin: auto; }
+  @media (prefers-reduced-motion: reduce) { .cs-card { animation: none; } }
+</style>

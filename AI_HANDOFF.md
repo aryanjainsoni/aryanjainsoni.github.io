@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-19 — Chitrashala (चित्रशाला) step 1: new page `/chitrashala/`, a walkable 3D royal museum for Aryan's drawings (Three.js). Gold door, carved arches, diyas, walking (click/tap floor, drag, keys, phone joystick), painting close-up, guided tour, "All works" list. Scene `src/scripts/chitrashala.ts`, pictures `src/data/gallery.ts` (`ART` is empty, sample pictures fill the frames), textures `public/images/gallery/` made by `tools/gallery-textures.mjs`. noindex and not in the menu until real drawings are in. Next: his character, then other visitors.
 - 2026-12-17 — Today goals: goals added only for one day (in its own list, not in the normal list) get an accent bar, soft tint and a "✦ Planned" badge (`li.planned`).
 - 2026-12-16 — Today goals: each daily goal can repeat on chosen weekdays (Edit goals → "↻ Every day" → pick Mo–Su, `g.days`). Sheet, %, streak, best/weakest habit, Yantra review, Daily Log and reminders count it only on those days.
 - 2026-12-15: Sādhana Body charts — hover (laptop) or tap (phone) a dot to see a bubble with value + date (e.g. "64.9 kg weight · 18 Nov"); edge dots flip the bubble so it stays inside the card. fit-app.ts spark() + fit.css .f-spark .tip.
