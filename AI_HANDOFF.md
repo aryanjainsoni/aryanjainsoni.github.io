@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-19 — Chitrashala step 2: realistic man/woman to walk with. Pick at the door (Man / Woman / Just me, saved in `cs:who`), camera follows from behind, "My eyes" button, character hides in a painting close-up and turns to the nearest painting when standing. `src/scripts/gallery-people.ts`, files `public/images/gallery/people/` made by `tools/gallery-people.mjs` from Microsoft Rocketbox models (MIT, keep LICENSE.txt; masters in ~/Documents/Ascent_Gallery/characters). Next: other visitors.
 - 2026-12-19 — Chitrashala (चित्रशाला) step 1: new page `/chitrashala/`, a walkable 3D royal museum for Aryan's drawings (Three.js). Gold door, carved arches, diyas, walking (click/tap floor, drag, keys, phone joystick), painting close-up, guided tour, "All works" list. Scene `src/scripts/chitrashala.ts`, pictures `src/data/gallery.ts` (`ART` is empty, sample pictures fill the frames), textures `public/images/gallery/` made by `tools/gallery-textures.mjs`. noindex and not in the menu until real drawings are in. Next: his character, then other visitors.
 - 2026-12-17 — Today goals: goals added only for one day (in its own list, not in the normal list) get an accent bar, soft tint and a "✦ Planned" badge (`li.planned`).
 - 2026-12-16 — Today goals: each daily goal can repeat on chosen weekdays (Edit goals → "↻ Every day" → pick Mo–Su, `g.days`). Sheet, %, streak, best/weakest habit, Yantra review, Daily Log and reminders count it only on those days.

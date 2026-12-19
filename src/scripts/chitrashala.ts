@@ -3,6 +3,7 @@
 // and the shiny floor is a mirrored copy of the hall seen through a slightly transparent floor (laptops only).
 import * as THREE from 'three';
 import type { Art } from '../data/gallery';
+import { person, type Person, type Who } from './gallery-people';
 
 const IMG = '/images/gallery/';
 const B = 3.2, H = 5.32, D = 0.55, HW = B * 1.5; // bay width, height, niche depth, half width of the hall
@@ -11,8 +12,8 @@ const OPEN_L = 0.0965, OPEN_R = 0.9035; // sides of the arch opening (0..1 of a 
 const TOP: [number, number][] = [[0.0997,0.5185],[0.1047,0.4925],[0.1196,0.4805],[0.1346,0.4685],[0.1395,0.4125],[0.1495,0.402],[0.1645,0.3945],[0.1694,0.3745],[0.1794,0.3585],[0.1944,0.349],[0.2093,0.344],[0.2342,0.341],[0.2392,0.326],[0.2492,0.3155],[0.2641,0.3075],[0.2841,0.302],[0.304,0.3005],[0.3239,0.3025],[0.3289,0.2945],[0.3389,0.286],[0.3538,0.279],[0.3737,0.2745],[0.3887,0.2735],[0.4086,0.275],[0.4236,0.2785],[0.4286,0.275],[0.4385,0.268],[0.4585,0.262],[0.4784,0.2575],[0.4934,0.2505],[0.4983,0.2455],[0.5083,0.2525],[0.5233,0.2585],[0.5432,0.2625],[0.5581,0.267],[0.5681,0.273],[0.5731,0.2785],[0.588,0.275],[0.608,0.2735],[0.6229,0.274],[0.6429,0.2785],[0.6578,0.2845],[0.6678,0.292],[0.6728,0.2995],[0.6777,0.302],[0.6977,0.3005],[0.7176,0.3025],[0.7375,0.309],[0.7525,0.3175],[0.7625,0.332],[0.7674,0.341],[0.7874,0.3435],[0.8073,0.3505],[0.8223,0.361],[0.8272,0.368],[0.8322,0.394],[0.8472,0.4],[0.8571,0.408],[0.8621,0.42],[0.8671,0.469],[0.8821,0.482],[0.892,0.4925],[0.897,0.518]];
 
 type Spot = { art: Art; pos: THREE.Vector3; normal: THREE.Vector3; w: number; h: number };
-export type Museum = { enter(): void; view(i: number): void; close(): void; tour(on?: boolean): void; stick(x: number, y: number): void; destroy(): void };
-type Hooks = { progress(p: number): void; ready(): void; inside(): void; label(i: number | null): void; touring(on: boolean): void };
+export type Museum = { enter(): void; view(i: number): void; close(): void; tour(on?: boolean): void; stick(x: number, y: number): void; choose(w: Who | 'none'): void; eyes(on: boolean): void; destroy(): void };
+type Hooks = { progress(p: number): void; ready(): void; inside(): void; label(i: number | null): void; touring(on: boolean): void; entering(): void; chose(w: Who): void };
 
 const canvas = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => { const el = document.createElement('canvas'); el.width = w; el.height = h; draw(el.getContext('2d')!); return el; };
 const glow = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, col: string, a: number) => {
@@ -21,7 +22,7 @@ const glow = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry:
   c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore();
 };
 
-export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: { calm: boolean }): Promise<Museum> {
+export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: { calm: boolean; who: Who | 'none' }): Promise<Museum> {
   const small = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   let ratio = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
@@ -187,9 +188,18 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
   // ring on the floor under the pointer
   const mark = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.25, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: 0, depthWrite: false })); mark.position.y = 0.012; mark.renderOrder = 4; scene.add(mark);
 
+  // ---------- people: both stand at the door, the chosen one walks in with you ----------
+  const folk: Partial<Record<Who, Person>> = {}; let who = opt.who, eyesOnly = false, lead: Person | null = null, third = 0; const at = new THREE.Vector3();
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.47, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd48a, transparent: true, opacity: 0.9, depthWrite: false })); halo.position.y = 0.014; halo.renderOrder = 4; halo.visible = false; scene.add(halo);
+  const DOORWAY: Record<Who, number> = { m1: -1.42, f1: 1.42 };
+  const meet = async (id: Who) => { const p = await person(id, scene.environment); folk[id] = p; p.root.position.set(DOORWAY[id], 0, T + 0.7); p.face = p.root.rotation.y = -Math.sign(DOORWAY[id]) * 0.22; p.alpha = 0; p.show = mode === 'out'; scene.add(p.root); p.twins.forEach((t) => { mirror.add(t); }); if (mode !== 'out' && who === id) { lead = p; p.face = p.root.rotation.y = yaw + Math.PI; } };
+  // where the camera stands when it follows the visitor: behind, a little to the right, never through a wall
+  const chase = (p: THREE.Vector3, y: number, pt: number, out = new THREE.Vector3()) => { const cp = Math.cos(pt), dx = Math.sin(y) * cp, dz = Math.cos(y) * cp, rx = Math.cos(y) * 0.55, rz = -Math.sin(y) * 0.55, bx = p.x + rx, bz = p.z + rz; let d = cam.aspect < 1 ? 3.3 : 3.2;
+    if (dx) d = Math.min(d, ((dx > 0 ? 4.3 : -4.3) - bx) / dx); if (dz) d = Math.min(d, ((dz > 0 ? -0.75 : -L + 0.35) - bz) / dz); d = Math.max(0.05, d); return out.set(bx + dx * d, Math.max(0.35, Math.min(4.6, 1.78 - Math.sin(pt) * d)), bz + dz * d); };
+
   // ---------- visitor ----------
   const EYE = 1.64; let mode: 'out' | 'move' | 'walk' | 'view' = 'out', yaw = 0, pitch = 0, yawT = 0, pitchT = 0, goal: THREE.Vector3 | null = null, shown: number | null = null, touring = false, tourAt = 0;
-  const pos = V(0, EYE, T + 7), vel = V(), keys = new Set<string>(), joy = { x: 0, y: 0 }; let before = { p: pos.clone(), yaw: 0 };
+  const pos = V(0, EYE, T + 7), vel = V(), keys = new Set<string>(), joy = { x: 0, y: 0 }; let before = { p: pos.clone(), yaw: 0 }, stride = 0, quiet = 0;
   let door = 0, doorT = 0;
   type Tween = { t: number; d: number; step(k: number): void; end?(): void }; let tween: Tween | null = null;
   const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -199,25 +209,32 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
   const blocks = [{ x: 0, z: caseZ, rx: 1.15, rz: 0.85 }, ...(easels ? [{ x: -2.5, z: -B * 2, rx: 0.85, rz: 0.85 }, { x: 2.5, z: -B * 2, rx: 0.85, rz: 0.85 }] : [])];
   const clampTo = (p: THREE.Vector3) => { p.x = Math.min(3.35, Math.max(-3.35, p.x)); p.z = Math.min(-0.9, Math.max(-L + 1.5, p.z)); for (const b of blocks) { const dx = (p.x - b.x) / b.rx, dz = (p.z - b.z) / b.rz, r = Math.hypot(dx, dz); if (r < 1) { const k = 1 / Math.max(r, 0.001); p.x = b.x + (r < 0.001 ? b.rx : dx * k * b.rx); p.z = b.z + dz * k * b.rz; } } return p; };
 
-  function enter() { if (mode !== 'out') return; mode = 'move'; doorT = 1; const z0 = pos.z;
+  function enter() { if (mode !== 'out') return; mode = 'move'; doorT = 1; const z0 = pos.z; hooks.entering(); halo.visible = false;
+    const p = who === 'none' ? null : folk[who] || null; Object.values(folk).forEach((f) => { if (f !== p) f.show = false; });
+    if (p) { lead = p; const a = p.root.position.clone(), b = V(0, 0, T + 0.9), c = V(0, 0, -4), p0 = pos.clone(), p1 = chase(c, 0, 0), d1 = a.distanceTo(b), all = d1 + b.distanceTo(c), was = V(); stride = 0;
+      run(6.4, (k) => { const s = Math.max(0, Math.min(1, (k - 0.12) / 0.8)) * all, q = s < d1 ? V().lerpVectors(a, b, s / d1) : V().lerpVectors(b, c, (s - d1) / (all - d1)); was.copy(q).sub(p.root.position); if (was.length() > 0.001) p.face = Math.atan2(was.x, was.z); else if (k < 0.12) p.face = Math.PI; stride = k > 0.12 && k < 0.92 ? all / (6.4 * 0.8) : 0; p.root.position.copy(q); const e = ease(Math.max(0, (k - 0.15) / 0.85)); pos.lerpVectors(p0, p1, e); pitch = pitchT = 0; },
+        () => { mode = 'walk'; pos.copy(c).setY(EYE); third = 1; stride = 0; doorT = 0; hooks.inside(); }); return; }
+
     run(5.2, (k) => { const e = ease(Math.max(0, (k - 0.2) / 0.8)); pos.set(0, EYE + (pos.y - EYE) * 0.9, z0 + (-2.1 - z0) * e); pitch = pitchT = pitch * 0.94; }, () => { mode = 'walk'; pos.y = EYE; doorT = 0; hooks.inside(); }); }
+  const follows = () => !!lead && !eyesOnly;
   function view(i: number) { const s = spots[i]; if (!s) return; if (mode === 'out') { door = doorT = 0; hooks.inside(); } if (mode !== 'view') before = { p: mode === 'out' ? V(0, EYE, -2.1) : pos.clone().setY(EYE), yaw: mode === 'out' ? 0 : yaw };
+    if (mode === 'out' && who !== 'none' && folk[who]) { lead = folk[who]!; lead.root.position.set(0, 0, -2.1); Object.values(folk).forEach((f) => (f.show = false)); halo.visible = false; } if (third > 0.5 && mode !== 'view') pos.copy(cam.position); third = 0;
     mode = 'view'; shown = i; hooks.label(i); const tan = Math.tan((cam.fov * Math.PI) / 360), narrow = cam.aspect < 1, dist = Math.max(s.h / 2 / tan / (narrow ? 0.55 : 0.78), s.w / 2 / (tan * cam.aspect) / (narrow ? 0.86 : 0.56));
     const y = Math.atan2(s.normal.x, s.normal.z), right = V(Math.cos(y), 0, -Math.sin(y)), p = s.pos.clone().addScaledVector(s.normal, dist); if (narrow) p.y -= dist * tan * 0.34; else p.addScaledVector(right, dist * tan * cam.aspect * 0.28);
     fly(p, y, -Math.asin(s.normal.y), 1.5, () => { tourAt = performance.now() + 4800; }); }
-  function close() { if (mode !== 'view') return; setTour(false); shown = null; hooks.label(null); mode = 'move'; fly(clampTo(before.p.clone()), before.yaw, 0, 1.1, () => { mode = 'walk'; }); }
+  function close() { if (mode !== 'view') return; setTour(false); shown = null; hooks.label(null); mode = 'move'; const home = clampTo(before.p.clone()), f = follows(); fly(f ? chase(home, before.yaw, 0) : home, before.yaw, 0, 1.1, () => { mode = 'walk'; pos.copy(home); third = f ? 1 : 0; }); if (lead) lead.root.position.copy(home).setY(0); }
   function setTour(on: boolean) { if (touring === on) return; touring = on; hooks.touring(on); }
   function tour(on = !touring) { if (on) { setTour(true); view(shown == null ? 0 : (shown + 1) % spots.length); } else setTour(false); }
 
   // ---------- input: drag = look, click = walk there / open a painting, wheel + keys = walk ----------
   const el = renderer.domElement, ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), ground = new THREE.Plane(V(0, 1, 0), 0), hit = V(); let drag: { id: number; x: number; y: number; moved: number } | null = null, hover: { x: number; y: number } | null = null;
   const ac = new AbortController(), on = (t: EventTarget, e: string, f: (ev: any) => void, o = {}) => t.addEventListener(e, f, { signal: ac.signal, ...o });
-  const aim = (x: number, y: number) => { const r = el.getBoundingClientRect(); mouse.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, cam); const a = ray.intersectObjects(pick, false)[0]; const g = ray.ray.intersectPlane(ground, hit); return { art: a && a.distance < 40 ? (a.object.userData.art as number) : null, floor: g && Math.abs(hit.x) < HW && hit.z < 0 && hit.z > -L && (!a || a.distance > hit.distanceTo(cam.position)) ? hit : null }; };
+  const aim = (x: number, y: number) => { const r = el.getBoundingClientRect(); mouse.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, cam); const a = ray.intersectObjects(pick, false)[0]; const g = ray.ray.intersectPlane(ground, hit); return { art: a && a.distance < 42 ? (a.object.userData.art as number) : null, floor: g && Math.abs(hit.x) < HW && hit.z < 0 && hit.z > -L && (!a || a.distance > hit.distanceTo(cam.position)) ? hit : null }; };
   on(el, 'pointerdown', (e: PointerEvent) => { if (drag) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }; try { el.setPointerCapture(e.pointerId); } catch {} });
   on(el, 'pointermove', (e: PointerEvent) => { if (e.pointerType === 'mouse') hover = { x: e.clientX, y: e.clientY }; if (!drag || drag.id !== e.pointerId) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
     if (mode === 'walk' && drag.moved > 6) { const k = e.pointerType === 'mouse' ? 0.0032 : 0.0052; yawT += dx * k; pitchT = Math.max(-0.7, Math.min(0.7, pitchT + dy * k)); el.classList.add('drag'); } });
   const up = (e: PointerEvent) => { if (!drag || drag.id !== e.pointerId) return; const tap = drag.moved <= 6 && e.type === 'pointerup'; drag = null; el.classList.remove('drag'); if (!tap) return;
-    if (mode === 'out') return enter(); if (mode === 'view') return close(); if (mode !== 'walk') return; const a = aim(e.clientX, e.clientY); if (a.art != null) view(a.art); else if (a.floor) goal = clampTo(a.floor.clone().setY(EYE)); };
+    if (mode === 'out') { aim(e.clientX, e.clientY); for (const f of Object.values(folk)) if (ray.intersectObject(f.box, false).length) { who = f.id; hooks.chose(f.id); return; } return enter(); } if (mode === 'view') return close(); if (mode !== 'walk') return; const a = aim(e.clientX, e.clientY); if (a.art != null) view(a.art); else if (a.floor) goal = clampTo(a.floor.clone().setY(EYE)); };
   on(el, 'pointerup', up); on(el, 'pointercancel', up); on(el, 'pointerleave', () => { hover = null; });
   on(el, 'wheel', (e: WheelEvent) => { if (mode !== 'walk' || e.ctrlKey) return; e.preventDefault(); goal = null; const k = Math.max(-1, Math.min(1, -e.deltaY / 60)) * 1.1; vel.x += -Math.sin(yaw) * k; vel.z += -Math.cos(yaw) * k; }, { passive: false });
   const MOVE: Record<string, string> = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr' };
@@ -226,7 +243,7 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
     if (mode === 'walk' && MOVE[e.code]) { e.preventDefault(); keys.add(MOVE[e.code]); goal = null; } });
   on(window, 'keyup', (e: KeyboardEvent) => keys.delete(MOVE[e.code])); on(window, 'blur', () => keys.clear());
 
-  const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? 70 : 58; cam.updateProjectionMatrix(); if (mode === 'out') { const half = 1.85, d = Math.max(3.72 / Math.tan((cam.fov * Math.PI) / 360), half / (Math.tan((cam.fov * Math.PI) / 360) * cam.aspect)); pos.set(0, 2.72, T + d); pitch = pitchT = 0; } };
+  const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? 70 : 58; cam.updateProjectionMatrix(); if (mode === 'out') { const half = 1.85, d = Math.max(4.35 / Math.tan((cam.fov * Math.PI) / 360), half / (Math.tan((cam.fov * Math.PI) / 360) * cam.aspect)); pos.set(0, 2.2, T + d); pitch = pitchT = 0; } };
   const ro = new ResizeObserver(fit); ro.observe(host); fit();
 
   // ---------- frame loop ----------
@@ -234,18 +251,24 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
   function loop(now: number) { raf = 0; if (!visible || document.hidden) return; raf = requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; time.value += opt.calm ? 0 : dt;
     if (raw < 0.2 && now > settle) { slow = slow * 0.96 + raw * 0.04; if (slow > 0.036 && ratio > 1) { ratio = Math.max(1, ratio * 0.88); settle = now + 1500; slow = 0.016; fit(); } } // weak graphics: fewer pixels, same picture
     if (tween) { const tw = tween; tw.t += dt; const k = Math.min(1, tw.t / tw.d); tw.step(k); if (k >= 1 && tween === tw) { tween = null; tw.end?.(); } }
-    else if (mode === 'walk') { if (keys.has('tl')) yawT += 1.7 * dt; if (keys.has('tr')) yawT -= 1.7 * dt; const f = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0) - joy.y, s = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0) + joy.x, n = Math.max(1, Math.hypot(f, s)), SP = 2.7; const want = V((-Math.sin(yaw) * f + Math.cos(yaw) * s) / n, 0, (-Math.cos(yaw) * f - Math.sin(yaw) * s) / n).multiplyScalar(SP);
+    else if (mode === 'walk') { if (keys.has('tl')) yawT += 1.7 * dt; if (keys.has('tr')) yawT -= 1.7 * dt; const f = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0) - joy.y, s = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0) + joy.x, n = Math.max(1, Math.hypot(f, s)), SP = follows() ? 2 : 2.7; const want = V((-Math.sin(yaw) * f + Math.cos(yaw) * s) / n, 0, (-Math.cos(yaw) * f - Math.sin(yaw) * s) / n).multiplyScalar(SP);
       if (joy.x || joy.y) goal = null; if (goal) { const d = goal.clone().sub(pos).setY(0), len = d.length(); if (len < 0.08) goal = null; else want.copy(d.multiplyScalar(Math.min(SP * 1.15, len * 2.2) / len)); }
-      vel.lerp(want, 1 - Math.exp(-dt * 7)); const was = pos.clone(); pos.addScaledVector(vel, dt); clampTo(pos); if (goal && was.distanceTo(pos) < 0.002 && vel.length() > 0.5) goal = null; pos.y = EYE + (opt.calm ? 0 : Math.sin(time.value * 8.5) * 0.012 * Math.min(1, vel.length() / 2)); }
+      vel.lerp(want, 1 - Math.exp(-dt * 7)); const was = pos.clone(); pos.addScaledVector(vel, dt); clampTo(pos); if (goal && was.distanceTo(pos) < 0.002 && vel.length() > 0.5) goal = null; pos.y = EYE + (opt.calm || follows() ? 0 : Math.sin(time.value * 8.5) * 0.012 * Math.min(1, vel.length() / 2)); }
     if (mode === 'view' && touring && !tween && now > tourAt) { if (shown! + 1 >= spots.length) close(); else view(shown! + 1); }
     const q = 1 - Math.exp(-dt * 14); yaw += (yawT - yaw) * q; pitch += (pitchT - pitch) * q; door += (doorT - door) * (1 - Math.exp(-dt * (opt.calm ? 60 : 1.7)));
     leaves.forEach((l, i) => { l.o.rotation.y = -l.s * door * 1.5; if (twin[i]) twin[i].rotation.y = l.o.rotation.y; });
-    cam.position.copy(pos); cam.rotation.set(pitch, yaw, 0, 'YXZ'); follow.position.set(pos.x - Math.sin(yaw) * 0.6, pos.y + 0.75, pos.z - Math.cos(yaw) * 0.6); front.visible = pos.z > -1;
+    third += ((mode === 'walk' && follows() ? 1 : 0) - third) * (mode === 'walk' ? 1 - Math.exp(-dt * 5) : 0);
+    cam.position.copy(pos); if (third > 0.001) cam.position.lerp(chase(pos, yaw, pitch, at), third); cam.rotation.set(pitch, yaw, 0, 'YXZ');
+    if (mode === 'out') { for (const f of Object.values(folk)) { const on = f.id === who; f.root.position.z += (T + (on ? 1.05 : 0.65) - f.root.position.z) * (1 - Math.exp(-dt * 5)); f.step(dt, 0); if (on) halo.position.set(f.root.position.x, 0.014, f.root.position.z); } halo.visible = who !== 'none' && !!folk[who]; }
+    else for (const f of Object.values(folk)) { let sp = 0; if (f === lead) { if (mode === 'walk') { f.root.position.set(pos.x, 0, pos.z); sp = vel.length(); if (sp > 0.2) { f.face = Math.atan2(vel.x, vel.z); quiet = 0; } else if ((quiet += dt) > 0.7 && quiet < 0.9) { let best = 3.6; for (const s of spots) { const d = Math.hypot(s.pos.x - pos.x, s.pos.z - pos.z); if (d < best) { best = d; f.face = Math.atan2(s.pos.x - pos.x, s.pos.z - pos.z); } } } } // standing still: turn to the nearest painting
+        else sp = stride; f.show = mode === 'view' ? false : doorT === 1 && mode === 'move' ? true : follows() && (mode !== 'walk' || Math.hypot(cam.position.x - pos.x, cam.position.z - pos.z) > 0.95); } if (f.show || f.alpha > 0.03) f.step(dt, sp); else { f.root.visible = false; f.twins.forEach((t) => (t.visible = false)); } }
+    follow.position.set(cam.position.x - Math.sin(yaw) * 0.6, cam.position.y + 0.75, cam.position.z - Math.cos(yaw) * 0.6); if (third > 0.5) follow.position.set(pos.x + Math.sin(yaw) * 0.9, 2.75, pos.z + Math.cos(yaw) * 0.9); front.visible = pos.z > -1;
     let m = 0; if (mode === 'walk' && hover && !drag) { const a = aim(hover.x, hover.y); el.style.cursor = a.art != null ? 'zoom-in' : a.floor ? 'pointer' : 'grab'; if (a.art == null && a.floor) { mark.position.x = a.floor.x; mark.position.z = a.floor.z; m = 0.8; } } else if (goal) { mark.position.x = goal.x; mark.position.z = goal.z; m = 0.6; } else el.style.cursor = mode === 'view' ? 'zoom-out' : 'pointer';
     const mm = mark.material as THREE.MeshBasicMaterial; mm.opacity += (m - mm.opacity) * q; mark.visible = mm.opacity > 0.02;
     renderer.render(scene, cam); }
   on(document, 'visibilitychange', () => { if (!document.hidden && visible && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } });
 
   await loaded; renderer.compile(scene, cam); raf ||= requestAnimationFrame(loop); hooks.ready();
-  return { enter, view, close, tour, stick: (x, y) => { joy.x = x; joy.y = y; }, destroy() { ac.abort(); ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); visible = false; renderer.dispose(); el.remove(); } };
+  for (const id of ['m1', 'f1'] as Who[]) meet(id).catch((e) => console.warn('[chitrashala] person', e)); // the hall works without them
+  return { enter, view, close, tour, stick: (x, y) => { joy.x = x; joy.y = y; }, choose: (w) => { who = w; }, eyes: (on) => { eyesOnly = on; }, destroy() { ac.abort(); ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); visible = false; renderer.dispose(); el.remove(); } };
 }
