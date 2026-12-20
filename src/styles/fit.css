@@ -197,6 +197,13 @@
 .f-add summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
 .f-add summary .label { margin: 0; }
 .f-add form { margin-top: 18px; }
+.f-up { display: grid; gap: 10px; margin-top: 18px; padding: 14px 16px; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 16px; }
+.f-up p { margin: 0; font-size: .86rem; color: var(--muted); } .f-up p b { color: var(--ink); } .f-up .f-ups { font-size: .74rem; }
+.f-upb { display: flex; flex-wrap: wrap; gap: 8px; } .f-upb .btn { min-height: 44px; } .f-up.busy .f-upb { opacity: .45; pointer-events: none; }
+.f-up .f-upm { padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); } .f-up .f-upm[data-s='ok'] { border-color: #5fbf88; } .f-up .f-upm[data-s='part'] { border-color: #e0a050; } .f-up .f-upm[data-s='bad'] { border-color: #e0604c; }
+.f-upl { display: block; height: 4px; border-radius: 9px; background: var(--line); overflow: hidden; } .f-upl[hidden], .f-upm[hidden] { display: none; } .f-upl u { display: block; height: 100%; background: var(--sun); transition: width .25s; }
+.f-in input.got { border-color: #5fbf88; } .f-in input.miss { border-color: #e0a050; }
+@media (hover: hover) and (pointer: fine) { .f-upb .cam { display: none; } }
 .f-data { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .f-data .fine { margin: 0; max-width: 420px; }
 

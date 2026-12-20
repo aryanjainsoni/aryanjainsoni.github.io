@@ -11,6 +11,7 @@ import { repo } from '../data/dailyLog';
 import * as PR from '../lib/prefs';
 import { WEEK, SUNDAY, type Ex } from '../data/workout';
 import * as S from '../lib/smart';
+import { scanUpload, restoreScan, clearScan } from './scan-upload';
 import '../styles/fit.css'; // also needed when Settings loads this on other pages
 
 // ---------------- store ----------------
@@ -710,8 +711,9 @@ const FIELDS: [keyof Scan, string, string, boolean | null][] = [
 ];
 function renderBody(root: HTMLElement) {
   const all = scans(), last = all.at(-1), first = all[0];
-  const form = `<details class="card f-add" ${all.length ? '' : 'open'}><summary><span class="label">Add a scan</span><span>Copy the numbers from your smart-scale app</span></summary>
-    <form data-form="scan" class="f-grid4">
+  const form = `<details class="card f-add" ${all.length ? '' : 'open'}><summary><span class="label">Add a scan</span><span>Upload your report, or type the numbers</span></summary>
+    ${scanUpload}
+    <form data-form="scan" class="f-grid4" data-h2="${((b) => (b ? b.weight / b.bmi! : ''))(all.filter((x) => x.bmi).at(-1))}">
       <label class="f-in"><input type="date" name="date" value="${TODAY}" max="${TODAY}" required><span>date</span></label>
       ${FIELDS.map(([k, l, u]) => `<label class="f-in"><input type="number" inputmode="decimal" step="0.01" min="0" name="${k}" ${['weight', 'fatPct', 'smm'].includes(k) ? 'required' : ''} placeholder="—"><span>${l.toLowerCase()}${u ? ' ' + u : ''}</span></label>`).join('')}
       <button class="btn primary" data-act="add-scan">Save scan</button>
@@ -779,7 +781,7 @@ function render() {
   renderSettings(gate);
   if (bucketRoot) bucketRoot.innerHTML = gate;
   announceVault();
-  if (gate) { Object.values(roots).forEach((r) => r && (r.innerHTML = gate)); return eyes(); }
+  if (gate) { Object.values(roots).forEach((r) => r && (r.innerHTML = gate)); restoreScan(); return eyes(); }
   const keep = document.activeElement as HTMLInputElement | null, name = keep?.name, form = keep?.closest('form')?.dataset.form;
   if (roots.today) renderToday(roots.today);
   if (roots.plan) renderPlan(roots.plan);
@@ -788,7 +790,7 @@ function render() {
   if (strip && sel) strip.scrollLeft = sel.offsetLeft - (strip.clientWidth - sel.offsetWidth) / 2 - strip.offsetLeft;
   if (roots.body) renderBody(roots.body);
   Object.values(roots).forEach((r) => r?.insertAdjacentHTML('afterbegin', lockBar() + alertCard()));
-  eyes();
+  eyes(); restoreScan();
   if (name && form) { const el = document.querySelector(`form[data-form="${form}"] [name="${name}"]`) as HTMLInputElement | null; if (el && el.type !== 'checkbox') { el.focus(); try { const v = el.value; el.value = ''; el.value = v; } catch {} } }
 }
 // 👁 show / hide button on every password field (added after each render)
@@ -1171,7 +1173,7 @@ document.addEventListener('click', (e) => {
     e.preventDefault(); const form = el.closest('form') as HTMLFormElement; if (!form.reportValidity()) return;
     const f = new FormData(form), s: Scan = { date: String(f.get('date')), weight: 0, fatPct: 0, smm: 0 };
     FIELDS.forEach(([k]) => { const v = num(f.get(k as string)); if (v != null) (s as Record<string, unknown>)[k] = v; });
-    put(K.scans, [...scans().filter((x) => x.date !== s.date), s]);
+    clearScan(); put(K.scans, [...scans().filter((x) => x.date !== s.date), s]);
   } else if (a === 'del-scan') { if (confirm(`Delete the scan from ${el.dataset.d}?`)) put(K.scans, scans().filter((x) => x.date !== el.dataset.d)); }
   else if (a === 'export') exportData();
   else if (a === 'eye') toggleEye(el);

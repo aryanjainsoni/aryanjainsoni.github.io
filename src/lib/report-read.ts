@@ -1,6 +1,9 @@
 // Reads a report photo or PDF ON THE DEVICE: nothing is uploaded. Both readers load only when someone picks a file.
 // Photos: Tesseract (files in public/vendor/ocr, about 7 MB, kept by the browser). PDFs: pdf.js text first, picture of the page if it is a scan.
 import { parseReport, score, type Found } from './report-parse';
+import { parseScan, scanScore, type ScanFound } from './scan-parse';
+type Kind<T> = { parse(text: string): T; score(f: T): number; full: number; enough: number }; // full = stop looking, enough = a PDF's own text is good enough
+const BMI: Kind<Found> = { parse: parseReport, score, full: 6, enough: 4 }, SCAN: Kind<ScanFound> = { parse: parseScan, score: scanScore, full: 11, enough: 3 };
 type Step = (text: string, part?: number) => void;
 const DIR = '/vendor/ocr';
 
@@ -17,7 +20,7 @@ function clean(src: CanvasImageSource, w: number, h: number, turn = 0) {
   g.putImageData(p, 0, 0); return c;
 }
 
-async function ocr(src: CanvasImageSource, w: number, h: number, step: Step, best: Found = {}): Promise<Found> {
+async function ocr<T extends object>(src: CanvasImageSource, w: number, h: number, step: Step, { parse, score, full }: Kind<T>, best = {} as T): Promise<T> {
   step('Getting the reader ready');
   const { createWorker, OEM, PSM } = await import('tesseract.js');
   let on = false; const worker = await createWorker('eng', OEM.LSTM_ONLY, { workerPath: `${DIR}/worker.min.js`, corePath: `${DIR}/tesseract-core-simd-lstm.wasm.js`, langPath: DIR, workerBlobURL: false, logger: (m: { status: string; progress: number }) => { if (on && m.status === 'recognizing text') step('Reading your report', m.progress); } });
@@ -27,15 +30,15 @@ async function ocr(src: CanvasImageSource, w: number, h: number, step: Step, bes
     for (const [turn, psm] of tries) {
       if (turn && score(best) > 1) break; // readable already: no need to try it sideways
       await worker.setParameters({ tessedit_pageseg_mode: psm as never });
-      const f = parseReport((await worker.recognize(clean(src, w, h, turn))).data.text);
+      const f = parse((await worker.recognize(clean(src, w, h, turn))).data.text);
       best = score(f) > score(best) ? { ...best, ...f } : { ...f, ...best };
-      if (score(best) >= 6) break;
+      if (score(best) >= full) break;
     }
     return best;
   } finally { await worker.terminate(); }
 }
 
-async function pdf(file: File, step: Step): Promise<Found> {
+async function pdf<T extends object>(file: File, step: Step, kind: Kind<T>): Promise<T> {
   step('Opening the PDF');
   const [lib, url] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.min.mjs') as Promise<typeof import('pdfjs-dist')>, import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]);
   lib.GlobalWorkerOptions.workerSrc = url.default;
@@ -47,14 +50,16 @@ async function pdf(file: File, step: Step): Promise<Found> {
       let row: typeof items = []; const flush = () => { if (row.length) rows.push(row.sort((a, b) => a.x - b.x).map((i) => i.s).join(' ')); row = []; };
       for (const i of items) { if (row.length && Math.abs(row[0].y - i.y) > 4) flush(); row.push(i); } flush();
     }
-    const f = parseReport(rows.join('\n')); if (score(f) >= 4) return f;
+    const f = kind.parse(rows.join('\n')); if (kind.score(f) >= kind.enough) return f;
     const page = await doc.getPage(1), v = page.getViewport({ scale: 2 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; // a scanned PDF
-    await page.render({ canvas: c, viewport: v }).promise; return await ocr(c, c.width, c.height, step, f);
+    await page.render({ canvas: c, viewport: v }).promise; return await ocr(c, c.width, c.height, step, kind, f);
   } finally { await task.destroy(); }
 }
 
-export async function readReport(file: File, step: Step): Promise<Found> {
-  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return pdf(file, step);
+async function read<T extends object>(file: File, step: Step, kind: Kind<T>): Promise<T> {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return pdf(file, step, kind);
   const img = new Image(), url = URL.createObjectURL(file); img.src = url; // <img> also turns a phone photo the right way up
-  try { await img.decode(); return await ocr(img, img.naturalWidth, img.naturalHeight, step); } finally { URL.revokeObjectURL(url); }
+  try { await img.decode(); return await ocr(img, img.naturalWidth, img.naturalHeight, step, kind); } finally { URL.revokeObjectURL(url); }
 }
+export const readReport = (file: File, step: Step) => read(file, step, BMI); // /tools/bmi/
+export const readScan = (file: File, step: Step) => read(file, step, SCAN); // Gym → Body → Add a scan
