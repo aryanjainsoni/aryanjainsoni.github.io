@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-20 — Gym → Body graphs show progress: each step of the line and its dot is green (better) or red (worse), with an ↑/↓ “Improving / Getting worse” remark and the change since the last scan (`trendOf` in `src/lib/body-fields.ts`; weight and BMI are judged by the goal, else the healthy BMI range). Dots now sit exactly on the line. Same colours and remark on `/tools/bmi/` → My reports.
 - 2026-12-20 — Finger-sized controls (phone UI plan, step 5 of 6): Exam countdown chapters are 44px, removing a chapter or exam now needs the card's Edit button, “Add” button for chapters; Log page has a short heading and bigger buttons on phones.
 - 2026-12-20 — Khazānā always opens on the “Who are you?” cards (never straight into the last choice); picking one opens `/tools/?for=<who>` with that person's tools, Back returns to the cards. `tools:persona` is no longer used.
 - 2026-12-20 — Khazānā hub rebuilt (phone UI plan, step 4 of 6): search on top, “Who are you?” as chips (Everyone by default), working tools in 4 groups (Study, Plan your day, Fitness & health, Career), each tool once, “Coming soon” folded at the end. New tools: add to `G` in `src/pages/tools/index.astro`.

@@ -12,7 +12,7 @@ import * as PR from '../lib/prefs';
 import { WEEK, SUNDAY, type Ex } from '../data/workout';
 import * as S from '../lib/smart';
 import { scanUpload, restoreScan, clearScan } from './scan-upload';
-import { BODY, MAIN } from '../lib/body-fields';
+import { BODY, HEALTHY_BMI, MAIN, trendOf, trendWord, type Trend } from '../lib/body-fields';
 import type { ScanKey } from '../lib/scan-parse';
 import '../styles/fit.css'; // also needed when Settings loads this on other pages
 
@@ -160,22 +160,28 @@ const locked = (title: string, line: string, cta = true) => `<div class="card f-
   <p class="fine">Encrypted on this device — it isn't on the public site.</p></div>`;
 const NOTE = `<p class="f-note">Estimates from published formulas, not medical advice. Check with a doctor or dietitian before big changes.</p>`;
 
-// mini line chart (no text inside the SVG, so it scales cleanly)
-function spark(pts: { x: string; y: number }[], planPts: { x: string; y: number }[] = [], unit = '', label = '') {
+// mini line chart (no text inside the SVG, so it scales cleanly). With `judge`, every step of the line and its dot turns
+// green (progress) or red (worse), and a remark under the title says it in words: overall, and since the last scan.
+function spark(pts: { x: string; y: number }[], planPts: { x: string; y: number }[] = [], unit = '', label = '', judge?: (a: number, b: number) => Trend, fmt = n1) {
   const all = [...pts, ...planPts]; if (!all.length) return '';
   const xs = all.map((p) => Date.parse(p.x)), ys = all.map((p) => p.y);
   let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x1 === x0) x1 = x0 + 864e5;
   let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.15 || 1; y0 -= pad; y1 += pad;
   const W = 600, H = 170, X = (x: string) => ((Date.parse(x) - x0) / (x1 - x0)) * (W - 20) + 10, Y = (y: number) => H - 10 - ((y - y0) / (y1 - y0)) * (H - 20);
   const path = (p: typeof pts) => p.map((q, i) => `${i ? 'L' : 'M'}${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`).join('');
-  const last = pts[pts.length - 1];
-  return `<div class="f-spark"><div class="h"><span class="label">${label}</span>${last ? `<b>${n1(last.y)}${unit}</b>` : ''}</div>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+  const last = pts[pts.length - 1], step = pts.map((p, i) => (judge && i ? judge(pts[i - 1].y, p.y) : '')), diff = (a: number, b: number) => `${b > a ? '↑' : '↓'} ${fmt(Math.abs(b - a))}${unit}`;
+  let remark = '';
+  if (judge && pts.length > 1) {
+    const a = pts[0], z = pts[pts.length - 2], same = fmt(a.y) === fmt(last.y), all = judge(a.y, last.y), lastSame = fmt(z.y) === fmt(last.y);
+    remark = `<div class="rm"><span class="pill ${all}">${same ? '=' : last.y > a.y ? '↑' : '↓'} ${trendWord(all, same)}</span><span>${same ? '' : fmt(Math.abs(last.y - a.y)) + unit + ' '}since ${fmtD(a.x, { month: 'short', year: '2-digit' })}</span>${pts.length > 2 ? `<span class="ls">Last scan: <b class="${step[step.length - 1]}">${lastSame ? 'no change' : diff(z.y, last.y)}</b></span>` : ''}</div>`;
+  }
+  return `<div class="f-spark${judge ? ' jd' : ''}"><div class="h"><span class="label">${label}</span>${last ? `<b>${fmt(last.y)}${unit}</b>` : ''}</div>${remark}
+    <div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
       ${planPts.length ? `<path d="${path(planPts)}" class="pl"/>` : ''}
-      ${pts.length > 1 ? `<path d="${path(pts)}" class="ln"/>` : ''}
+      ${pts.length > 1 ? (judge ? pts.slice(1).map((p, i) => `<path d="${path([pts[i], p])}" class="ln ${step[i + 1]}"/>`).join('') : `<path d="${path(pts)}" class="ln"/>`) : ''}
     </svg>
-    <div class="dots">${pts.map((p) => { const l = (X(p.x) / W) * 100, t = (Y(p.y) / H) * 100; // hover / tap a dot → its value pops up above it
-      return `<i tabindex="0" role="img" class="${l < 18 ? 'tl' : l > 82 ? 'tr' : ''}${t < 30 ? ' tb' : ''}" style="left:${l}%;top:${t}%" aria-label="${label} ${fmtD(p.x)}: ${n1(p.y)}${unit}"><span class="tip"><b>${n1(p.y)}${unit}</b> ${label ? label.toLowerCase() : ''}<em>${fmtD(p.x)}</em></span></i>`; }).join('')}</div>
+    <div class="dots">${pts.map((p, i) => { const l = (X(p.x) / W) * 100, t = (Y(p.y) / H) * 100; // hover / tap a dot → its value pops up above it
+      return `<i tabindex="0" role="img" class="${l < 18 ? 'tl' : l > 82 ? 'tr' : ''}${t < 30 ? ' tb' : ''} ${step[i]}" style="left:${l}%;top:${t}%" aria-label="${label} ${fmtD(p.x)}: ${fmt(p.y)}${unit}"><span class="tip"><b>${fmt(p.y)}${unit}</b> ${label ? label.toLowerCase() : ''}<em>${fmtD(p.x)}${judge && i && fmt(p.y) !== fmt(pts[i - 1].y) ? ` · ${diff(pts[i - 1].y, p.y)}` : ''}</em></span></i>`; }).join('')}</div></div>
     <div class="ax"><span>${fmtD(new Date(x0).toISOString().slice(0, 10), { month: 'short', year: '2-digit' })}</span>${planPts.length ? '<span class="lg"><i class="a"></i>actual <i class="p"></i>plan</span>' : ''}<span>${fmtD(new Date(x1).toISOString().slice(0, 10), { month: 'short', year: '2-digit' })}</span></div></div>`;
 }
 
@@ -721,13 +727,16 @@ function renderBody(root: HTMLElement) {
     <button type="button" class="btn ghost sm" data-open-settings>⚙ Open settings</button></div>`;
   if (!last) return (root.innerHTML = locked('Body reports', 'Scan history, trends and progress since your first measurement.', false) + form + data);
   const dAgo = F.diffDays(last.date, TODAY), cols = FIELDS.filter(([k]) => all.some((x) => x[k] != null)); // only what his reports really have
+  const kgPerBmi = ((b) => (b ? b.weight / b.bmi! : 0))(all.filter((x) => x.bmi).at(-1)), tw = goal()?.targetWeight; // weight and BMI: closer to his goal (or the healthy range) = progress
+  const aimKg: [number, number] | undefined = tw ? [tw, tw] : kgPerBmi ? [HEALTHY_BMI[0] * kgPerBmi, HEALTHY_BMI[1] * kgPerBmi] : undefined, aimBmi: [number, number] = tw && kgPerBmi ? [tw / kgPerBmi, tw / kgPerBmi] : HEALTHY_BMI;
+  const judge = (k: ScanKey, a: number, b: number) => trendOf(k, a, b, k === 'weight' ? aimKg : k === 'bmi' ? aimBmi : undefined);
   root.innerHTML = `
   <div class="f-dayhead"><div><p class="label">Latest scan · ${fmtD(last.date, { day: 'numeric', month: 'long', year: 'numeric' })}${dAgo > 14 ? ` · ${dAgo} days ago — time for a new one` : ''}</p><h2>Body, <em>measured.</em></h2></div></div>
-  <div class="f-stats">${FIELDS.filter(([k]) => last[k] != null).map(([k, l, u, low]) => { const val = (x: Scan) => x[k] as number | undefined; const a = val(all.find((x) => x[k] != null)!), b = val(last)!; const d = a != null ? b - a : 0; const had = all.find((x) => x[k] != null)!; const good = d === 0 || low === null ? '' : (d < 0) === low ? 'good' : 'bad';
-    const kg = u === 'kg', cv = (x: number) => (kg ? PR.wOut(x) : x), uu = kg ? PR.wUnit() : u;
-    return `<div class="f-stat"><p class="label">${l}</p><b>${n1(cv(b))}<small>${uu}</small></b>${d ? `<span class="${good}">${d > 0 ? '↑' : '↓'} ${n1(Math.abs(cv(d)))} since ${fmtD(had.date, { month: 'short', year: '2-digit' })}</span>` : '<span>&nbsp;</span>'}</div>`; }).join('')}</div>
+  <div class="f-stats">${FIELDS.filter(([k]) => last[k] != null).map(([k, l, u]) => { const val = (x: Scan) => x[k] as number | undefined; const a = val(all.find((x) => x[k] != null)!), b = val(last)!; const d = a != null ? b - a : 0; const had = all.find((x) => x[k] != null)!; const good = a != null ? judge(k, a, b) : '';
+    const kg = u === 'kg', cv = (x: number) => (kg ? PR.wOut(x) : x), uu = kg ? PR.wUnit() : u, f1 = k === 'whr' ? (v: number) => v.toFixed(2) : n1;
+    return `<div class="f-stat"><p class="label">${l}</p><b>${f1(cv(b))}<small>${uu}</small></b>${d ? `<span class="${good}">${d > 0 ? '↑' : '↓'} ${f1(Math.abs(cv(d)))} since ${fmtD(had.date, { month: 'short', year: '2-digit' })}</span>` : '<span>&nbsp;</span>'}</div>`; }).join('')}</div>
   <div class="f-sparks">
-    ${FIELDS.filter(([k]) => last[k] != null || MAIN4.includes(k)).map(([k, l, u]) => { const pts = all.filter((x) => x[k] != null).map((x) => ({ x: x.date, y: u === 'kg' ? PR.wOut(x[k]!) : x[k]! })); return pts.length && (pts.length > 1 || MAIN4.includes(k)) ? `<div class="card">${spark(pts, [], u === 'kg' ? WU() : u === '%' || !u ? u : ' ' + u, l)}</div>` : ''; }).join('')}
+    ${FIELDS.filter(([k]) => last[k] != null || MAIN4.includes(k)).map(([k, l, u]) => { const kg = u === 'kg', back = kg ? 1 / PR.wOut(1) : 1, pts = all.filter((x) => x[k] != null).map((x) => ({ x: x.date, y: u === 'kg' ? PR.wOut(x[k]!) : x[k]! })); return pts.length && (pts.length > 1 || MAIN4.includes(k)) ? `<div class="card">${spark(pts, [], u === 'kg' ? WU() : u === '%' || !u ? u : ' ' + u, l, (a, b) => judge(k, a * back, b * back), k === 'whr' ? (v) => v.toFixed(2) : n1)}</div>` : ''; }).join('')}
   </div>
   <div class="card f-hist"><p class="label">History</p><div class="f-tbl"><table><thead><tr><th>Date</th>${cols.map(([, l, u]) => `<th>${l}${u ? ' ' + (u === 'kg' ? PR.wUnit() : u) : ''}</th>`).join('')}<th></th></tr></thead><tbody>
     ${[...all].reverse().map((x) => `<tr><td>${fmtD(x.date, { day: 'numeric', month: 'short', year: '2-digit' })}</td>${cols.map(([k, , u]) => `<td>${x[k] == null ? '—' : u === 'kg' ? wv(x[k]!) : k === 'whr' ? x[k] : n1(x[k]!)}</td>`).join('')}<td><button class="f-x" data-act="del-scan" data-d="${x.date}" aria-label="Delete scan ${x.date}">×</button></td></tr>`).join('')}

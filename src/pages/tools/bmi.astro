@@ -34,7 +34,7 @@ import ToolHead from '../../components/ToolHead.astro';
   </section>
   <script>
     import { track } from '../../lib/track';
-    import { BODY } from '../../lib/body-fields';
+    import { BODY, HEALTHY_BMI, trendOf, trendWord } from '../../lib/body-fields';
     import type { ScanFound, ScanKey } from '../../lib/scan-parse';
     const f = document.getElementById('f') as HTMLFormElement, out = document.getElementById('out')!;
     const KEY = 'tools:bmi'; let counted = false;
@@ -75,7 +75,7 @@ import ToolHead from '../../components/ToolHead.astro';
           <label class="bm-date">Date of the report<input type="date" name="date" max="${today}" value="${d.date && d.date <= today ? d.date : today}" required /></label>
           <div class="bm-grid">${found.map(([k, l, u]) => `<label><span>${l}</span><span class="bm-n"><input name="${k}" type="number" step="0.01" min="0" inputmode="decimal" value="${nice(d[k]!)}" /><small>${u}</small></span></label>`).join('')}</div>
           <button class="bm-save">Save report</button></form>` : '')
-        + (last ? `<div class="ycard bm-rep"><p class="ylabel">My reports · latest ${day(last.date)}</p><div class="bm-grid">${rows.map(([k, l, u, low]) => { const pts = saved.filter((s) => s[k] != null).map((s) => ({ d: s.date, v: s[k]! })), x = pts.at(-1)!.v - pts[0].v; return `<div class="bm-st"><span>${l}</span><b>${nice(last[k]!)}<small>${u}</small></b>${pts.length > 1 ? `${line(pts)}<i class="${!x || low == null ? '' : x < 0 === low ? 'good' : 'bad'}">${x > 0 ? '↑' : x < 0 ? '↓' : '='} ${nice(Math.abs(x))} since ${day(pts[0].d)}</i>` : ''}</div>`; }).join('')}</div>
+        + (last ? `<div class="ycard bm-rep"><p class="ylabel">My reports · latest ${day(last.date)}</p><div class="bm-grid">${rows.map(([k, l, u]) => { const pts = saved.filter((s) => s[k] != null).map((s) => ({ d: s.date, v: s[k]! })), x = pts.at(-1)!.v - pts[0].v, r = last.bmi && last.weight ? last.weight / last.bmi : 0, tr = trendOf(k, pts[0].v, pts.at(-1)!.v, k === 'bmi' ? HEALTHY_BMI : k === 'weight' && r ? [HEALTHY_BMI[0] * r, HEALTHY_BMI[1] * r] : undefined); return `<div class="bm-st ${tr}"><span>${l}</span><b>${nice(last[k]!)}<small>${u}</small></b>${pts.length > 1 ? `${line(pts)}<i class="${tr}">${x > 0 ? '↑' : x < 0 ? '↓' : '='} ${trendWord(tr, !x)}</i><small class="bm-since">${x ? `${nice(Math.abs(x))} ` : ''}since ${day(pts[0].d)}</small>` : ''}</div>`; }).join('')}</div>
           <details class="bm-old"><summary>All reports (${saved.length})</summary>${[...saved].reverse().map((s) => `<p><span>${day(s.date)}${s.weight ? ` · ${nice(s.weight)} kg` : ''}${s.fatPct ? ` · ${nice(s.fatPct)}% fat` : ''}</span><button type="button" data-del="${s.date}" aria-label="Delete report of ${day(s.date)}">Delete</button></p>`).join('')}</details>
           <p class="fine">🔒 Saved only in this browser.${saved.length < 2 ? ' Add your next report to see the trend.' : ''}</p></div>` : '');
     }
@@ -144,7 +144,10 @@ import ToolHead from '../../components/ToolHead.astro';
   #rep :global(.bm-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 10px; margin: 12px 0; }
   #rep :global(label), #rep :global(.bm-st) { display: grid; gap: 6px; align-content: start; min-width: 0; font: 500 13px 'Inter', sans-serif; color: var(--muted); }
   #rep :global(.bm-st) { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; } #rep :global(.bm-st b) { font: 600 1.5rem/1.1 'Fraunces', serif; color: var(--ink); } #rep :global(small) { margin-left: 4px; font: 500 12px 'Inter', sans-serif; color: var(--muted); }
-  #rep :global(.bm-st svg) { width: 100%; height: 34px; } #rep :global(polyline) { fill: none; stroke: #f3a35f; stroke-width: 2; vector-effect: non-scaling-stroke; } #rep :global(.bm-st i) { font: 500 12px 'Inter', sans-serif; } #rep :global(.good) { color: #5fbf88; } #rep :global(.bad) { color: #e0604c; }
+  #rep :global(.bm-st svg) { width: 100%; height: 34px; } #rep :global(polyline) { fill: none; stroke: #f3a35f; stroke-width: 2; vector-effect: non-scaling-stroke; } #rep :global(.bm-st i) { font: 650 13px 'Inter', sans-serif; } #rep :global(.bm-st .bm-since) { margin: -4px 0 0; }
+  /* progress: green = better, red = worse */
+  #rep { --up: #4cc38a; --dn: #f0605c; } :global(:root[data-theme='light']) #rep { --up: #1f8455; --dn: #c8322e; }
+  #rep :global(i.good) { color: var(--up); } #rep :global(i.bad) { color: var(--dn); } #rep :global(.good polyline) { stroke: var(--up); } #rep :global(.bad polyline) { stroke: var(--dn); }
   #rep :global(.bm-n) { position: relative; } #rep :global(.bm-n small) { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
   #rep :global(input) { width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 600 16px 'Inter', sans-serif; } #rep :global(input::-webkit-inner-spin-button) { display: none; }
   #rep :global(.bm-date) { max-width: 260px; margin-top: 10px; } #rep :global(.bm-save) { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #ffd9a0, #e0703a); color: #1a0e08; font: 700 15px 'Inter', sans-serif; cursor: pointer; }
