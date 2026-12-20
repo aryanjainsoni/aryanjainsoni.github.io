@@ -1,7 +1,7 @@
 ---
 // KHAZĀNĀ — the free tools hub. Visitors first pick WHO they are (student, working, homemaker, healthcare, fitness…),
 // then see the tools for that life: live ones open, upcoming ones can be requested (opens Help with an Idea prefilled).
-// The Gym Plan Builder is featured on top for everyone. Choice is remembered on this device (localStorage tools:persona).
+// The Gym Plan Builder lives only under Fitness & sports (and in Show me everything), on his wish. Choice is remembered on this device (localStorage tools:persona).
 // "used N×" = GoatCounter anonymous event counts. Nothing typed in any tool leaves the visitor's device.
 import Base from '../../layouts/Base.astro';
 
@@ -31,10 +31,10 @@ const T: Record<string, Tool> = {
   habit: { name: 'Habit tracker', line: 'Daily habits with a GitHub-style heatmap.', icon: '✅', href: '/tools/habits/', events: ['tool-habit-tick'] },
 };
 const P: { id: string; icon: string; name: string; line: string; tools: string[] }[] = [
-  { id: 'student', icon: '🎓', name: 'Student', line: 'School, college, exams, placements', tools: ['routine', 'post', 'gym', 'remind', 'exam', 'pomodoro', 'attend', 'cgpa', 'dsa', 'resume', 'habit'] },
-  { id: 'work', icon: '💼', name: 'Working professional', line: 'Office, meetings, career growth', tools: ['post', 'routine', 'gym', 'remind', 'salary', 'meeting', 'email', 'pomodoro', 'resume', 'habit'] },
-  { id: 'home', icon: '🏠', name: 'Homemaker', line: 'Home, family, kids, kitchen', tools: ['routine', 'remind', 'gym', 'meal', 'budget', 'kids', 'water', 'habit'] },
-  { id: 'health', icon: '🩺', name: 'Healthcare', line: 'Doctors, nurses, pharma, medical students', tools: ['routine', 'remind', 'gym', 'shift', 'water', 'bmi', 'pomodoro', 'habit'] },
+  { id: 'student', icon: '🎓', name: 'Student', line: 'School, college, exams, placements', tools: ['routine', 'post', 'remind', 'exam', 'pomodoro', 'attend', 'cgpa', 'dsa', 'resume', 'habit'] },
+  { id: 'work', icon: '💼', name: 'Working professional', line: 'Office, meetings, career growth', tools: ['post', 'routine', 'remind', 'salary', 'meeting', 'email', 'pomodoro', 'resume', 'habit'] },
+  { id: 'home', icon: '🏠', name: 'Homemaker', line: 'Home, family, kids, kitchen', tools: ['routine', 'remind', 'meal', 'budget', 'kids', 'water', 'habit'] },
+  { id: 'health', icon: '🩺', name: 'Healthcare', line: 'Doctors, nurses, pharma, medical students', tools: ['routine', 'remind', 'shift', 'water', 'bmi', 'pomodoro', 'habit'] },
   { id: 'fit', icon: '🏋️', name: 'Fitness & sports', line: 'Gym, athletes, runners, players', tools: ['gym', 'routine', 'remind', 'training', 'bmi', 'pace', 'water', 'habit'] },
   { id: 'other', icon: '✨', name: 'Just exploring', line: 'Show me everything', tools: Object.keys(T) },
 ];
@@ -50,13 +50,6 @@ const P: { id: string; icon: string; name: string; line: string; tools: string[]
 
   <section class="ysection">
     <div class="wrap pt">
-      <a class="pt-feat" href="/tools/gym/" data-events="tool-gym-plan,tool-gym-pdf,tool-gym-tick">
-        <span class="pf-ico" aria-hidden="true">🏋️</span>
-        <span class="pf-txt"><span class="pf-new">New · Fitness</span><b>Gym Plan Builder</b><span>Pick muscles for each day → choose from 870+ exercises with photos → sets × reps → tick it off daily.</span></span>
-        <span class="pf-go">Build my week →</span>
-        <span class="used" data-used hidden></span>
-      </a>
-
       <div class="pt-who" id="who">
         <h2>Who are you?</h2>
         <div class="pw-grid">
@@ -121,14 +114,6 @@ const P: { id: string; icon: string; name: string; line: string; tools: string[]
 
 <style>
   .pt { display: grid; gap: 26px; }
-  .pt-feat { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 22px 24px; border-radius: 24px; color: var(--ink);
-    border: 1px solid color-mix(in srgb, #e8a86a 45%, var(--line)); background: radial-gradient(120% 160% at 0% 0%, rgba(240,121,76,.22), transparent 55%), linear-gradient(160deg, color-mix(in srgb, var(--surface) 86%, #3a2014), var(--surface));
-    box-shadow: 0 24px 50px -26px rgba(0,0,0,.7), 0 0 40px -18px rgba(240,121,76,.45); transition: transform .3s, box-shadow .3s; }
-  .pt-feat:hover { text-decoration: none; transform: translateY(-3px); box-shadow: 0 30px 60px -24px rgba(0,0,0,.75), 0 0 50px -14px rgba(240,121,76,.55); }
-  .pf-ico { width: 64px; height: 64px; display: grid; place-items: center; font-size: 34px; border-radius: 18px; background: radial-gradient(circle at 35% 30%, rgba(255,200,140,.28), rgba(240,121,76,.08)); border: 1px solid rgba(232,168,106,.35); }
-  .pf-txt { display: grid; gap: 4px; } .pf-txt b { font: 600 1.6rem/1.15 'Fraunces', serif; } .pf-txt > span:last-child { color: var(--muted); font-size: .95rem; line-height: 1.45; }
-  .pf-new { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #f0b27a; }
-  .pf-go { font: 700 14px 'Inter', sans-serif; color: #1a0e08; background: linear-gradient(135deg, #ffd9a0, #e0703a); padding: 12px 18px; border-radius: 999px; white-space: nowrap; }
   .used { position: absolute; top: 12px; right: 14px; font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; color: #6fbf8e; background: rgba(111,191,142,.12); }
   .used[hidden] { display: none; }
   .pt-who h2, .pl-head h2 { font: 600 clamp(1.5rem, 4vw, 2rem)/1.1 'Fraunces', serif; margin: 0 0 14px; }
@@ -151,10 +136,6 @@ const P: { id: string; icon: string; name: string; line: string; tools: string[]
   .tc-req:hover { background: color-mix(in srgb, #e8a86a 10%, transparent); }
   .priv { font-size: .85rem; color: var(--muted); max-width: 680px; }
   @media (max-width: 560px) {
-    .pt-feat { grid-template-columns: auto minmax(0, 1fr); padding: 18px; gap: 14px; }
-    .pf-ico { width: 52px; height: 52px; font-size: 28px; }
-    .pf-txt b { font-size: 1.3rem; }
-    .pf-go { grid-column: 1 / -1; text-align: center; }
     .pw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .pw { padding: 14px; } .pw small { font-size: .78rem; }
     .pl-grid { grid-template-columns: minmax(0, 1fr); }
