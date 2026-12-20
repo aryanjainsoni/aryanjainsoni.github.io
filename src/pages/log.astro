@@ -513,4 +513,15 @@ const icons: Record<string, string> = {
   .hl-sug :global(span) { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
   .hl-sug :global(button) { border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); background: none; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: 500 13px 'Inter', sans-serif; cursor: pointer; text-align: left; }
   .hl-sug :global(button:hover), .hl-sug :global(button.on) { border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  /* phone: short heading so the first question shows soon, and everything tappable is finger-sized */
+  @media (max-width: 560px) {
+    .head { padding-block: 22px 4px; } .head .lead { display: none; }
+    h1 { font-size: 1.65rem; line-height: 1.15; margin: 4px 0 14px; letter-spacing: -.01em; }
+    .body { padding-top: 14px; }
+    .pick { min-height: 46px; } .pick input { min-height: 44px; font-size: 16px; }
+    .hl-sug { gap: 10px; margin-top: 12px; } .hl-sug :global(button) { min-height: 44px; padding: 10px 16px; border-radius: 22px; font-size: 14px; line-height: 1.4; }
+    .chips { gap: 10px; } .chips span { display: inline-flex; align-items: center; min-height: 44px; }
+    .link { min-height: 44px; } .sm { min-height: 46px; font-size: 14px; }
+    .q { padding: 20px 0; } .q input[type=text], .q textarea, .q input[type=number] { font-size: 16px; }
+  }
 </style>
