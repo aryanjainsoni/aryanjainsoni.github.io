@@ -1,143 +1,155 @@
 ---
-// KHAZĀNĀ — the free tools hub. Visitors first pick WHO they are (student, working, homemaker, healthcare, fitness…),
-// then see the tools for that life: live ones open, upcoming ones can be requested (opens Help with an Idea prefilled).
-// The Gym Plan Builder lives only under Fitness & sports (and in Show me everything), on his wish. Choice is remembered on this device (localStorage tools:persona).
-// "used N×" = GoatCounter anonymous event counts. Nothing typed in any tool leaves the visitor's device.
+// KHAZĀNĀ — the free tools hub. One page, top to bottom: search → who are you (chips) → working tools in clear groups →
+// "Coming soon" folded at the end (each can be requested: opens Help with an Idea prefilled).
+// Choosing a person only hides the tools that don't fit; "Everyone" shows all. Remembered on this device (localStorage tools:persona).
+// The Gym Plan Builder lives only in the Fitness group and shows for Fitness / Everyone, on his wish: never as a separate card.
+// "used N×" = GoatCounter anonymous event counts. Nothing typed here (search too) leaves the visitor's device.
 import Base from '../../layouts/Base.astro';
 
-type Tool = { name: string; line: string; href?: string; action?: string; icon: string; events?: string[] };
-const T: Record<string, Tool> = {
-  gym: { name: 'Gym Plan Builder', line: 'Pick muscles for each day, choose from 870+ exercises with photos, set sets × reps, tick it off daily.', href: '/tools/gym/', icon: '🏋️', events: ['tool-gym-plan', 'tool-gym-pdf', 'tool-gym-tick'] },
-  routine: { name: 'Routine Builder', line: 'Plan your day, then tick it off like a checklist — streaks, month view, PDF and phone calendar.', href: '/tools/routine/', icon: '🗓️', events: ['tool-routine-pdf', 'tool-routine-ics', 'tool-routine-png', 'tool-routine-tick'] },
-  post: { name: 'LinkedIn Post Checker', line: 'Paste a post, get a Human Score, see what sounds like AI, humanize it in one tap.', href: '/tools/post-checker/', icon: '✍️', events: ['tool-post-check'] },
-  remind: { name: 'Phone reminders (Panchāng)', line: 'Daily alarms in your Google / Apple Calendar — water, study, medicines, sleep. They ring even when this site is closed.', action: 'cal', icon: '⏰' },
-  exam: { name: 'Exam countdown + study plan', line: 'Days left for each exam, a chapter checklist and today’s study plan.', icon: '⏳', href: '/tools/exam/', events: ['tool-exam', 'tool-exam-ics'] },
-  pomodoro: { name: 'Focus timer (Pomodoro)', line: '25 / 5 focus sessions with a daily streak and focus hours.', icon: '🍅', href: '/tools/focus/', events: ['tool-focus-done'] },
-  attend: { name: 'Attendance calculator', line: 'How many classes can I miss and still stay above 75%?', icon: '🎒', href: '/tools/attendance/', events: ['tool-attendance'] },
-  cgpa: { name: 'CGPA / SGPA calculator', line: 'Semester and overall grade, percentage, and the SGPA you need next semester.', icon: '🎓', href: '/tools/cgpa/', events: ['tool-cgpa'] },
-  dsa: { name: 'DSA revision planner', line: 'Spaced repetition for the problems you solved — revise before you forget.', icon: '🧩', href: '/tools/dsa-revision/', events: ['tool-dsa'] },
-  resume: { name: 'Resume builder (PDF)', line: 'An ATS-friendly one-page resume that updates as you add projects and skills.', icon: '📄' },
-  salary: { name: 'In-hand salary calculator', line: 'CTC → monthly in-hand, new vs old tax regime (India).', icon: '💰' },
-  meeting: { name: 'Meeting notes → action items', line: 'Paste notes, get a clean to-do list with owners and dates.', icon: '📝' },
-  email: { name: 'Email tone checker', line: 'Too rude? Too long? Fix the tone before you hit send.', icon: '📧' },
-  meal: { name: 'Indian meal planner', line: 'A week of veg / non-veg meals with a grocery list.', icon: '🍛' },
-  budget: { name: 'Home budget tracker', line: 'Monthly spends by category, simple and private.', icon: '🧾' },
-  kids: { name: 'Kids study timetable', line: 'A fun daily timetable for school kids, printable.', icon: '🧒' },
-  shift: { name: 'Shift & sleep planner', line: 'Plan sleep and meals around night or rotating shifts.', icon: '🌙' },
-  water: { name: 'Water & sleep tracker', line: 'Tap to log glasses and hours — weekly chart.', icon: '💧', href: '/tools/water/', events: ['tool-water'] },
-  bmi: { name: 'BMI · BMR · calories', line: 'Your numbers and a daily calorie + protein target.', icon: '⚖️', href: '/tools/bmi/', events: ['tool-bmi'] },
-  pace: { name: 'Running pace calculator', line: 'Pace, time and splits for 5K / 10K / half marathon.', icon: '🏃' },
-  training: { name: 'Training log', line: 'Sets, weights and PRs — watch your strength go up.', icon: '📈' },
-  habit: { name: 'Habit tracker', line: 'Daily habits with a GitHub-style heatmap.', icon: '✅', href: '/tools/habits/', events: ['tool-habit-tick'] },
-};
-const P: { id: string; icon: string; name: string; line: string; tools: string[] }[] = [
-  { id: 'student', icon: '🎓', name: 'Student', line: 'School, college, exams, placements', tools: ['routine', 'post', 'remind', 'exam', 'pomodoro', 'attend', 'cgpa', 'dsa', 'resume', 'habit'] },
-  { id: 'work', icon: '💼', name: 'Working professional', line: 'Office, meetings, career growth', tools: ['post', 'routine', 'remind', 'salary', 'meeting', 'email', 'pomodoro', 'resume', 'habit'] },
-  { id: 'home', icon: '🏠', name: 'Homemaker', line: 'Home, family, kids, kitchen', tools: ['routine', 'remind', 'meal', 'budget', 'kids', 'water', 'habit'] },
-  { id: 'health', icon: '🩺', name: 'Healthcare', line: 'Doctors, nurses, pharma, medical students', tools: ['routine', 'remind', 'shift', 'water', 'bmi', 'pomodoro', 'habit'] },
-  { id: 'fit', icon: '🏋️', name: 'Fitness & sports', line: 'Gym, athletes, runners, players', tools: ['gym', 'routine', 'remind', 'training', 'bmi', 'pace', 'water', 'habit'] },
-  { id: 'other', icon: '✨', name: 'Just exploring', line: 'Show me everything', tools: Object.keys(T) },
+// who: the people a tool fits (besides Everyone) · words: extra words the search understands
+type Tool = { name: string; line: string; icon: string; who: string; words?: string; href?: string; cal?: boolean; events?: string };
+const G: { name: string; tools: Tool[] }[] = [
+  { name: 'Study', tools: [
+    { name: 'Exam countdown', line: 'Days left, chapters and today’s study plan', icon: '⏳', who: 'student', words: 'test paper syllabus chapter study plan', href: '/tools/exam/', events: 'tool-exam,tool-exam-ics' },
+    { name: 'Focus timer', line: '25 minutes of work, 5 minutes of rest', icon: '🍅', who: 'student work health', words: 'pomodoro study clock concentration', href: '/tools/focus/', events: 'tool-focus-done' },
+    { name: 'Attendance', line: 'How many classes can I miss?', icon: '🎒', who: 'student', words: 'bunk 75 percent college class', href: '/tools/attendance/', events: 'tool-attendance' },
+    { name: 'CGPA / SGPA', line: 'Your grade, percentage and next target', icon: '🎓', who: 'student', words: 'marks result grade semester college gpa', href: '/tools/cgpa/', events: 'tool-cgpa' },
+    { name: 'DSA revision', line: 'Revise solved problems before you forget', icon: '🧩', who: 'student', words: 'coding leetcode interview placement spaced repetition', href: '/tools/dsa-revision/', events: 'tool-dsa' },
+  ] },
+  { name: 'Plan your day', tools: [
+    { name: 'Routine planner', line: 'Plan your day, then tick it off', icon: '🗓️', who: 'student work home health fit', words: 'timetable schedule daily checklist pdf calendar builder', href: '/tools/routine/', events: 'tool-routine-pdf,tool-routine-ics,tool-routine-png,tool-routine-tick' },
+    { name: 'Habit tracker', line: 'Daily habits and your streak', icon: '✅', who: 'student work home health fit', words: 'streak heatmap goals', href: '/tools/habits/', events: 'tool-habit-tick' },
+    { name: 'Phone reminders', line: 'Daily alarms in your phone’s calendar', icon: '⏰', who: 'student work home health fit', words: 'panchang panchāng alarm medicine water google apple calendar notification', cal: true },
+  ] },
+  { name: 'Fitness & health', tools: [
+    { name: 'Gym Plan Builder', line: 'Your gym week from 870+ exercises', icon: '🏋️', who: 'fit', words: 'workout exercise muscle fitness sets reps', href: '/tools/gym/', events: 'tool-gym-plan,tool-gym-pdf,tool-gym-tick' },
+    { name: 'BMI & body report', line: 'BMI, calories, or read your report', icon: '⚖️', who: 'health fit', words: 'weight fat bmr calorie protein inbody scan diet', href: '/tools/bmi/', events: 'tool-bmi' },
+    { name: 'Water & sleep', line: 'Tap your glasses, log your hours', icon: '💧', who: 'home health fit', words: 'drink glass rest tracker', href: '/tools/water/', events: 'tool-water' },
+  ] },
+  { name: 'Career', tools: [
+    { name: 'LinkedIn Post Checker', line: 'Does your post sound human or like AI?', icon: '✍️', who: 'student work', words: 'humanize chatgpt writing job', href: '/tools/post-checker/', events: 'tool-post-check' },
+  ] },
 ];
+const SOON: Tool[] = [
+  { name: 'Resume builder', line: 'One clean page, as a PDF', icon: '📄', who: 'student work', words: 'cv job placement' },
+  { name: 'In-hand salary', line: 'CTC to monthly salary, old and new tax', icon: '💰', who: 'work', words: 'tax income money' },
+  { name: 'Meeting notes', line: 'Notes into a to-do list', icon: '📝', who: 'work', words: 'action items office' },
+  { name: 'Email tone checker', line: 'Too rude? Too long? Fix it first', icon: '📧', who: 'work', words: 'mail office' },
+  { name: 'Indian meal planner', line: 'A week of meals and a grocery list', icon: '🍛', who: 'home', words: 'food diet veg kitchen recipe' },
+  { name: 'Home budget', line: 'Monthly spending, simple and private', icon: '🧾', who: 'home', words: 'money expense' },
+  { name: 'Kids timetable', line: 'A fun daily timetable to print', icon: '🧒', who: 'home', words: 'school children study' },
+  { name: 'Shift & sleep planner', line: 'Sleep and meals around night shifts', icon: '🌙', who: 'health', words: 'doctor nurse duty' },
+  { name: 'Running pace', line: 'Pace and time for 5K, 10K, half marathon', icon: '🏃', who: 'fit', words: 'run sport marathon' },
+  { name: 'Training log', line: 'Sets, weights and personal bests', icon: '📈', who: 'fit', words: 'gym strength pr workout' },
+];
+const WHO = [['other', 'Everyone'], ['student', 'Student'], ['work', 'Working'], ['home', 'Homemaker'], ['health', 'Healthcare'], ['fit', 'Fitness']];
+const find = (t: Tool, g = '') => `${t.name} ${t.line} ${t.words ?? ''} ${g}`.toLowerCase();
 ---
-<Base title="Khazānā · Free tools" description="Khazānā — free tools by Aryan Jain for students, professionals, homemakers, healthcare and fitness: gym plan builder, routine builder, LinkedIn post checker and more. No login.">
-  <section class="ytool-head">
+<Base title="Khazānā · Free tools" description="Khazānā — free tools by Aryan Jain for students, professionals, homemakers, healthcare and fitness: exam countdown, routine planner, gym plan builder, LinkedIn post checker and more. No login.">
+  <section class="ytool-head kz-head">
     <div class="wrap">
       <p class="kicker">Khazānā · ख़ज़ाना · Free tools</p>
       <h1>Pick your life. <em class="sun">Get your tools.</em></h1>
-      <p class="lead">Small, useful tools — free, no login, no ads, and nothing you type ever leaves your device. Tell me who you are and I’ll show what helps you most.</p>
+      <p class="lead">Free, no login, no ads. What you type stays on your device.</p>
     </div>
   </section>
 
   <section class="ysection">
-    <div class="wrap pt">
-      <div class="pt-who" id="who">
-        <h2>Who are you?</h2>
-        <div class="pw-grid">
-          {P.map((p) => <button type="button" class="pw" data-p={p.id}><span class="pw-i" aria-hidden="true">{p.icon}</span><b>{p.name}</b><small>{p.line}</small></button>)}
+    <div class="wrap kz">
+      <div class="kz-top">
+        <label class="kz-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg><input type="search" id="q" placeholder="Search: exam, gym, sleep" aria-label="Search a tool" autocomplete="off" enterkeyhint="search" /></label>
+        <div class="kz-who" id="who" role="group" aria-labelledby="who-t"><h2 id="who-t">Who are you?</h2>
+          <div>{WHO.map(([id, name]) => <button type="button" data-p={id} aria-pressed={id === 'other' ? 'true' : 'false'}>{name}</button>)}</div>
         </div>
       </div>
 
-      {P.map((p) => (
-        <div class="pt-list" data-list={p.id} hidden>
-          <div class="pl-head"><h2><span aria-hidden="true">{p.icon}</span> For {p.id === 'other' ? 'everyone' : p.name.toLowerCase()}</h2><button type="button" class="pl-change" data-change>Change ↺</button></div>
-          <div class="pl-grid">
-            {[...p.tools.filter((k) => T[k].href || T[k].action), ...p.tools.filter((k) => !T[k].href && !T[k].action)].map((k) => T[k]).map((t) => t.href ? (
-              <a class="tc live" href={t.href} data-events={t.events?.join(',')}><span class="tc-i" aria-hidden="true">{t.icon}</span><span class="tc-t"><b>{t.name}</b><span>{t.line}</span></span><span class="tc-go">Open →</span><span class="used" data-used hidden></span></a>
-            ) : t.action ? (
-              <button type="button" class="tc live" data-cal-open><span class="tc-i" aria-hidden="true">{t.icon}</span><span class="tc-t"><b>{t.name}</b><span>{t.line}</span></span><span class="tc-go">Set up →</span></button>
-            ) : (
-              <div class="tc soon"><span class="tc-i" aria-hidden="true">{t.icon}</span><span class="tc-t"><b>{t.name}</b><span>{t.line}</span></span><button type="button" class="tc-req" data-req={t.name}>Coming soon · I want this</button></div>
-            ))}
-          </div>
-        </div>
-      ))}
+      <div class="kz-groups">
+        {G.map((g) => (
+          <section class="kz-g" data-g>
+            <h2>{g.name}</h2>
+            <div class="kz-list">
+              {g.tools.map((t) => { const Tag = t.href ? 'a' : 'button'; return (
+                <Tag class="kz-t" data-t data-who={t.who} data-find={find(t, g.name)} {...(t.href ? { href: t.href, 'data-events': t.events } : { type: 'button', 'data-cal-open': true })}>
+                  <span class="ic" aria-hidden="true">{t.icon}</span><span class="tx"><b>{t.name}</b><span>{t.line}</span><small data-used hidden></small></span><span class="go" aria-hidden="true">›</span>
+                </Tag>); })}
+            </div>
+          </section>
+        ))}
+      </div>
 
-      <p class="fine priv">🔒 Each tool saves your work only in your own browser. I only see anonymous counts (like “a PDF was downloaded”) — never names or what you wrote. Missing something? <button type="button" class="linkb" data-help-open>Ask for a tool</button>.</p>
+      <div class="kz-none" id="none" hidden><p id="none-t" role="status"></p><button type="button" class="ybtn" id="ask">Ask for this tool</button></div>
+
+      <details class="kz-soon" id="soon" data-g>
+        <summary>Coming soon</summary>
+        <div class="kz-list">
+          {SOON.map((t) => <div class="kz-t" data-t data-who={t.who} data-find={find(t)}><span class="ic" aria-hidden="true">{t.icon}</span><span class="tx"><b>{t.name}</b><span>{t.line}</span></span><button type="button" class="want" data-req={t.name} aria-label={`I want ${t.name}`}>I want this</button></div>)}
+        </div>
+      </details>
+
+      <p class="kz-priv">🔒 Your work is saved only in your own browser. I see only anonymous counts. Missing something? <button type="button" data-help-open>Ask for a tool</button></p>
     </div>
   </section>
 
   <script>
     import { count } from '../../lib/track';
-    const KEY = 'tools:persona';
-    const show = (p: string | null) => {
-      document.getElementById('who')!.hidden = !!p;
-      document.querySelectorAll<HTMLElement>('[data-list]').forEach((l) => (l.hidden = l.dataset.list !== p));
-      try { if (p) localStorage.setItem(KEY, p); else localStorage.removeItem(KEY); } catch { /* ignore */ }
-      if (p) loadCounts();
-    };
-    document.addEventListener('click', (e) => {
-      const t = e.target as HTMLElement;
-      const b = t.closest<HTMLElement>('[data-p]'); if (b) { show(b.dataset.p!); document.querySelector(`[data-list="${b.dataset.p}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-      if (t.closest('[data-change]')) { show(null); document.getElementById('who')!.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-      const r = t.closest<HTMLElement>('[data-req]');
-      if (r) { // open Help as an 💡 Idea with the tool name filled in
-        try { localStorage.setItem('tools:help-draft', JSON.stringify({ kind: 'idea', body: `I'd use “${r.dataset.req}” — please build it! `, name: '', email: '' })); } catch { /* ignore */ }
-        document.querySelector<HTMLElement>('.foot-help')?.click();
-      }
-    });
-    let p: string | null = null; try { p = localStorage.getItem(KEY); } catch { /* ignore */ }
-    const q = new URLSearchParams(location.search).get('for'); if (q) p = q;
-    show(p && document.querySelector(`[data-list="${p}"]`) ? p : null);
-    // "used N×" — anonymous counts, only for what's on screen
-    const done = new Set<HTMLElement>();
-    function loadCounts() {
-      document.querySelectorAll<HTMLElement>('[data-events]').forEach(async (card) => {
-        if (done.has(card) || card.closest('[hidden]') || !card.dataset.events) return; done.add(card);
-        const n = (await Promise.all(card.dataset.events.split(',').map((ev) => count(ev)))).reduce((a, x) => a + (x?.views ?? 0), 0);
-        const tag = card.querySelector<HTMLElement>('[data-used]');
-        if (tag && n > 0) { tag.textContent = `used ${n.toLocaleString('en-IN')}×`; tag.hidden = false; }
-      });
+    const KEY = 'tools:persona', $ = (id: string) => document.getElementById(id)!, all = [...document.querySelectorAll<HTMLElement>('[data-t]')], q = $('q') as HTMLInputElement, soon = $('soon') as HTMLDetailsElement;
+    let who = 'other', opened = false; // opened: the search opened "Coming soon", not the visitor
+    function show() {
+      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); // a search looks through every tool, whoever is chosen
+      for (const t of all) t.hidden = words.length ? !words.every((w) => t.dataset.find!.includes(w)) : who !== 'other' && !t.dataset.who!.split(' ').includes(who);
+      document.querySelectorAll<HTMLElement>('[data-g]').forEach((g) => (g.hidden = !g.querySelector('[data-t]:not([hidden])')));
+      document.querySelectorAll<HTMLElement>('[data-p]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === who)));
+      if (words.length && !soon.hidden && !soon.open) soon.open = opened = true; else if (!words.length && opened) { soon.open = false; opened = false; }
+      const none = all.every((t) => t.hidden); $('none').hidden = !none; $('none-t').textContent = none ? `No tool for “${q.value.trim()}” yet.` : '';
     }
-    loadCounts();
+    const ask = (name: string) => { // Help opens as an 💡 Idea with the tool's name filled in
+      try { localStorage.setItem('tools:help-draft', JSON.stringify({ kind: 'idea', body: `I'd use “${name}” — please build it! `, name: '', email: '' })); } catch { /* private mode */ }
+      document.querySelector<HTMLElement>('.foot-help')?.click();
+    };
+    q.addEventListener('input', show);
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const t = all.filter((x) => !x.hidden); if (t.length === 1 && !t[0].matches('div')) t[0].click(); else q.blur(); } });
+    $('ask').addEventListener('click', () => ask(q.value.trim()));
+    document.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, p = t.closest<HTMLElement>('[data-p]')?.dataset.p, r = t.closest<HTMLElement>('[data-req]')?.dataset.req;
+      if (p) { who = p; q.value = ''; try { localStorage.setItem(KEY, p); } catch { /* private mode */ } show(); }
+      if (r) ask(r);
+    });
+    let p = new URLSearchParams(location.search).get('for'); try { p ??= localStorage.getItem(KEY); } catch { /* private mode */ }
+    if (p && document.querySelector(`[data-p="${CSS.escape(p)}"]`)) who = p;
+    show();
+    // "used N×": anonymous counts, for the tools on screen first
+    [...document.querySelectorAll<HTMLElement>('[data-events]')].sort((a, b) => Number(a.hidden) - Number(b.hidden)).forEach(async (c) => {
+      const n = (await Promise.all(c.dataset.events!.split(',').map((ev) => count(ev)))).reduce((a, x) => a + (x?.views ?? 0), 0), s = c.querySelector<HTMLElement>('[data-used]')!;
+      if (n > 0) { s.textContent = `used ${n.toLocaleString('en-IN')}×`; s.hidden = false; }
+    });
   </script>
 </Base>
 
 <style>
-  .pt { display: grid; gap: 26px; }
-  .used { position: absolute; top: 12px; right: 14px; font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; color: #6fbf8e; background: rgba(111,191,142,.12); }
-  .used[hidden] { display: none; }
-  .pt-who h2, .pl-head h2 { font: 600 clamp(1.5rem, 4vw, 2rem)/1.1 'Fraunces', serif; margin: 0 0 14px; }
-  .pw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-  .pw { display: grid; justify-items: start; gap: 4px; padding: 18px; border-radius: 20px; border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line)); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; transition: transform .25s, border-color .25s; }
-  .pw:hover { transform: translateY(-3px); border-color: #e8a86a; }
-  .pw-i { font-size: 30px; margin-bottom: 4px; } .pw b { font: 600 1.15rem 'Fraunces', serif; } .pw small { color: var(--muted); font-size: .85rem; }
-  .pt-list[hidden], .pt-who[hidden] { display: none; }
-  .pl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .pl-change, .linkb { border: 0; background: none; color: var(--accent); font: 600 14px 'Inter', sans-serif; cursor: pointer; padding: 0; }
-  .pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-  .tc { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 14px; align-items: start; padding: 18px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; font: inherit; }
-  .tc.live { border-color: color-mix(in srgb, #e8a86a 30%, var(--line)); cursor: pointer; transition: transform .25s, border-color .25s; }
-  .tc.live:hover { text-decoration: none; transform: translateY(-3px); border-color: #e8a86a; }
-  .tc-i { grid-row: span 2; width: 48px; height: 48px; display: grid; place-items: center; font-size: 24px; border-radius: 14px; background: color-mix(in srgb, #e8a86a 10%, var(--bg)); }
-  .tc-t { display: grid; gap: 4px; } .tc-t b { font: 600 1.05rem 'Inter', sans-serif; } .tc-t span { color: var(--muted); font-size: .88rem; line-height: 1.45; }
-  .tc-go { font: 600 13px 'Inter', sans-serif; color: var(--accent); }
-  .tc.soon { opacity: .8; } .tc.soon .tc-i { filter: grayscale(.4); }
-  .tc-req { justify-self: start; border: 1px dashed color-mix(in srgb, #e8a86a 45%, var(--line)); background: none; color: #f0b27a; border-radius: 999px; padding: 6px 12px; font: 600 12px 'Inter', sans-serif; cursor: pointer; }
-  .tc-req:hover { background: color-mix(in srgb, #e8a86a 10%, transparent); }
-  .priv { font-size: .85rem; color: var(--muted); max-width: 680px; }
+  .kz { display: grid; gap: 30px; } .kz [hidden] { display: none !important; }
+  .kz-top { display: grid; gap: 20px; }
+  .kz-search { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 18px; border-radius: 18px; border: 1px solid color-mix(in srgb, #e8a86a 35%, var(--line)); background: var(--surface); }
+  .kz-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .kz-search svg { flex: none; width: 22px; height: 22px; fill: none; stroke: #e8a86a; stroke-width: 2; stroke-linecap: round; }
+  .kz-search input { flex: 1; min-width: 0; min-height: 54px; border: 0; outline: 0; background: none; color: var(--ink); font: 500 17px 'Inter', sans-serif; } .kz-search input::placeholder { color: var(--muted); }
+  .kz h2 { margin: 0 0 12px; font: 600 1.35rem/1.2 'Fraunces', serif; } .kz-who h2 { font-size: 1.1rem; }
+  .kz-who > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kz-who button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+  .kz-who button:hover { border-color: #e8a86a; } .kz-who button[aria-pressed='true'] { background: linear-gradient(135deg, #ffd9a0, #e0703a); border-color: transparent; color: #1a0e08; }
+  .kz-groups { display: grid; gap: 34px; } .kz-g { padding: 0; margin: 0; } .kz-groups:not(:has([data-g]:not([hidden]))) { display: none; }
+  .kz-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .kz-t { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 80px; padding: 14px 16px; border-radius: 20px; border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line)); background: var(--surface); color: var(--ink); text-align: left; font: inherit; }
+  a.kz-t, button.kz-t { cursor: pointer; transition: transform .25s, border-color .25s; } a.kz-t:hover, button.kz-t:hover { text-decoration: none; transform: translateY(-2px); border-color: #e8a86a; }
+  .ic { width: 48px; height: 48px; display: grid; place-items: center; font-size: 24px; border-radius: 14px; background: color-mix(in srgb, #e8a86a 10%, var(--bg)); }
+  .tx { display: grid; gap: 3px; min-width: 0; } .tx b { font: 600 1.02rem/1.3 'Inter', sans-serif; } .tx span { color: var(--muted); font-size: .9rem; line-height: 1.4; } .tx small { font: 600 11px 'JetBrains Mono', monospace; color: #6fbf8e; }
+  .go { font-size: 24px; line-height: 1; color: var(--accent); }
+  .kz-soon { border-top: 1px solid var(--line); } .kz-soon summary { display: flex; align-items: center; justify-content: space-between; min-height: 60px; cursor: pointer; list-style: none; font: 600 1.1rem 'Fraunces', serif; color: var(--muted); } .kz-soon summary::-webkit-details-marker { display: none; } .kz-soon summary::after { content: '+'; font: 400 24px 'Inter', sans-serif; color: var(--accent); } .kz-soon[open] summary::after { content: '–'; }
+  .kz-soon .kz-t { border-style: dashed; border-color: var(--line); background: none; } .want { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, #e8a86a 45%, var(--line)); background: none; color: #f0b27a; font: 600 12px 'Inter', sans-serif; cursor: pointer; } :global(:root[data-theme='light']) .want { color: #9a4b1c; }
+  .kz-none { padding: 26px; text-align: center; border: 1px dashed var(--line); border-radius: 20px; } .kz-none p { margin: 0 0 14px; } .kz-none .ybtn { min-height: 44px; }
+  .kz-priv { margin: 0; max-width: 680px; font-size: .88rem; color: var(--muted); } .kz-priv button { border: 0; background: none; padding: 10px 0; color: var(--accent); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
   @media (max-width: 560px) {
-    .pw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .pw { padding: 14px; } .pw small { font-size: .78rem; }
-    .pl-grid { grid-template-columns: minmax(0, 1fr); }
+    .kz-head.ytool-head { padding-block: 20px 8px; } .kz-head .kicker { margin: 0 0 4px; } .kz-head.ytool-head h1 { font-size: 1.65rem; line-height: 1.15; margin: 0 0 6px; text-wrap: balance; } .kz-head.ytool-head .lead { font-size: .92rem; line-height: 1.45; }
+    .kz { gap: 26px; } .kz-who > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .kz-who button { padding: 0 4px; font-size: 13.5px; }
+    .kz-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   }
 </style>
