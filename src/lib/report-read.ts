@@ -1,52 +1,40 @@
 // Reads a report photo or PDF ON THE DEVICE: nothing is uploaded. Both readers load only when someone picks a file.
-// Photos: Tesseract (files in public/vendor/ocr, about 7 MB, kept by the browser). PDFs: pdf.js text first, picture of the page if it is a scan.
-import { parseReport, score, type Found } from './report-parse';
-import { mergeScans, parseScan, scanScore, type ScanFound } from './scan-parse';
-type Kind<T> = { parse(text: string): T; score(f: T): number; full: number; enough: number; merge?(list: T[]): { best: T; sure: boolean } }; // full = stop looking, enough = a PDF's own text is good enough
-const BMI: Kind<Found> = { parse: parseReport, score, full: 6, enough: 4 }, SCAN: Kind<ScanFound> = { parse: parseScan, score: scanScore, full: 11, enough: 3, merge: mergeScans };
+// Photos: Tesseract (files in public/vendor/ocr, about 7 MB, kept by the browser), guided by src/lib/scan-geo.ts. PDFs: pdf.js text first, picture of the page if it is a scan.
+import { parseReport, type Found } from './report-parse';
+import { parseScan, scanScore, type ScanFound } from './scan-parse';
+import { readPage, type Ocr } from './scan-geo';
+import { cleanGrey } from './scan-clean';
 type Step = (text: string, part?: number) => void;
+type Read = { scan: ScanFound; texts: string[] };
 const DIR = '/vendor/ocr';
 
-// even out shadows and make the text dark on white; turn = quarter turns for a sideways photo
-// fine = bigger letters, and dark and light areas are handled separately (a dark header above light cards)
-function clean(src: CanvasImageSource, w: number, h: number, turn = 0, fine = 0) {
-  const k = fine ? Math.min(Math.max(fine / Math.min(w, h), Math.min(1, 2400 / Math.max(w, h))), Math.sqrt(5e6 / (w * h))) : Math.min(2400 / Math.max(w, h), Math.max(1, 1700 / Math.max(w, h))), W = Math.round(w * k), H = Math.round(h * k), side = turn % 2;
-  const c = document.createElement('canvas'); c.width = side ? H : W; c.height = side ? W : H; const g = c.getContext('2d', { willReadFrequently: true })!;
-  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height / 2); g.rotate((turn * Math.PI) / 2); g.drawImage(src, -W / 2, -H / 2, W, H); g.setTransform(1, 0, 0, 1, 0, 0);
-  const s = document.createElement('canvas'); s.width = Math.max(1, c.width >> 5); s.height = Math.max(1, c.height >> 5); s.getContext('2d')!.drawImage(c, 0, 0, s.width, s.height);
-  const b = document.createElement('canvas'); b.width = c.width; b.height = c.height; const bg = b.getContext('2d', { willReadFrequently: true })!; bg.imageSmoothingQuality = 'high'; bg.drawImage(s, 0, 0, b.width, b.height);
-  const p = g.getImageData(0, 0, c.width, c.height), q = bg.getImageData(0, 0, c.width, c.height).data, d = p.data, lum = (a: Uint8ClampedArray, i: number) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
-  let sum = 0; for (let i = 0; i < q.length; i += 4) sum += lum(q, i); const dark = sum / (q.length / 4) < 105;
-  for (let i = 0; i < d.length; i += 4) { let v = lum(d, i), u = lum(q, i); if (fine ? u < 105 : dark) { v = 255 - v; u = 255 - u; } v = Math.min(255, (v / Math.max(40, u)) * 235); d[i] = d[i + 1] = d[i + 2] = v; }
-  g.putImageData(p, 0, 0); return c;
+// one part of the picture, enlarged and cleaned
+function clean(src: HTMLCanvasElement, r: { x: number; y: number; w: number; h: number }, k: number) {
+  const W = Math.max(8, Math.round(r.w * k)), H = Math.max(8, Math.round(r.h * k)), d = src.getContext('2d')!.getImageData(r.x, r.y, r.w, r.h).data, grey = new Uint8Array(r.w * r.h);
+  for (let i = 0; i < grey.length; i++) grey[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+  const o = cleanGrey(grey, r.w, r.h, W, H), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!, I = g.createImageData(W, H);
+  for (let i = 0; i < o.length; i++) { I.data[i * 4] = I.data[i * 4 + 1] = I.data[i * 4 + 2] = o[i]; I.data[i * 4 + 3] = 255; } g.putImageData(I, 0, 0); return c;
 }
 
-async function ocr<T extends object>(src: CanvasImageSource, w: number, h: number, step: Step, { parse, score, full, merge }: Kind<T>, best = {} as T): Promise<T> {
-  step('Getting the reader ready');
-  const { createWorker, OEM, PSM } = await import('tesseract.js');
-  let on = false, pass = [0, 1]; const worker = await createWorker('eng', OEM.LSTM_ONLY, { workerPath: `${DIR}/worker.min.js`, corePath: `${DIR}/tesseract-core-simd-lstm.wasm.js`, langPath: DIR, workerBlobURL: false, logger: (m: { status: string; progress: number }) => { if (on && m.status === 'recognizing text') step('Reading your report', (pass[0] + m.progress) / pass[1]); } });
-  try {
-    on = true;
-    if (merge) { // a body scan: read it up to five ways and let the readings vote
-      const seen: T[] = [], ways: [number, string, number][] = [[0, PSM.SINGLE_BLOCK, 0], [0, PSM.SINGLE_BLOCK, 1080], [0, PSM.AUTO, 1080], [0, PSM.AUTO, 0], [0, PSM.SINGLE_BLOCK, 760]]; let out = { best, sure: false };
-      const look = async ([turn, psm, fine]: [number, string, number], n: number, all: number) => { pass = [n, all]; await worker.setParameters({ tessedit_pageseg_mode: psm as never }); const f = parse((await worker.recognize(clean(src, w, h, turn, fine))).data.text); if (score(f)) seen.push(f); if (seen.length) out = merge(seen); };
-      for (const [n, way] of ways.entries()) { await look(way, n, ways.length); if (out.sure || (n === 1 && score(out.best) < 2)) break; }
-      if (score(out.best) < 2) for (const turn of [1, 3, 2]) { await look([turn, PSM.SINGLE_BLOCK, 0], turn, 4); if (score(out.best) > 2) { await look([turn, PSM.SINGLE_BLOCK, 1080], 3, 4); break; } }
-      return { ...best, ...out.best };
-    }
-    const tries: [number, string][] = [[0, PSM.SINGLE_BLOCK], [0, PSM.AUTO], [1, PSM.SINGLE_BLOCK], [3, PSM.SINGLE_BLOCK], [2, PSM.SINGLE_BLOCK]];
-    for (const [turn, psm] of tries) {
-      if (turn && score(best) > 1) break; // readable already: no need to try it sideways
-      await worker.setParameters({ tessedit_pageseg_mode: psm as never });
-      const f = parse((await worker.recognize(clean(src, w, h, turn))).data.text);
-      best = score(f) > score(best) ? { ...best, ...f } : { ...f, ...best };
-      if (score(best) >= full) break;
-    }
-    return best;
-  } finally { await worker.terminate(); }
+async function ocr(src: CanvasImageSource, w0: number, h0: number, step: Step): Promise<Read> {
+  step('Getting the reader ready', 0.02);
+  const { createWorker, OEM, PSM } = await import('tesseract.js'), fit = Math.min(1, Math.sqrt(9e6 / (w0 * h0))), w = w0 * fit, h = h0 * fit; // phones limit how big a canvas may be
+  type W = Awaited<ReturnType<typeof createWorker>>; const lanes = Math.max(1, Math.min(4, (navigator.hardwareConcurrency ?? 2) >> 1)) /* readers side by side */, idle: W[] = [], wait: ((w: W) => void)[] = [], all: Promise<W>[] = [];
+  const make = () => { const p = createWorker('eng', OEM.LSTM_ONLY, { workerPath: `${DIR}/worker.min.js`, corePath: DIR, langPath: DIR, workerBlobURL: false }); all.push(p); return p; };
+  const take = async () => idle.pop() ?? (all.length < lanes ? make() : new Promise<W>((r) => wait.push(r))), give = (x: W) => { const n = wait.shift(); if (n) n(x); else idle.push(x); };
+  const size = (turn: number) => { const a = (turn * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return { W: Math.round(w * c + h * s), H: Math.round(w * s + h * c) }; };
+  let held: { turn: number; c: HTMLCanvasElement } | undefined; // the picture, turned; only the last one is kept
+  const turned = (turn: number) => { if (held?.turn === turn) return held.c; const { W, H } = size(turn), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true })!; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.translate(W / 2, H / 2); g.rotate((turn * Math.PI) / 180); g.drawImage(src, -w / 2, -h / 2, w, h); held = { turn, c }; return c; };
+  const read: Ocr['read'] = async ({ block, rect, zoom: k, turn }) => {
+    const { W, H } = size(turn), x0 = Math.floor(rect.x), y0 = Math.floor(rect.y), r = { x: x0, y: y0, w: Math.max(1, Math.min(Math.round(rect.w), W - x0)), h: Math.max(1, Math.min(Math.round(rect.h), H - y0)) };
+    const pic = clean(turned(turn), r, k), x = await take();
+    try { await x.setParameters({ tessedit_pageseg_mode: block ? PSM.SINGLE_BLOCK : PSM.SPARSE_TEXT }); const d = (await x.recognize(pic, {}, { text: true, blocks: true })).data;
+      return { text: d.text, words: (d.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.map((q) => ({ t: q.text, x0: q.bbox.x0 / k + r.x, x1: q.bbox.x1 / k + r.x, y0: q.bbox.y0 / k + r.y, y1: q.bbox.y1 / k + r.y }))))) }; } finally { give(x); }
+  };
+  try { return await readPage({ size, read, lanes }, (p) => step('Reading your report', p)); } finally { for (const p of await Promise.allSettled(all)) if (p.status === 'fulfilled') await p.value.terminate(); }
 }
 
-async function pdf<T extends object>(file: File, step: Step, kind: Kind<T>): Promise<T> {
+async function pdf(file: File, step: Step): Promise<Read> {
   step('Opening the PDF');
   const [lib, url] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.min.mjs') as Promise<typeof import('pdfjs-dist')>, import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]);
   lib.GlobalWorkerOptions.workerSrc = url.default;
@@ -58,16 +46,20 @@ async function pdf<T extends object>(file: File, step: Step, kind: Kind<T>): Pro
       let row: typeof items = []; const flush = () => { if (row.length) rows.push(row.sort((a, b) => a.x - b.x).map((i) => i.s).join(' ')); row = []; };
       for (const i of items) { if (row.length && Math.abs(row[0].y - i.y) > 4) flush(); row.push(i); } flush();
     }
-    const f = kind.parse(rows.join('\n')); if (kind.score(f) >= kind.enough) return f;
-    const page = await doc.getPage(1), v = page.getViewport({ scale: 2 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; // a scanned PDF
-    await page.render({ canvas: c, viewport: v }).promise; return await ocr(c, c.width, c.height, step, kind, f);
+    const text = rows.join('\n'), scan = parseScan(text); if (scanScore(scan) >= 4) return { scan, texts: [text] };
+    const page = await doc.getPage(1), v = page.getViewport({ scale: 2 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; // few numbers in the text: look at the page itself
+    await page.render({ canvas: c, viewport: v }).promise; const r = await ocr(c, c.width, c.height, step); return { scan: { ...scan, ...r.scan }, texts: [text, ...r.texts] };
   } finally { await task.destroy(); }
 }
 
-async function read<T extends object>(file: File, step: Step, kind: Kind<T>): Promise<T> {
-  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return pdf(file, step, kind);
+async function read(file: File, step: Step): Promise<Read> {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return pdf(file, step);
   const img = new Image(), url = URL.createObjectURL(file); img.src = url; // <img> also turns a phone photo the right way up
-  try { await img.decode(); return await ocr(img, img.naturalWidth, img.naturalHeight, step, kind); } finally { URL.revokeObjectURL(url); }
+  try { await img.decode(); return await ocr(img, img.naturalWidth, img.naturalHeight, step); } finally { URL.revokeObjectURL(url); }
 }
-export const readReport = (file: File, step: Step) => read(file, step, BMI); // /tools/bmi/
-export const readScan = (file: File, step: Step) => read(file, step, SCAN); // Gym → Body → Add a scan
+export const readScan = async (file: File, step: Step) => (await read(file, step)).scan; // Gym → Body → Add a scan
+export async function readReport(file: File, step: Step): Promise<Found & { scan: ScanFound }> { // /tools/bmi/
+  const { scan, texts } = await read(file, step), t: Found = {}; for (const x of texts) for (const [k, v] of Object.entries(parseReport(x))) (t as Record<string, unknown>)[k] ??= v;
+  const f: Found & { scan: ScanFound } = { scan }, age = scan.age ?? t.age, sex = scan.sex ?? t.sex, h = scan.height ?? t.h, w = scan.weight ?? t.w, bmi = scan.bmi ?? t.bmi;
+  if (age) f.age = age; if (sex) f.sex = sex; if (w) f.w = w; if (bmi) f.bmi = bmi; if (scan.height || (h && !t.worked)) f.h = h; else if (w && bmi) { f.h = Math.round(Math.sqrt(w / bmi) * 200) / 2; f.worked = true; } return f;
+}

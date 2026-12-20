@@ -1,8 +1,8 @@
 // Gym → Body → "Add a scan": fill the form from photos, screenshots or a PDF of a smart-scale report. Read on the device (src/lib/report-read.ts),
 // nothing is uploaded; pictures are never kept and the numbers stay in memory until he presses "Save scan". fit-app.ts redraws the form, so restoreScan() puts them back.
 import type { ScanFound, ScanKey } from '../lib/scan-parse';
-const NAMES: Record<ScanKey, string> = { weight: 'weight', bmi: 'BMI', fatPct: 'body fat', fatMass: 'fat mass', smm: 'skeletal muscle', lean: 'lean mass', visceral: 'visceral fat', water: 'body water', bmr: 'BMR', bodyAge: 'body age', bone: 'bone mass' };
-const KEYS = Object.keys(NAMES) as ScanKey[];
+import { BODY, bodyName } from '../lib/body-fields';
+const KEYS = BODY.map((f) => f[0]);
 let made = false; // BMI was worked out, not read
 let vals: ScanFound = {}, msg = '', tone = '', part = -1, job = 0; // part: 0…1 while reading
 
@@ -22,6 +22,7 @@ function show() {
 function fill() {
   const f = form(); if (!f) return;
   for (const k of [...KEYS, 'date'] as const) { const v = vals[k], i = f.elements.namedItem(k) as HTMLInputElement | null; if (!i) continue; if (v != null && !(k === 'date' && String(v) > i.max)) { i.value = String(v); i.classList.add('got'); } else if (k !== 'date' && KEYS.some((x) => vals[x] != null)) i.classList.toggle('miss', !i.value && i.required); }
+  f.querySelectorAll<HTMLElement>('[data-more]').forEach((l) => { const i = l.querySelector('input')!; if (i.value) l.hidden = false; }); // extra numbers this report has
 }
 export function clearScan() { job++; made = false; vals = {}; msg = tone = ''; part = -1; }
 export function restoreScan() { // after every redraw
@@ -45,17 +46,18 @@ async function take(files: File[]) {
   } catch (e) { failed = files.length; console.warn('[scan]', e); }
   if (me !== job) return;
   // a second screenshot of the same report adds to the first; a different report replaces it, so two scans never mix
-  const other = (all.date && before.date && all.date !== before.date) || KEYS.some((k) => all[k] != null && before[k] != null && all[k] !== before[k]); delete before.height;
+  const other = (all.date && before.date && all.date !== before.date) || KEYS.some((k) => all[k] != null && before[k] != null && all[k] !== before[k]); delete before.height; delete before.age; delete before.sex;
   if (KEYS.some((k) => all[k] != null)) { if (!other) all = { ...before, ...all }; else { const f = form(); for (const k of KEYS) { const i = f?.elements.namedItem(k) as HTMLInputElement | null; if (i && before[k] != null) i.value = ''; } const d = f?.elements.namedItem('date') as HTMLInputElement | null; if (d && before.date) d.value = d.max; } }
   const last = Number(form()?.dataset.w), doubt = !!(all.weight && last && (all.weight < last * 0.75 || all.weight > last * 1.33)); if (doubt) { delete all.weight; if (all.bmi == null || all.bmi < 14) delete all.bmi; } // far from the last scan = misread, so leave it empty instead of filling a wrong weight
   const h2 = all.height ? (all.height / 100) ** 2 : Number(form()?.dataset.h2); if (all.weight && all.bmi == null && h2 > 1) { all.bmi = Math.round((all.weight / h2) * 10) / 10; made = true; } // same height as the last scan (data-h2 = height in m, squared)
-  const got = KEYS.filter((k) => all[k] != null), miss = KEYS.filter((k) => all[k] == null);
+  const got = KEYS.filter((k) => all[k] != null), miss = (['weight', 'bmi', 'fatPct', 'smm'] as const).filter((k) => all[k] == null);
   if (!got.length) { vals = before; fill(); return say(failed === files.length ? 'Could not read this file. Try a screenshot of the report.' : 'No numbers found. Try a screenshot from the app, or a straight, well-lit photo.', 'bad'); }
   vals = all; fill();
   const off = all.weight && all.fatPct && all.fatMass && Math.abs((all.weight * all.fatPct) / 100 - all.fatMass) > 1;
-  say(`Filled ${got.length} of ${KEYS.length}${all.date ? ', and the date' : ''}.${miss.length ? ` Not found: ${miss.map((k) => NAMES[k]).join(', ')}.` : ''}${made ? ' BMI was worked out from your height.' : ''}${doubt ? ' The weight looked wrong, so it is left empty: please type it.' : ''}${off ? ' Weight, body fat and fat mass do not match each other, so look at those first.' : ''}${all.date ? '' : ' Set the date of the scan.'} Check the numbers, then press Save scan.`, miss.length || off || !all.date ? 'part' : 'ok');
+  say(`Filled ${got.length} numbers${all.date ? ', and the date' : ''}.${miss.length ? ` Not in the report or not readable: ${miss.map(bodyName).join(', ')}.` : ''}${made ? ' BMI was worked out from your height.' : ''}${doubt ? ' The weight looked wrong, so it is left empty: please type it.' : ''}${off ? ' Weight, body fat and fat mass do not match each other, so look at those first.' : ''}${all.date ? '' : ' Set the date of the scan.'} Check the numbers, then press Save scan.`, miss.length || off || !all.date ? 'part' : 'ok');
 }
 
+document.addEventListener('click', (e) => { const m = (e.target as HTMLElement).closest?.<HTMLElement>('[data-scan-more]'); if (m) { form()?.querySelectorAll<HTMLElement>('[data-more]').forEach((l) => (l.hidden = false)); m.hidden = true; } });
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-scan-open]'); if (b) box()?.querySelector<HTMLInputElement>(`[data-scan-in="${b.dataset.scanOpen}"]`)?.click(); });
 document.addEventListener('change', (e) => { const i = e.target as HTMLInputElement; if (!i.matches?.('[data-scan-in]')) return; const files = [...(i.files ?? [])]; i.value = ''; if (files.length) take(files); });
 document.addEventListener('input', (e) => { const i = e.target as HTMLInputElement; if (i.closest?.('form[data-form="scan"]') && i.name) { i.classList.remove('got', 'miss'); const k = i.name as ScanKey; if (msg && KEYS.includes(k)) { if (i.value) vals[k] = Number(i.value); else delete vals[k]; } } });

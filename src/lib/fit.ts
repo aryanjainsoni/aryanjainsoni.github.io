@@ -12,6 +12,7 @@
 export type Scan = {
   date: string; weight: number; fatPct: number; fatMass?: number; smm: number; lean?: number;
   water?: number; visceral?: number; bmi?: number; bone?: number; bmr?: number; bodyAge?: number;
+  muscle?: number; protein?: number; mineral?: number; subfat?: number; waist?: number; whr?: number; obesity?: number; score?: number; // only when the report has them
 };
 export type GoalType = 'recomp' | 'cut' | 'bulk';
 export type Goal = {

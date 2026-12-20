@@ -12,6 +12,8 @@ import * as PR from '../lib/prefs';
 import { WEEK, SUNDAY, type Ex } from '../data/workout';
 import * as S from '../lib/smart';
 import { scanUpload, restoreScan, clearScan } from './scan-upload';
+import { BODY, MAIN } from '../lib/body-fields';
+import type { ScanKey } from '../lib/scan-parse';
 import '../styles/fit.css'; // also needed when Settings loads this on other pages
 
 // ---------------- store ----------------
@@ -71,7 +73,8 @@ let dietDate = TODAY; // Diet tab shows one DATE; its weekday picks the weekly t
 const wdOf = (d: string) => String(F.weekdayIdx(d));
 let editingGoal = false;
 
-const scanOn = (d: string) => { const all = scans(); return [...all].reverse().find((s) => s.date <= d) ?? all[0]; };
+const full = () => scans().filter((s) => s.fatPct && s.smm); // goals and calories need body fat and skeletal muscle; a simpler report still shows in Body
+const scanOn = (d: string) => { const all = full(); return [...all].reverse().find((s) => s.date <= d) ?? all[0]; };
 const kgOn = (d: string) => {
   for (let i = 0; i <= 7; i++) { const w = logOf(F.addDays(d, -i))?.weight; if (w) return w; }
   return scanOn(d)?.weight ?? 65;
@@ -178,7 +181,7 @@ function spark(pts: { x: string; y: number }[], planPts: { x: string; y: number 
 
 // ---------------- TODAY ----------------
 function renderToday(root: HTMLElement) {
-  if (!scans().length) return (root.innerHTML = locked('Today’s targets', 'Add a body scan and set a goal — then this page tells you exactly what to eat, walk and burn today, and rebalances when a day goes off-plan.'));
+  if (!full().length) return (root.innerHTML = locked('Today’s targets', 'Add a body scan with body fat and skeletal muscle and set a goal — then this page tells you exactly what to eat, walk and burn today, and rebalances when a day goes off-plan.'));
   const P = plan(view);
   if (!P) return (root.innerHTML = `<div class="card f-lock"><p class="label">One step left</p><h2>Set your goal first.</h2><p class="lead">Targets come from your goal. It takes a minute.</p><button class="btn primary" data-act="go-plan">Set goal →</button></div>`);
   const { g, t, L, base } = P, log = logOf(view) ?? { date: view }, food = eatenOn(view), steps = stepsOn(view);
@@ -464,7 +467,7 @@ function sleepCard() {
 
 // ---------------- PLAN ----------------
 function renderPlan(root: HTMLElement) {
-  const all = scans();
+  const all = full();
   if (!all.length) return (root.innerHTML = locked('Your 90-day plan', 'Goals are built from your latest body scan — realistic, safe, and split into 30-day phases.'));
   const s = all[all.length - 1], g = goal();
   if (!g || editingGoal) return renderGoalForm(root, s, g);
@@ -512,7 +515,7 @@ function renderPlan(root: HTMLElement) {
     <p class="fine">Why incline walking: low impact, easy to recover from (doesn’t steal from leg day) and doable daily. Fat loss itself comes from the weekly calorie balance — the walk just makes that balance easier.</p></details>` : ''}
   ${NOTE}`;
 }
-const s0 = (g: Goal) => { const all = scans(); return [...all].reverse().find((x) => x.date <= g.start) ?? all[all.length - 1]; };
+const s0 = (g: Goal) => { const all = full(); return [...all].reverse().find((x) => x.date <= g.start) ?? all[all.length - 1]; };
 const delta = (label: string, a: number, b: number, unit: string) => `<div><p class="label">${label}</p><p class="f-ab"><span>${n1(a)}</span><i>→</i><b>${n1(b)}${unit}</b></p><p class="fine">${b - a >= 0 ? '+' : '−'}${n1(Math.abs(b - a))}${unit}</p></div>`;
 
 function renderGoalForm(root: HTMLElement, s: Scan, g: Goal | null) {
@@ -547,7 +550,7 @@ function readGoal(form: HTMLFormElement): Goal {
 }
 function checkGoal(root: HTMLElement) {
   const form = $('form[data-form="goal"]', root) as HTMLFormElement | null; if (!form) return;
-  const g = readGoal(form), s = scans().at(-1)!, ul = $('[data-issues]', form)!;
+  const g = readGoal(form), s = full().at(-1)!, ul = $('[data-issues]', form)!;
   const issues = g.targetWeight && g.targetFatPct ? F.validateGoal(g, s) : [];
   const m = g.targetWeight ? F.goalMath(g, s) : null;
   ul.innerHTML = issues.map((i) => `<li class="${i.level}">${esc(i.msg)}</li>`).join('') + (m ? `<li class="info">Implies fat ${m.dFat >= 0 ? '+' : ''}${n1(m.dFat)} kg · lean ${m.dLean >= 0 ? '+' : ''}${n1(m.dLean)} kg · ${m.balance >= 0 ? '+' : ''}${n0(m.balance)} kcal/day vs maintenance</li>` : '');
@@ -703,38 +706,31 @@ function renderDiet(root: HTMLElement) {
 }
 
 // ---------------- BODY ----------------
-const FIELDS: [keyof Scan, string, string, boolean | null][] = [
-  // key, label, unit, lowerIsBetter (null = neutral)
-  ['weight', 'Weight', 'kg', null], ['bmi', 'BMI', '', false], ['fatPct', 'Body fat', '%', true], ['fatMass', 'Fat mass', 'kg', true],
-  ['smm', 'Skeletal muscle', 'kg', false], ['lean', 'Lean mass', 'kg', false], ['visceral', 'Visceral fat', 'lv', true], ['water', 'Body water', '%', false],
-  ['bmr', 'BMR', 'kcal', false], ['bodyAge', 'Body age', 'y', true], ['bone', 'Bone mass', 'kg', false],
-];
+const FIELDS = BODY, MAIN4: ScanKey[] = ['weight', 'fatPct', 'smm', 'fatMass'];
 function renderBody(root: HTMLElement) {
-  const all = scans(), last = all.at(-1), first = all[0];
+  const all = scans().map((x) => (x.fatMass == null && x.fatPct ? { ...x, fatMass: F.fatMassOf(x) } : x)), last = all.at(-1);
   const form = `<details class="card f-add" ${all.length ? '' : 'open'}><summary><span class="label">Add a scan</span><span>Upload your report, or type the numbers</span></summary>
     ${scanUpload}
     <form data-form="scan" class="f-grid4" data-w="${last?.weight ?? ''}" data-h2="${((b) => (b ? b.weight / b.bmi! : ''))(all.filter((x) => x.bmi).at(-1))}">
       <label class="f-in"><input type="date" name="date" value="${TODAY}" max="${TODAY}" required><span>date</span></label>
-      ${FIELDS.map(([k, l, u]) => `<label class="f-in"><input type="number" inputmode="decimal" step="0.01" min="0" name="${k}" ${['weight', 'fatPct', 'smm'].includes(k) ? 'required' : ''} placeholder="—"><span>${l.toLowerCase()}${u ? ' ' + u : ''}</span></label>`).join('')}
+      ${FIELDS.map(([k, l, u]) => `<label class="f-in"${MAIN.includes(k) ? '' : ' data-more hidden'}><input type="number" inputmode="decimal" step="0.01" min="0" name="${k}" ${k === 'weight' ? 'required' : ''} placeholder="—"><span>${l.toLowerCase()}${u ? ' ' + u : ''}</span></label>`).join('')}
+      <button type="button" class="btn ghost sm" data-scan-more>+ More numbers</button>
       <button class="btn primary" data-act="add-scan">Save scan</button>
     </form></details>`;
   const data = `<div class="card f-data"><div><p class="label">Backups &amp; security</p><p class="fine">Export / import, fingerprint, recovery key, passcode and lock now live in Settings.</p></div>
     <button type="button" class="btn ghost sm" data-open-settings>⚙ Open settings</button></div>`;
   if (!last) return (root.innerHTML = locked('Body reports', 'Scan history, trends and progress since your first measurement.', false) + form + data);
-  const dAgo = F.diffDays(last.date, TODAY);
+  const dAgo = F.diffDays(last.date, TODAY), cols = FIELDS.filter(([k]) => all.some((x) => x[k] != null)); // only what his reports really have
   root.innerHTML = `
   <div class="f-dayhead"><div><p class="label">Latest scan · ${fmtD(last.date, { day: 'numeric', month: 'long', year: 'numeric' })}${dAgo > 14 ? ` · ${dAgo} days ago — time for a new one` : ''}</p><h2>Body, <em>measured.</em></h2></div></div>
-  <div class="f-stats">${FIELDS.filter(([k]) => last[k] != null).map(([k, l, u, low]) => { const val = (x: Scan) => (k === 'fatMass' ? F.fatMassOf(x) : (x[k] as number | undefined)); const a = val(first), b = val(last)!; const d = a != null && first !== last ? b - a : 0; const good = d === 0 || low === null ? '' : (d < 0) === low ? 'good' : 'bad';
+  <div class="f-stats">${FIELDS.filter(([k]) => last[k] != null).map(([k, l, u, low]) => { const val = (x: Scan) => x[k] as number | undefined; const a = val(all.find((x) => x[k] != null)!), b = val(last)!; const d = a != null ? b - a : 0; const had = all.find((x) => x[k] != null)!; const good = d === 0 || low === null ? '' : (d < 0) === low ? 'good' : 'bad';
     const kg = u === 'kg', cv = (x: number) => (kg ? PR.wOut(x) : x), uu = kg ? PR.wUnit() : u;
-    return `<div class="f-stat"><p class="label">${l}</p><b>${n1(cv(b))}<small>${uu}</small></b>${d ? `<span class="${good}">${d > 0 ? '↑' : '↓'} ${n1(Math.abs(cv(d)))} since ${fmtD(first.date, { month: 'short', year: '2-digit' })}</span>` : '<span>&nbsp;</span>'}</div>`; }).join('')}</div>
+    return `<div class="f-stat"><p class="label">${l}</p><b>${n1(cv(b))}<small>${uu}</small></b>${d ? `<span class="${good}">${d > 0 ? '↑' : '↓'} ${n1(Math.abs(cv(d)))} since ${fmtD(had.date, { month: 'short', year: '2-digit' })}</span>` : '<span>&nbsp;</span>'}</div>`; }).join('')}</div>
   <div class="f-sparks">
-    <div class="card">${spark(all.map((x) => ({ x: x.date, y: PR.wOut(x.weight) })), [], WU(), 'Weight')}</div>
-    <div class="card">${spark(all.map((x) => ({ x: x.date, y: x.fatPct })), [], '%', 'Body fat')}</div>
-    <div class="card">${spark(all.map((x) => ({ x: x.date, y: PR.wOut(x.smm) })), [], WU(), 'Skeletal muscle')}</div>
-    <div class="card">${spark(all.map((x) => ({ x: x.date, y: PR.wOut(F.fatMassOf(x)) })), [], WU(), 'Fat mass')}</div>
+    ${FIELDS.filter(([k]) => last[k] != null || MAIN4.includes(k)).map(([k, l, u]) => { const pts = all.filter((x) => x[k] != null).map((x) => ({ x: x.date, y: u === 'kg' ? PR.wOut(x[k]!) : x[k]! })); return pts.length && (pts.length > 1 || MAIN4.includes(k)) ? `<div class="card">${spark(pts, [], u === 'kg' ? WU() : u === '%' || !u ? u : ' ' + u, l)}</div>` : ''; }).join('')}
   </div>
-  <div class="card f-hist"><p class="label">History</p><div class="f-tbl"><table><thead><tr><th>Date</th><th>Weight ${PR.wUnit()}</th><th>Fat %</th><th>Fat ${PR.wUnit()}</th><th>SMM</th><th>Water</th><th></th></tr></thead><tbody>
-    ${[...all].reverse().map((x) => `<tr><td>${fmtD(x.date, { day: 'numeric', month: 'short', year: '2-digit' })}</td><td>${wv(x.weight)}</td><td>${n1(x.fatPct)}</td><td>${wv(F.fatMassOf(x))}</td><td>${wv(x.smm)}</td><td>${x.water != null ? n1(x.water) : '—'}</td><td><button class="f-x" data-act="del-scan" data-d="${x.date}" aria-label="Delete scan ${x.date}">×</button></td></tr>`).join('')}
+  <div class="card f-hist"><p class="label">History</p><div class="f-tbl"><table><thead><tr><th>Date</th>${cols.map(([, l, u]) => `<th>${l}${u ? ' ' + (u === 'kg' ? PR.wUnit() : u) : ''}</th>`).join('')}<th></th></tr></thead><tbody>
+    ${[...all].reverse().map((x) => `<tr><td>${fmtD(x.date, { day: 'numeric', month: 'short', year: '2-digit' })}</td>${cols.map(([k, , u]) => `<td>${x[k] == null ? '—' : u === 'kg' ? wv(x[k]!) : k === 'whr' ? x[k] : n1(x[k]!)}</td>`).join('')}<td><button class="f-x" data-act="del-scan" data-d="${x.date}" aria-label="Delete scan ${x.date}">×</button></td></tr>`).join('')}
   </tbody></table></div></div>
   ${form}${data}`;
 }
@@ -1161,18 +1157,19 @@ document.addEventListener('click', (e) => {
   else if (a === 'edit-goal') { editingGoal = true; render(); }
   else if (a === 'cancel-goal') { editingGoal = false; render(); }
   else if (a === 'suggest') {
-    e.preventDefault(); const form = el.closest('form') as HTMLFormElement, cur = readGoal(form), s = scans().at(-1)!;
+    e.preventDefault(); const form = el.closest('form') as HTMLFormElement, cur = readGoal(form), s = full().at(-1)!;
     const sg = F.suggestGoal(s, cur.type, cur.start, cur.days);
     (['targetWeight', 'targetFatPct', 'targetSmm', 'cardioMin', 'cardioGrade'] as const).forEach((k) => ((form.elements.namedItem(k) as HTMLInputElement).value = String(sg[k])));
     checkGoal(roots.plan!);
   } else if (a === 'save-goal') {
     e.preventDefault(); const g = readGoal(el.closest('form') as HTMLFormElement);
-    if (F.validateGoal(g, scans().at(-1)!).some((i) => i.level === 'error')) return;
+    if (F.validateGoal(g, full().at(-1)!).some((i) => i.level === 'error')) return;
     editingGoal = false; set(K.week, undefined); put(K.goal, g);
   } else if (a === 'add-scan') {
     e.preventDefault(); const form = el.closest('form') as HTMLFormElement; if (!form.reportValidity()) return;
     const f = new FormData(form), s: Scan = { date: String(f.get('date')), weight: 0, fatPct: 0, smm: 0 };
-    FIELDS.forEach(([k]) => { const v = num(f.get(k as string)); if (v != null) (s as Record<string, unknown>)[k] = v; });
+    FIELDS.forEach(([k]) => { const v = num(f.get(k)); if (v != null) (s as Record<string, unknown>)[k] = v; });
+    if (!s.fatPct) { if (s.fatMass && s.weight) s.fatPct = Math.round((s.fatMass / s.weight) * 1000) / 10; else delete (s as Partial<Scan>).fatPct; } if (!s.smm) delete (s as Partial<Scan>).smm;
     clearScan(); put(K.scans, [...scans().filter((x) => x.date !== s.date), s]);
   } else if (a === 'del-scan') { if (confirm(`Delete the scan from ${el.dataset.d}?`)) put(K.scans, scans().filter((x) => x.date !== el.dataset.d)); }
   else if (a === 'export') exportData();
