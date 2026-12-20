@@ -1,0 +1,60 @@
+// Reads a report photo or PDF ON THE DEVICE: nothing is uploaded. Both readers load only when someone picks a file.
+// Photos: Tesseract (files in public/vendor/ocr, about 7 MB, kept by the browser). PDFs: pdf.js text first, picture of the page if it is a scan.
+import { parseReport, score, type Found } from './report-parse';
+type Step = (text: string, part?: number) => void;
+const DIR = '/vendor/ocr';
+
+// even out shadows and make the text dark on white; turn = quarter turns for a sideways photo
+function clean(src: CanvasImageSource, w: number, h: number, turn = 0) {
+  const k = Math.min(2400 / Math.max(w, h), Math.max(1, 1700 / Math.max(w, h))), W = Math.round(w * k), H = Math.round(h * k), side = turn % 2;
+  const c = document.createElement('canvas'); c.width = side ? H : W; c.height = side ? W : H; const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height / 2); g.rotate((turn * Math.PI) / 2); g.drawImage(src, -W / 2, -H / 2, W, H); g.setTransform(1, 0, 0, 1, 0, 0);
+  const s = document.createElement('canvas'); s.width = Math.max(1, c.width >> 5); s.height = Math.max(1, c.height >> 5); s.getContext('2d')!.drawImage(c, 0, 0, s.width, s.height);
+  const b = document.createElement('canvas'); b.width = c.width; b.height = c.height; const bg = b.getContext('2d', { willReadFrequently: true })!; bg.imageSmoothingQuality = 'high'; bg.drawImage(s, 0, 0, b.width, b.height);
+  const p = g.getImageData(0, 0, c.width, c.height), q = bg.getImageData(0, 0, c.width, c.height).data, d = p.data, lum = (a: Uint8ClampedArray, i: number) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
+  let sum = 0; for (let i = 0; i < q.length; i += 4) sum += lum(q, i); const dark = sum / (q.length / 4) < 105;
+  for (let i = 0; i < d.length; i += 4) { let v = lum(d, i), u = lum(q, i); if (dark) { v = 255 - v; u = 255 - u; } v = Math.min(255, (v / Math.max(40, u)) * 235); d[i] = d[i + 1] = d[i + 2] = v; }
+  g.putImageData(p, 0, 0); return c;
+}
+
+async function ocr(src: CanvasImageSource, w: number, h: number, step: Step, best: Found = {}): Promise<Found> {
+  step('Getting the reader ready');
+  const { createWorker, OEM, PSM } = await import('tesseract.js');
+  let on = false; const worker = await createWorker('eng', OEM.LSTM_ONLY, { workerPath: `${DIR}/worker.min.js`, corePath: `${DIR}/tesseract-core-simd-lstm.wasm.js`, langPath: DIR, workerBlobURL: false, logger: (m: { status: string; progress: number }) => { if (on && m.status === 'recognizing text') step('Reading your report', m.progress); } });
+  try {
+    on = true;
+    const tries: [number, string][] = [[0, PSM.SINGLE_BLOCK], [0, PSM.AUTO], [1, PSM.SINGLE_BLOCK], [3, PSM.SINGLE_BLOCK], [2, PSM.SINGLE_BLOCK]];
+    for (const [turn, psm] of tries) {
+      if (turn && score(best) > 1) break; // readable already: no need to try it sideways
+      await worker.setParameters({ tessedit_pageseg_mode: psm as never });
+      const f = parseReport((await worker.recognize(clean(src, w, h, turn))).data.text);
+      best = score(f) > score(best) ? { ...best, ...f } : { ...f, ...best };
+      if (score(best) >= 6) break;
+    }
+    return best;
+  } finally { await worker.terminate(); }
+}
+
+async function pdf(file: File, step: Step): Promise<Found> {
+  step('Opening the PDF');
+  const [lib, url] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.min.mjs') as Promise<typeof import('pdfjs-dist')>, import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]);
+  lib.GlobalWorkerOptions.workerSrc = url.default;
+  const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false } as never), doc = await task.promise;
+  try {
+    const rows: string[] = [];
+    for (let n = 1; n <= Math.min(3, doc.numPages); n++) {
+      const items = (await (await doc.getPage(n)).getTextContent()).items.flatMap((i) => ('str' in i && i.str.trim() ? [{ s: i.str, x: i.transform[4] as number, y: i.transform[5] as number }] : [])).sort((a, b) => b.y - a.y);
+      let row: typeof items = []; const flush = () => { if (row.length) rows.push(row.sort((a, b) => a.x - b.x).map((i) => i.s).join(' ')); row = []; };
+      for (const i of items) { if (row.length && Math.abs(row[0].y - i.y) > 4) flush(); row.push(i); } flush();
+    }
+    const f = parseReport(rows.join('\n')); if (score(f) >= 4) return f;
+    const page = await doc.getPage(1), v = page.getViewport({ scale: 2 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; // a scanned PDF
+    await page.render({ canvas: c, viewport: v }).promise; return await ocr(c, c.width, c.height, step, f);
+  } finally { await task.destroy(); }
+}
+
+export async function readReport(file: File, step: Step): Promise<Found> {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return pdf(file, step);
+  const img = new Image(), url = URL.createObjectURL(file); img.src = url; // <img> also turns a phone photo the right way up
+  try { await img.decode(); return await ocr(img, img.naturalWidth, img.naturalHeight, step); } finally { URL.revokeObjectURL(url); }
+}
