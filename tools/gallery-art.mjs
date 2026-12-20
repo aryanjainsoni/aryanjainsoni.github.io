@@ -10,6 +10,9 @@ for (const a of LIST) {
   const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><defs><radialGradient id="g"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="${n}" height="${n}" fill="url(#g)"/></svg>`);
   const patch = await sharp(f).extract({ left: x - r + a.from[0], top: y - r + a.from[1], width: n, height: n }).ensureAlpha().composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
   const whole = await sharp(f).composite([{ input: patch, left: x - r, top: y - r }]).png().toBuffer();
-  const out = await sharp(whole).extract({ left: 0, top: 0, width: m.width - (a.cropRight || 0), height: m.height }).removeAlpha().resize({ width: 1400, height: 1800, fit: 'inside' }).webp({ quality: 86 }).toFile(`public/images/gallery/art/${a.id}.webp`);
-  console.log(a.id, out.width, out.height, out.size >> 10, 'KB');
+  const art = await sharp(whole).extract({ left: 0, top: 0, width: m.width - (a.cropRight || 0), height: m.height }).removeAlpha().png().toBuffer();
+  // <id>.webp hangs in the hall (a touch of sharpening makes up for the shrinking); <id>-full.webp has every pixel, for close-up and "Full size"
+  const out = await sharp(art).resize({ width: 1400, height: 1800, fit: 'inside' }).sharpen({ sigma: 0.6 }).webp({ quality: 88, smartSubsample: true }).toFile(`public/images/gallery/art/${a.id}.webp`);
+  const full = await sharp(art).webp({ quality: 92, smartSubsample: true }).toFile(`public/images/gallery/art/${a.id}-full.webp`);
+  console.log(a.id, out.width, out.height, out.size >> 10, 'KB · full', full.width, full.height, full.size >> 10, 'KB');
 }

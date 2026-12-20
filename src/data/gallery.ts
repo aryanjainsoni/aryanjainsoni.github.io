@@ -2,12 +2,12 @@
 // Add a drawing: master into ~/Documents/Ascent_Gallery/drawings, a line in tools/gallery-art.mjs (makes public/images/gallery/art/<id>.webp),
 // then an entry in ART (w/h = pixel size). First ones hang nearest the door. Titles are chosen together with Aryan;
 // year, medium and age come only from him (leave them out until he tells them).
-export type Art = { id: string; title: string; year?: string; medium?: string; age?: string; story?: string; src: string; w: number; h: number; empty?: boolean };
+export type Art = { id: string; title: string; year?: string; medium?: string; age?: string; story?: string; src: string; full?: string; w: number; h: number; empty?: boolean }; // full = every pixel, loaded for the close-up
 const pic = (id: string) => `/images/gallery/art/${id}.webp`;
 
 export const ART: Art[] = [
-  { id: 'crimson-moon', title: 'Crimson Moon', story: 'A reindeer leaps across a glowing red sky, caught for a second in front of the moon, while snow settles on a quiet blue hill.', src: pic('crimson-moon'), w: 1161, h: 1800 },
-  { id: 'quiet-in-red', title: 'Quiet in Red', story: 'A woman folds her arms around herself and turns her face away. Only black, white and the red of her saree; the edges drip and splinter around her.', src: pic('quiet-in-red'), w: 1350, h: 1800 },
+  { id: 'crimson-moon', title: 'Crimson Moon', story: 'A reindeer leaps across a glowing red sky, caught for a second in front of the moon, while snow settles on a quiet blue hill.', src: pic('crimson-moon'), full: pic('crimson-moon-full'), w: 1161, h: 1800 },
+  { id: 'quiet-in-red', title: 'Quiet in Red', story: 'A woman folds her arms around herself and turns her face away. Only black, white and the red of her saree; the edges drip and splinter around her.', src: pic('quiet-in-red'), full: pic('quiet-in-red-full'), w: 1350, h: 1800 },
 ];
 
 // frames that are still waiting: a blank canvas, so nothing here can be mistaken for a drawing of his

@@ -16,7 +16,7 @@ import { gallery, ART } from '../data/gallery';
     <div class="cs-hud"><button type="button" data-cs-eyes aria-pressed="false" hidden>My eyes</button><button type="button" data-cs-tour aria-pressed="false">Guided tour</button><a href="#all-works">All works</a></div>
     <div class="cs-stick" data-cs-stick aria-hidden="true"><i></i></div>
     <aside class="cs-card" data-cs-card hidden aria-live="polite"><p class="cs-n" data-cs-n></p><h2 data-cs-title></h2><p class="cs-meta" data-cs-meta></p><p class="cs-story" data-cs-story></p>
-      <div class="cs-act"><button type="button" data-cs-prev aria-label="Previous painting">←</button><button type="button" data-cs-next aria-label="Next painting">→</button><button type="button" class="cs-x" data-cs-close>Step back</button></div></aside>
+      <div class="cs-act"><button type="button" data-cs-prev aria-label="Previous painting">←</button><button type="button" data-cs-next aria-label="Next painting">→</button><button type="button" data-cs-full>Full size</button><button type="button" class="cs-x" data-cs-close>Step back</button></div></aside>
   </section>
 
   <section class="cs-all wrap" id="all-works">
@@ -26,7 +26,7 @@ import { gallery, ART } from '../data/gallery';
       <li><button type="button" data-cs-open={i}><span class="fr"><img src={a.src} alt={`${a.title}, drawing by Aryan Jain`} width={a.w} height={a.h} loading="lazy" decoding="async" /></span><b>{a.title}</b><small>{[a.year, a.medium].filter(Boolean).join(' · ')}</small></button></li>
     ))}</ul>
   </section>
-  <dialog class="cs-flat" data-cs-flat aria-label="Artwork"><img alt="" data-cs-flat-img /><p data-cs-flat-t></p><button type="button" data-cs-flat-x>Close</button></dialog>
+  <dialog class="cs-flat" data-cs-flat aria-label="Artwork"><div class="cs-zoom" data-cs-zoom><img alt="" data-cs-flat-img /></div><div class="cs-bar"><p data-cs-flat-t></p><button type="button" data-cs-flat-z>Zoom in</button><button type="button" data-cs-flat-x>Close</button></div></dialog>
 </Base>
 
 <script>
@@ -47,15 +47,21 @@ import { gallery, ART } from '../data/gallery';
   const label = (i: number | null) => {
     cs.classList.toggle('viewing', i != null); card.hidden = i == null;
     if (i == null) { if (pushed) { pushed = false; history.back(); } return; }
-    cur = i; const a = gallery[i]; $('[data-cs-n]').textContent = a.empty ? 'Empty frame' : `${i + 1} / ${real}`; $('[data-cs-title]').textContent = a.title;
+    cur = i; const a = gallery[i]; $('[data-cs-full]').hidden = !!a.empty; $('[data-cs-n]').textContent = a.empty ? 'Empty frame' : `${i + 1} / ${real}`; $('[data-cs-title]').textContent = a.title;
     $('[data-cs-meta]').textContent = [a.year, a.medium, a.age].filter(Boolean).join(' · '); $('[data-cs-story]').textContent = a.story || '';
     if (!pushed) { pushed = true; history.pushState({ art: 1 }, ''); } // the phone's Back button steps away from the painting
   };
   addEventListener('popstate', () => { if (pushed) { pushed = false; m?.close(); } });
   const open = (i: number) => {
     if (m) { cs.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'end' }); m.view(i); return; }
-    const a = gallery[i]; const im = $<HTMLImageElement>('[data-cs-flat-img]'); im.src = a.src; im.alt = a.title; $('[data-cs-flat-t]').textContent = [a.title, a.year, a.medium].filter(Boolean).join(' · '); flat.showModal();
+    fullSize(i);
   };
+  // the drawing alone, as sharp as the original photo; tap it to zoom in and move around
+  const zoom = $('[data-cs-zoom]'), im = $<HTMLImageElement>('[data-cs-flat-img]'), zoomB = $('[data-cs-flat-z]');
+  function big(on: boolean, fx = 0.5, fy = 0.5) { zoom.classList.toggle('big', on); zoomB.textContent = on ? 'Zoom out' : 'Zoom in'; im.style.width = on ? `${Math.max(im.naturalWidth / Math.min(devicePixelRatio || 1, 2), im.clientWidth * 2.2)}px` : ''; if (on) zoom.scrollTo({ left: im.offsetWidth * fx - zoom.clientWidth / 2, top: im.offsetHeight * fy - zoom.clientHeight / 2 }); }
+  function fullSize(i: number) { const a = gallery[i]; m?.tour(false); big(false); im.src = a.full || a.src; im.width = a.w; im.height = a.h; im.alt = `${a.title}, drawing by Aryan Jain`; $('[data-cs-flat-t]').textContent = [a.title, a.year, a.medium].filter(Boolean).join(' · '); flat.showModal(); }
+  im.addEventListener('click', (e) => { const r = im.getBoundingClientRect(); big(!zoom.classList.contains('big'), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+  zoomB.addEventListener('click', () => big(!zoom.classList.contains('big'))); $('[data-cs-full]').addEventListener('click', () => fullSize(cur));
   document.querySelectorAll<HTMLElement>('[data-cs-open]').forEach((b) => b.addEventListener('click', () => open(Number(b.dataset.csOpen))));
   $('[data-cs-flat-x]').addEventListener('click', () => flat.close());
   const step = (d: number) => { m?.tour(false); m?.view((cur + d + real) % real); };
@@ -104,7 +110,7 @@ import { gallery, ART } from '../data/gallery';
   .cs-hud [hidden] { display: none; }
   .cs-hud button, .cs-hud a, .cs-act button { min-height: 42px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid rgba(227,177,99,.45); background: rgba(14,9,6,.82); color: #f3e0bb; font: 600 13.5px 'Inter', sans-serif; text-decoration: none; cursor: pointer; }
   .cs-hud button:hover, .cs-hud a:hover, .cs-act button:hover, .cs-hud [aria-pressed='true'] { background: #3a2512; border-color: var(--gold); }
-  .cs-card { position: absolute; right: clamp(18px, 5vw, 80px); top: 50%; transform: translateY(-50%); width: min(310px, 30vw); padding: 24px; border-radius: 4px; background: #efe7d6; color: #2a1d12; animation: cs-in .6s .5s both; } .cs-card[hidden] { display: none; }
+  .cs-card { position: absolute; right: clamp(18px, 5vw, 80px); top: 50%; transform: translateY(-50%); width: min(372px, 30vw); padding: 24px; border-radius: 4px; background: #efe7d6; color: #2a1d12; animation: cs-in .6s .5s both; } .cs-card[hidden] { display: none; }
   @keyframes cs-in { from { opacity: 0; translate: 16px 0; } }
   .cs-n { margin: 0 0 8px; font: 500 13px 'Inter', sans-serif; color: #7a5a30; font-variant-numeric: tabular-nums; } .cs-card h2 { margin: 0 0 6px; font: 600 27px/1.15 'Fraunces', serif; color: #2a1d12; } .cs-meta { margin: 0 0 12px; font-size: 14px; color: #6b5338; } .cs-story { margin: 0 0 18px; font-size: 15px; line-height: 1.55; }
   .cs-act { display: flex; gap: 8px; flex-wrap: wrap; } .cs-act button { background: #2a1d12; }
@@ -120,6 +126,10 @@ import { gallery, ART } from '../data/gallery';
   .cs-all ul { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 30px 22px; align-items: end; }
   .cs-all li button { display: grid; gap: 4px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; } .cs-all small { color: var(--muted); font-size: 13px; }
   .cs-all .fr { display: block; margin-bottom: 8px; padding: 12px; background: #efe9dc; border: 6px solid #151210; outline: 1px solid #c39a4e; outline-offset: -8px; } .cs-all img { display: block; width: 100%; height: auto; }
-  .cs-flat { border: 0; padding: 18px; background: #efe9dc; color: #2a1d12; max-width: 92vw; } .cs-flat::backdrop { background: rgba(0,0,0,.85); } .cs-flat img { display: block; max-width: 100%; max-height: 74vh; height: auto; margin: auto; }
+  .cs-act [hidden] { display: none; }
+  .cs-flat { border: 0; padding: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; background: #0b0806; color: #f3e0bb; overflow: hidden; } .cs-flat[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; } .cs-flat::backdrop { background: #0b0806; }
+  .cs-zoom { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 18px; overflow: hidden; } .cs-zoom img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 110px); cursor: zoom-in; box-shadow: 0 18px 60px rgba(0,0,0,.6); }
+  .cs-zoom.big { display: block; padding: 0; overflow: auto; } .cs-zoom.big img { max-width: none; max-height: none; margin: auto; cursor: zoom-out; }
+  .cs-bar { display: flex; align-items: center; gap: 8px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(227,177,99,.25); } .cs-bar p { flex: 1; margin: 0; font: 600 17px 'Fraunces', serif; } .cs-bar button { min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(227,177,99,.45); background: rgba(14,9,6,.82); color: #f3e0bb; font: 600 13.5px 'Inter', sans-serif; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .cs-card { animation: none; } }
 </style>

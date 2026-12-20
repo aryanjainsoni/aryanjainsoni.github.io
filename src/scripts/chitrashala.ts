@@ -25,7 +25,7 @@ const glow = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry:
 export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: { calm: boolean; who: Who | 'none' }): Promise<Museum> {
   const small = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  let ratio = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
+  const crisp = Math.min(devicePixelRatio || 1, 2); let ratio = Math.min(crisp, small ? 1.5 : 1.75), still4 = false; const least = small ? 1 : Math.min(crisp, 1.25); // still4: standing in front of a drawing → every pixel of the screen, whatever the walking quality is
   renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
   host.append(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070504); scene.fog = new THREE.Fog(0x070504, 10, 38);
@@ -141,21 +141,33 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
 
   // ---------- paintings: slim black frame, brass line, off-white mat ----------
   const spots: Spot[] = [], pick: THREE.Object3D[] = [];
-  const black = new THREE.MeshStandardMaterial({ color: 0x14110f, roughness: 0.55, emissive: 0x0b0908 });
-  const mat = new THREE.MeshBasicMaterial({ color: 0xb9b1a1 });
-  const ring = (w: number, h: number, t: number, d: number) => { const s = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => new THREE.Vector2(x, y))), a = w / 2 - t, b = h / 2 - t; s.holes.push(new THREE.Path([[-a, -b], [-a, b], [a, b], [a, -b]].map(([x, y]) => new THREE.Vector2(x, y)))); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); };
+  const black = new THREE.MeshStandardMaterial({ color: 0x0d0b0a, roughness: 0.42, metalness: 0.1, emissive: 0x060504 });
+  // the off-white mount: soft shadow from the frame around its edge and a bevelled cut around the picture
+  const mounts = new Map<string, THREE.Material>();
+  const mount = (W: number, H: number, w: number, h: number, big: boolean) => { const id = [W, H, w, h].map((x) => x.toFixed(3)).join(); let m = mounts.get(id); if (m) return m; const k = (big ? 1400 : 640) / H, cw = Math.round(W * k), ch = Math.round(H * k);
+    m = new THREE.MeshBasicMaterial({ toneMapped: false, color: big ? 0xffffff : 0xb9b4aa, map: pic(canvas(cw, ch, (c) => { c.fillStyle = '#ddd5c5'; c.fillRect(0, 0, cw, ch);
+      const edge = (x0: number, y0: number, x1: number, y1: number, a: number) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(38,24,10,${a})`); g.addColorStop(1, 'rgba(38,24,10,0)'); c.fillStyle = g; c.fillRect(0, 0, cw, ch); }, s = 0.045 * k; edge(0, 0, 0, s * 1.5, 0.5); edge(0, 0, s, 0, 0.32); edge(cw, 0, cw - s, 0, 0.32); edge(0, ch, 0, ch - s * 0.7, 0.2);
+      const x = (cw - w * k) / 2, y = (ch - h * k) / 2, X = cw - x, Y = ch - y, b = Math.max(2, 0.007 * k), side = (col: string, p: number[]) => { c.fillStyle = col; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < 8; i += 2) c.lineTo(p[i], p[i + 1]); c.fill(); };
+      side('#a89d88', [x - b, y - b, X + b, y - b, X, y, x, y]); side('#c4baa6', [x - b, y - b, x, y, x, Y, x - b, Y + b]); side('#f6f1e6', [X + b, y - b, X + b, Y + b, X, Y, X, y]); side('#fffaf0', [x - b, Y + b, x, Y, X, Y, X + b, Y + b]); })) }); mounts.set(id, m); return m; };
+  // a drawing: exact colours, and a sharper mip level than the default so lines stay crisp from a distance
+  const paint = (t: THREE.Texture) => { const m = new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D( map, vMapUv, -0.75 );'); }; return m; };
+  const paints: { m: THREE.MeshBasicMaterial; base: THREE.Texture }[] = [], sharp: number[] = [], big = new THREE.TextureLoader(); let gone = false;
+  const detail = (i: number, keep = false) => { const a = arts[i], p = paints[i]; if (!a?.full || !p || p.m.map !== p.base || sharp.includes(i)) return; if (!keep) sharp.push(i); // the full-size picture, when someone steps close; the last three stay in memory
+    big.load(a.full, (t) => { if (gone) return t.dispose(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; renderer.initTexture(t); p.m.map = t; if (sharp.length > 3) { const o = paints[sharp.shift()!]; if (o.m.map !== o.base) { o.m.map!.dispose(); o.m.map = o.base; } } }, undefined, () => { const n = sharp.indexOf(i); if (n >= 0) sharp.splice(n, 1); }); };
+  const shade = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: pic(canvas(128, 128, (c) => { c.shadowColor = 'rgba(0,0,0,.85)'; c.shadowBlur = 18; c.shadowOffsetX = 200; c.fillRect(-176, 24, 80, 80); })) });
+  const ring = (w: number, h: number, t: number, d: number) => { const s = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => new THREE.Vector2(x, y))), a = w / 2 - t, b = h / 2 - t; s.holes.push(new THREE.Path([[-a, -b], [-a, b], [a, b], [a, -b]].map(([x, y]) => new THREE.Vector2(x, y)))); const e = Math.min(0.006, t * 0.3); return new THREE.ExtrudeGeometry(s, { depth: d - e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 2 }); };
   const backing = new THREE.MeshStandardMaterial({ roughness: 0.85, map: pic(canvas(256, 340, (c) => { c.fillStyle = '#6f5232'; c.fillRect(0, 0, 256, 340); for (let k = 0; k < 260; k++) { c.fillStyle = k % 2 ? 'rgba(40,24,10,.10)' : 'rgba(210,170,110,.08)'; c.fillRect(0, Math.random() * 340, 256, 1 + Math.random() * 2); } c.strokeStyle = '#3a2614'; c.lineWidth = 16; c.strokeRect(8, 8, 240, 324); c.fillStyle = '#3a2614'; c.fillRect(0, 162, 256, 16); })) });
   const framed = (art: Art, i: number, boxW: number, boxH: number, m = 0.15) => { // the whole frame fits inside boxW × boxH
     const f = 0.045, k = Math.min((boxW - 2 * (m + f)) / art.w, (boxH - 2 * (m + f)) / art.h), w = art.w * k, h = art.h * k, W = w + 2 * (m + f), Ht = h + 2 * (m + f), g = new THREE.Group();
     const add = (geo: THREE.BufferGeometry, mt: THREE.Material, z: number) => { const x = new THREE.Mesh(geo, mt); x.position.z = z; x.userData.art = i; g.add(x); pick.push(x); return x; };
-    const t = tex(art.src); add(ring(W, Ht, f - 0.008, 0.06), black, 0); add(ring(W - 2 * (f - 0.008), Ht - 2 * (f - 0.008), 0.009, 0.048), brass, 0); add(new THREE.PlaneGeometry(W - f, Ht - f), mat, 0.018); add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: 0xf4f0ea, toneMapped: false }), 0.022);
+    const t = tex(art.src); add(ring(W, Ht, f - 0.008, 0.06), black, 0); add(ring(W - 2 * (f - 0.008), Ht - 2 * (f - 0.008), 0.009, 0.048), brass, 0); const mw = W - 2 * f, mh = Ht - 2 * f, pm = paint(t); if (art.empty) pm.color.set(0xb9b4aa); paints[i] = { m: pm, base: t }; add(new THREE.PlaneGeometry(mw, mh), mount(mw, mh, w, h, !art.empty), 0.018); add(new THREE.PlaneGeometry(w, h), pm, 0.021);
     return { g, w, h, W, Ht }; };
   const plate = (art: Art) => new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.1), new THREE.MeshBasicMaterial({ map: pic(canvas(384, 96, (c) => { const g = c.createLinearGradient(0, 0, 384, 96); g.addColorStop(0, '#8a6229'); g.addColorStop(0.5, '#c79a50'); g.addColorStop(1, '#85602a'); c.fillStyle = g; c.fillRect(0, 0, 384, 96); c.fillStyle = '#23150a'; c.textAlign = 'center'; c.font = '600 34px Cinzel, Georgia, serif'; if (!art.empty) c.fillText(art.title, 192, art.year ? 46 : 60, 350); if (art.year) { c.font = '500 24px Cinzel, Georgia, serif'; c.fillText(art.year, 192, 78); } })) }));
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   // best places first: the two easels, the far wall, then along the sides; the two frames right beside the door come last
   const walls = arts.length - easels, places = [...Array.from({ length: easels }, (_, i) => walls + i), ...[0, 1, 2].map((i) => sides * 2 + i), ...Array.from({ length: sides * 2 }, (_, i) => (i + 2) % (sides * 2))].filter((x) => x >= walls || x < hung).slice(0, arts.length);
   arts.forEach((art, i) => { const g = new THREE.Group(), at = places[i]; if (at == null) return;
-    if (at < walls) { const b = bays[at]; const f = framed(art, i, 1.78, 2.05); f.g.position.set(0, 2.12, -D + 0.01); const p = plate(art); p.position.set(0, 2.12 - f.Ht / 2 - 0.15, -D + 0.012); g.add(f.g, p); g.applyMatrix4(b.m); still.add(g);
+    if (at < walls) { const b = bays[at]; const f = framed(art, i, 1.78, 2.05); f.g.position.set(0, 2.12, -D + 0.01); const sh = new THREE.Mesh(new THREE.PlaneGeometry((f.W * 128) / 80, (f.Ht * 128) / 80), shade); sh.position.set(0, 2.12 - 0.05, -D + 0.006); g.add(sh); const p = plate(art); p.position.set(0, 2.12 - f.Ht / 2 - 0.15, -D + 0.012); g.add(f.g, p); g.applyMatrix4(b.m); still.add(g);
       spots.push({ art, pos: V(0, 2.12, -D).applyMatrix4(b.m), normal: V(0, 0, 1).transformDirection(b.m), w: f.W, h: f.Ht });
     } else { const s = at === arts.length - 1 ? 1 : -1, f = framed(art, i, 1.08, 1.42, 0.085), tilt = new THREE.Group(); tilt.position.set(0, 0.92, 0.1); tilt.rotation.x = -0.16; f.g.position.set(0, f.Ht / 2 + 0.02, 0.03); tilt.add(f.g);
       { const b = new THREE.Mesh(new THREE.BoxGeometry(f.W - 0.02, f.Ht - 0.02, 0.022), backing); b.position.z = 0.003; b.userData.art = i; f.g.add(b); pick.push(b); } // a solid back: you can walk around an easel, and the picture planes are only visible from the front
@@ -241,7 +253,7 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
   const follows = () => !!lead && !eyesOnly;
   function view(i: number) { const s = spots[i]; if (!s) return; if (mode === 'out') { door = doorT = 0; hooks.inside(); } if (mode !== 'view') before = { p: mode === 'out' ? V(0, EYE, -2.1) : pos.clone().setY(EYE), yaw: mode === 'out' ? 0 : yaw };
     if (mode === 'out' && who !== 'none' && folk[who]) { lead = folk[who]!; lead.root.position.set(0, 0, -2.1); Object.values(folk).forEach((f) => (f.show = false)); halo.visible = false; } if (third > 0.5 && mode !== 'view') pos.copy(cam.position); third = 0;
-    mode = 'view'; shown = i; hooks.label(i); const tan = Math.tan((cam.fov * Math.PI) / 360), narrow = cam.aspect < 1, dist = Math.max(s.h / 2 / tan / (narrow ? 0.55 : 0.78), s.w / 2 / (tan * cam.aspect) / (narrow ? 0.86 : 0.56));
+    mode = 'view'; shown = i; hooks.label(i); detail(i); const tan = Math.tan((cam.fov * Math.PI) / 360), narrow = cam.aspect < 1, dist = Math.max(s.h / 2 / tan / (narrow ? 0.55 : 0.88), s.w / 2 / (tan * cam.aspect) / (narrow ? 0.86 : 0.56));
     const y = Math.atan2(s.normal.x, s.normal.z), right = V(Math.cos(y), 0, -Math.sin(y)), p = s.pos.clone().addScaledVector(s.normal, dist); if (narrow) p.y -= dist * tan * 0.34; else p.addScaledVector(right, dist * tan * cam.aspect * 0.28);
     fly(p, y, -Math.asin(s.normal.y), 1.5, () => { tourAt = performance.now() + 4800; }); }
   function close() { if (mode !== 'view') return; setTour(false); shown = null; hooks.label(null); mode = 'move'; const home = clampTo(before.p.clone()), f = follows(); fly(f ? chase(home, before.yaw, 0) : home, before.yaw, 0, 1.1, () => { mode = 'walk'; pos.copy(home); third = f ? 1 : 0; }); if (lead) lead.root.position.copy(home).setY(0); }
@@ -265,13 +277,14 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
     if (mode === 'walk' && MOVE[e.code]) { e.preventDefault(); keys.add(MOVE[e.code]); goal = null; } });
   on(window, 'keyup', (e: KeyboardEvent) => keys.delete(MOVE[e.code])); on(window, 'blur', () => keys.clear());
 
-  const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? 70 : 58; cam.updateProjectionMatrix(); if (mode === 'out') { const half = 1.85, d = Math.max(4.35 / Math.tan((cam.fov * Math.PI) / 360), half / (Math.tan((cam.fov * Math.PI) / 360) * cam.aspect)); pos.set(0, 2.2, T + d); pitch = pitchT = 0; } };
+  const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setPixelRatio(still4 ? crisp : ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 1 ? 70 : 58; cam.updateProjectionMatrix(); if (mode === 'out') { const half = 1.85, d = Math.max(4.35 / Math.tan((cam.fov * Math.PI) / 360), half / (Math.tan((cam.fov * Math.PI) / 360) * cam.aspect)); pos.set(0, 2.2, T + d); pitch = pitchT = 0; } };
   const ro = new ResizeObserver(fit); ro.observe(host); fit();
 
   // ---------- frame loop ----------
   let last = performance.now(), raf = 0, slow = 0, settle = last + 6000, visible = true; const io = new IntersectionObserver(([x]) => { visible = x.isIntersecting; if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }); io.observe(host);
   function loop(now: number) { raf = 0; if (!visible || document.hidden) return; raf = requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; time.value += opt.calm ? 0 : dt;
-    if (raw < 0.2 && now > settle) { slow = slow * 0.96 + raw * 0.04; if (slow > 0.036 && ratio > 1) { ratio = Math.max(1, ratio * 0.88); settle = now + 1500; slow = 0.016; fit(); } } // weak graphics: fewer pixels, same picture
+    const near = mode === 'view' && !tween; if (near !== still4) { still4 = near; settle = Math.max(settle, now + 1500); if (ratio < crisp) fit(); }
+    if (raw < 0.2 && now > settle && !still4) { slow = slow * 0.96 + raw * 0.04; if (slow > 0.0215 && ratio > least) { ratio = Math.max(least, ratio * 0.88); settle = now + 1500; slow = 0.016; fit(); } } // weak graphics: fewer pixels, same picture
     if (tween) { const tw = tween; tw.t += dt; const k = Math.min(1, tw.t / tw.d); tw.step(k); if (k >= 1 && tween === tw) { tween = null; tw.end?.(); } }
     else if (mode === 'walk') { if (keys.has('tl')) yawT += 1.7 * dt; if (keys.has('tr')) yawT -= 1.7 * dt; const f = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0) - joy.y, s = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0) + joy.x, n = Math.max(1, Math.hypot(f, s)), SP = follows() ? 2 : 2.7; const want = V((-Math.sin(yaw) * f + Math.cos(yaw) * s) / n, 0, (-Math.cos(yaw) * f - Math.sin(yaw) * s) / n).multiplyScalar(SP);
       if (joy.x || joy.y) goal = null; if (goal) { const d = goal.clone().sub(pos).setY(0), len = d.length(); if (len < 0.08) goal = null; else want.copy(d.multiplyScalar(Math.min(SP * 1.15, len * 2.2) / len)); }
@@ -291,7 +304,8 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
     renderer.render(scene, cam); }
   on(document, 'visibilitychange', () => { if (!document.hidden && visible && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } });
 
-  await loaded; renderer.compile(scene, cam); raf ||= requestAnimationFrame(loop); hooks.ready();
+  await loaded; if (!small) for (let i = 0; i < easels; i++) detail(i, true); // the two easels are seen from nearby all the time
+  renderer.compile(scene, cam); raf ||= requestAnimationFrame(loop); hooks.ready();
   const late = (e: unknown) => console.warn('[chitrashala] person', e); Promise.all((['m1', 'f1'] as Who[]).map((id) => meet(id).catch(late))).then(async () => { for (const [i, g] of GUESTS.entries()) await invite(g, i).catch(late); }); // the hall works without them
-  return { enter, view, close, tour, stick: (x, y) => { joy.x = x; joy.y = y; }, choose: (w) => { who = w; }, eyes: (on) => { eyesOnly = on; }, destroy() { ac.abort(); ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); visible = false; renderer.dispose(); el.remove(); } };
+  return { enter, view, close, tour, stick: (x, y) => { joy.x = x; joy.y = y; }, choose: (w) => { who = w; }, eyes: (on) => { eyesOnly = on; }, destroy() { gone = true; ac.abort(); ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); visible = false; renderer.dispose(); el.remove(); } };
 }
