@@ -1,7 +1,7 @@
 // SMART-SCALE / INBODY SCAN → the numbers of Gym → Body → "Add a scan". Plain text in, values out (no browser code, testable with node).
 // Understands "label value" rows, tables, and app tiles where the number sits under or above its label.
 export type ScanKey = 'weight' | 'bmi' | 'fatPct' | 'fatMass' | 'smm' | 'lean' | 'visceral' | 'water' | 'bmr' | 'bodyAge' | 'bone';
-export type ScanFound = Partial<Record<ScanKey, number>> & { date?: string };
+export type ScanFound = Partial<Record<ScanKey, number>> & { date?: string; height?: number }; // height (cm) only helps to check the rest
 type Unit = '' | 'kg' | '%' | 'kcal' | 'y' | 'l';
 type Tok = { v: number; u: Unit };
 type Label = { k: ScanKey | 'x'; a: number; b: number; u: Unit };
@@ -13,8 +13,8 @@ const NAMES: [ScanKey | 'x', string][] = [
   ['bmr', 'basal metabol\\w+(?: rate)?|basal metabolism|bmr'],
   ['visceral', 'visceral (?:fat|adipose)(?: (?:level|lv|index|rating|grade|area))?'],
   ['lean', 'fat[- ]?free (?:body )?(?:mass|weight)|lean (?:body )?(?:mass|weight)|ffm|lbm'],
-  ['fatMass', '(?:body )?fat mass|fat weight|bfm'],
-  ['fatPct', 'percent(?:age)? (?:of )?body fat|body fat (?:percent(?:age)?|rate|ratio)|fat (?:percent(?:age)?|rate|ratio)|body fat|pbf|bfr'],
+  ['fatMass', '(?:body )?fat mass|fat weight|weight of (?:body )?fat|bfm'],
+  ['fatPct', 'percent(?:age)? (?:of )?(?:body )?fat|body fat (?:percent(?:age)?|rate|ratio)|fat (?:percent(?:age)?|rate|ratio)|body fat|pbf|bfr'],
   ['smm', 'skeletal muscles?(?: (?:mass|rate|percentage|ratio))?|smm'],
   ['x', 'muscle (?:mass|rate|percentage|ratio)|muscles?'],
   ['water', '(?:total )?body (?:water|hydration|moisture)(?: (?:rate|percentage|ratio|mass))?|water (?:rate|percentage|content|weight)|moisture|hydration|tbw|water'],
@@ -55,7 +55,7 @@ function read(lines: string[], side: 1 | -1) { // side: where a tile's number is
       const empty = (x: number) => !/\d/.test(line.slice(all[x].b, all[x + 1]?.a)); let first = i, last = i;
       while (first > 0 && empty(first - 1)) first--; while (last < all.length - 1 && empty(last)) last++;
       const size = last - first + 1, at = i - first, own = line.slice(all[last].b, all[last + 1]?.a), own1 = /\d/.test(own);
-      const t = toks(own1 ? own : lines[n + side] && ![...lines[n + side].matchAll(LABEL)].length ? lines[n + side] : ''); const cand = size > 1 ? (t.length === size ? [t[at]] : t.filter((x) => x.u && FIT[k].u.includes(x.u))) : t;
+      const t = toks(own1 ? own : lines[n + side] && ![...lines[n + side].matchAll(LABEL)].length ? lines[n + side] : ''); const cand = size > 1 ? (t.length === size ? [t[at]] : t.filter((x) => x.u && FIT[k].u.includes(x.u))) : [...t].sort((x, y) => Number(FIT[k].u.includes(y.u)) - Number(FIT[k].u.includes(x.u)));
       for (const c of cand) { // a percentage under "Body fat" is fat %, kilos are fat mass; same idea for muscle and water
         if (k === 'fatPct' && c.u === 'kg') { if (ok('fatMass', c)) f.fatMass ??= c.v; continue; }
         if (k === 'smm' && (c.u === '%' || l.u === '%')) { if (c.v > 10 && c.v < 70) pct.smm ??= c.v; continue; }
@@ -71,10 +71,32 @@ function read(lines: string[], side: 1 | -1) { // side: where a tile's number is
 }
 
 export function parseScan(raw: string): ScanFound {
-  let text = raw.toLowerCase().replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d)/g, '$1.$2').replace(/\bkq\b/g, 'kg').replace(/(\d)\s*kq\b/g, '$1kg').replace(/[|\t:=•·]/g, ' ');
+  let text = raw.toLowerCase().replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d)/g, '$1.$2').replace(/\bkq\b/g, 'kg').replace(/(\d)\s*kq\b/g, '$1kg').replace(/(\d):(\d)(?!\d)/g, '$1.$2').replace(/(\d)\.\s+(\d)(?!\d)/g, '$1.$2').replace(/\b([1-4])\s(\d{3})(?=\s*k)/g, '$1$2').replace(/\b([1-7]\d)(\d)\s*%/g, '$1.$2%').replace(/[|\t:=•·]/g, ' '); // "20:5", "20. 5", "1 600 kcal", "555 %" are slips of the reader
   const date = dateOf(text); for (const re of DATES) text = text.replace(re, ' '); text = text.replace(/\b\d{1,2}\s\d{2}(?:\s\d{2})?\s*(?:am|pm)\b/g, ' ');
-  const lines = text.split(/\n+/).map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => /[a-z0-9]/.test(l)), a = read(lines, 1), b = read(lines, -1), f = (b.good > a.good ? b : a).f;
+  const lines = text.split(/\n+/).map((l) => l.replace(/\s+/g, ' ').trim()).map((l) => ((l.match(/\d+(?:\.\d+)?/g) ?? []).length === 2 ? l.replace(/\b(\d{2}) (\d)(?= ?(?:kg|%))/, '$1.$2') : l)).filter((l) => /[a-z0-9]/.test(l)), a = read(lines, 1), b = read(lines, -1), f = (b.good > a.good ? b : a).f;
   for (const k of Object.keys(f) as ScanKey[]) f[k] = Math.round(f[k]! * 100) / 100;
+  const h = /height\s*(?:\(?cm\)?)?\s*(\d{3}(?:\.\d+)?)/.exec(text); if (h && +h[1] >= 120 && +h[1] <= 230) f.height = +h[1];
   if (date) f.date = date; return f;
 }
-export const scanScore = (f: ScanFound) => Object.keys(f).filter((k) => k !== 'date').length;
+
+// Several readings of one picture → one answer. Each reading votes; numbers that agree with each other (BMI with height and weight, fat % with
+// fat mass …) win over ones that do not. sure = every number found was read the same way at least twice and nothing contradicts.
+const WHOLE: ScanKey[] = ['visceral', 'bmr', 'bodyAge'], near = (a: number, b: number, d: number) => Math.abs(a - b) <= d;
+export function mergeScans(list: ScanFound[]): { best: ScanFound; sure: boolean } {
+  const keys = Object.keys(FIT) as ScanKey[], rank = (k: ScanKey | 'height') => { const m = new Map<number, number>(); for (const f of list) { const v = f[k]; if (v != null) m.set(v, (m.get(v) ?? 0) + 1); }
+    if (!WHOLE.includes(k as ScanKey)) for (const [v, n] of [...m]) if (Number.isInteger(v)) { const full = [...m.keys()].filter((x) => !Number.isInteger(x) && Math.floor(x) === v).sort((a, b) => m.get(b)! - m.get(a)!)[0]; if (full != null) { m.set(full, m.get(full)! + n * 0.5); m.delete(v); } } // "20" is a "20.5" that lost its end
+    return [...m].sort((a, b) => b[1] - a[1]).slice(0, 4); };
+  const R = Object.fromEntries(keys.map((k) => [k, rank(k)])) as Record<ScanKey, [number, number][]>, height = rank('height')[0]?.[0], lean = R.lean[0]?.[0], none: [undefined, number][] = [[undefined, 0]], of = (k: ScanKey) => [...R[k], ...none];
+  let top = -1, pick: (number | undefined)[] = [], clash = false;
+  for (const [w, a] of of('weight')) for (const [b, c] of of('bmi')) for (const [p, d] of of('fatPct')) for (const [m, e] of of('fatMass')) {
+    let s = a + c + d + e, bad = false; const test = (good: boolean, n: number) => { s += good ? n : -n; if (!good) bad = true; };
+    if (w && b && height) test(near(w / (height / 100) ** 2, b, 0.25), 2); if (w && p && m) test(near((w * p) / 100, m, 0.12), 2); if (w && lean) test(w > lean, 2);
+    if (s > top) { top = s; pick = [w, b, p, m]; clash = bad; } }
+  const part: Partial<Record<ScanKey, [number, number]>> = { smm: [0.2, 0.62], lean: [0.4, 0.97], bone: [0.02, 0.08] }, body = pick[0]; // what these can be as a share of the body's weight
+  const best: ScanFound = {}; for (const k of keys) { const r = part[k], v = R[k].find(([x]) => !r || !body || (x >= r[0] * body && x <= r[1] * body))?.[0]; if (v != null) best[k] = v; }
+  (['weight', 'bmi', 'fatPct', 'fatMass'] as ScanKey[]).forEach((k, i) => { if (pick[i] == null) delete best[k]; else best[k] = pick[i]; });
+  if (best.weight && best.bmi == null && height) best.bmi = Math.round((best.weight / (height / 100) ** 2) * 10) / 10;
+  if (height) best.height = height; const date = list.find((f) => f.date)?.date; if (date) best.date = date;
+  return { best, sure: !clash && keys.every((k) => best[k] != null && (R[k].find(([v]) => v === best[k])?.[1] ?? 0) >= 2) };
+}
+export const scanScore = (f: ScanFound) => Object.keys(f).filter((k) => k !== 'date' && k !== 'height').length;

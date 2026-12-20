@@ -713,7 +713,7 @@ function renderBody(root: HTMLElement) {
   const all = scans(), last = all.at(-1), first = all[0];
   const form = `<details class="card f-add" ${all.length ? '' : 'open'}><summary><span class="label">Add a scan</span><span>Upload your report, or type the numbers</span></summary>
     ${scanUpload}
-    <form data-form="scan" class="f-grid4" data-h2="${((b) => (b ? b.weight / b.bmi! : ''))(all.filter((x) => x.bmi).at(-1))}">
+    <form data-form="scan" class="f-grid4" data-w="${last?.weight ?? ''}" data-h2="${((b) => (b ? b.weight / b.bmi! : ''))(all.filter((x) => x.bmi).at(-1))}">
       <label class="f-in"><input type="date" name="date" value="${TODAY}" max="${TODAY}" required><span>date</span></label>
       ${FIELDS.map(([k, l, u]) => `<label class="f-in"><input type="number" inputmode="decimal" step="0.01" min="0" name="${k}" ${['weight', 'fatPct', 'smm'].includes(k) ? 'required' : ''} placeholder="—"><span>${l.toLowerCase()}${u ? ' ' + u : ''}</span></label>`).join('')}
       <button class="btn primary" data-act="add-scan">Save scan</button>

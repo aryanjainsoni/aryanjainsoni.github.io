@@ -45,14 +45,15 @@ async function take(files: File[]) {
   } catch (e) { failed = files.length; console.warn('[scan]', e); }
   if (me !== job) return;
   // a second screenshot of the same report adds to the first; a different report replaces it, so two scans never mix
-  const other = (all.date && before.date && all.date !== before.date) || KEYS.some((k) => all[k] != null && before[k] != null && all[k] !== before[k]);
+  const other = (all.date && before.date && all.date !== before.date) || KEYS.some((k) => all[k] != null && before[k] != null && all[k] !== before[k]); delete before.height;
   if (KEYS.some((k) => all[k] != null)) { if (!other) all = { ...before, ...all }; else { const f = form(); for (const k of KEYS) { const i = f?.elements.namedItem(k) as HTMLInputElement | null; if (i && before[k] != null) i.value = ''; } const d = f?.elements.namedItem('date') as HTMLInputElement | null; if (d && before.date) d.value = d.max; } }
-  const h2 = Number(form()?.dataset.h2); if (all.weight && all.bmi == null && h2 > 1) { all.bmi = Math.round((all.weight / h2) * 10) / 10; made = true; } // same height as the last scan (data-h2 = height in m, squared)
+  const last = Number(form()?.dataset.w), doubt = !!(all.weight && last && (all.weight < last * 0.75 || all.weight > last * 1.33)); if (doubt) { delete all.weight; if (all.bmi == null || all.bmi < 14) delete all.bmi; } // far from the last scan = misread, so leave it empty instead of filling a wrong weight
+  const h2 = all.height ? (all.height / 100) ** 2 : Number(form()?.dataset.h2); if (all.weight && all.bmi == null && h2 > 1) { all.bmi = Math.round((all.weight / h2) * 10) / 10; made = true; } // same height as the last scan (data-h2 = height in m, squared)
   const got = KEYS.filter((k) => all[k] != null), miss = KEYS.filter((k) => all[k] == null);
   if (!got.length) { vals = before; fill(); return say(failed === files.length ? 'Could not read this file. Try a screenshot of the report.' : 'No numbers found. Try a screenshot from the app, or a straight, well-lit photo.', 'bad'); }
   vals = all; fill();
   const off = all.weight && all.fatPct && all.fatMass && Math.abs((all.weight * all.fatPct) / 100 - all.fatMass) > 1;
-  say(`Filled ${got.length} of ${KEYS.length}${all.date ? ', and the date' : ''}.${miss.length ? ` Not found: ${miss.map((k) => NAMES[k]).join(', ')}.` : ''}${made ? ' BMI was worked out from the height in your last scan.' : ''}${off ? ' Weight, body fat and fat mass do not match each other, so look at those first.' : ''}${all.date ? '' : ' Set the date of the scan.'} Check the numbers, then press Save scan.`, miss.length || off || !all.date ? 'part' : 'ok');
+  say(`Filled ${got.length} of ${KEYS.length}${all.date ? ', and the date' : ''}.${miss.length ? ` Not found: ${miss.map((k) => NAMES[k]).join(', ')}.` : ''}${made ? ' BMI was worked out from your height.' : ''}${doubt ? ' The weight looked wrong, so it is left empty: please type it.' : ''}${off ? ' Weight, body fat and fat mass do not match each other, so look at those first.' : ''}${all.date ? '' : ' Set the date of the scan.'} Check the numbers, then press Save scan.`, miss.length || off || !all.date ? 'part' : 'ok');
 }
 
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-scan-open]'); if (b) box()?.querySelector<HTMLInputElement>(`[data-scan-in="${b.dataset.scanOpen}"]`)?.click(); });
