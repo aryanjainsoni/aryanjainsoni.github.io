@@ -4,16 +4,10 @@
 // The other numbers of the report (fat %, muscle, water …) show as "Your body report"; saved reports stay on the device and draw a trend.
 // healthy weight range, BMR (Mifflin–St Jeor), daily calories to lose / keep / gain, protein target. Runs on-device.
 import Base from '../../layouts/Base.astro';
+import ToolHead from '../../components/ToolHead.astro';
 ---
 <Base title="BMI & Calorie Calculator · Khazānā · Free tools" description="Free BMI, BMR and daily calorie calculator with Indian (South-Asian) BMI cut-offs, healthy weight range and protein target.">
-  <section class="ytool-head">
-    <div class="wrap">
-      <a class="back" href="/tools/">← Khazānā</a>
-      <p class="kicker">Free tool · BMI · BMR · Calories</p>
-      <h1>Know your <em class="sun">numbers.</em></h1>
-      <p class="lead">BMI, healthy weight for your height, how many calories your body burns, and how much to eat to lose, keep or gain weight. Uses WHO’s cut-offs for South Asians too.</p>
-    </div>
-  </section>
+  <ToolHead name="BMI · BMR · Calories" title="Know your" sun="numbers." lead="BMI, healthy weight for your height, how many calories your body burns, and how much to eat to lose, keep or gain weight. Uses WHO’s cut-offs for South Asians too." />
   <section class="ysection">
     <div class="wrap bm">
       <form class="ycard bm-f" id="f">

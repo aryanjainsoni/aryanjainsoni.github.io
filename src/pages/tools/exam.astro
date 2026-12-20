@@ -4,16 +4,10 @@
 // so today shows the next ceil(left / days) chapters. Calendar file (.ics): every exam with alarms 1 day and 2 hours before.
 // Saved only in this browser (tools:exam).
 import Base from '../../layouts/Base.astro';
+import ToolHead from '../../components/ToolHead.astro';
 ---
 <Base title="Exam Countdown + Study Plan · Khazānā · Free tools" description="Free exam countdown: days left for every exam, chapter checklist with progress, a day-by-day study plan and phone calendar reminders. No login.">
-  <section class="ytool-head">
-    <div class="wrap">
-      <a class="back" href="/tools/">← Khazānā</a>
-      <p class="kicker">Free tool · Exam countdown</p>
-      <h1>How many days <em class="sun">till the exam?</em></h1>
-      <p class="lead">Add your exams and their chapters. See the days left, tick chapters as you finish them, and get today’s study plan — the rest is spread evenly till exam day.</p>
-    </div>
-  </section>
+  <ToolHead name="Exam countdown" title="How many days" sun="till the exam?" lead="Add your exams and their chapters. See the days left, tick chapters as you finish them, and get today’s study plan — the rest is spread evenly till exam day." />
   <section class="ysection">
     <div class="wrap ex">
       <div class="ycard ex-today" id="today"></div>

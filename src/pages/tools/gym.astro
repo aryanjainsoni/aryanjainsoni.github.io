@@ -4,21 +4,16 @@
 // shows its start/end photos as a looping move). Sets × reps per exercise, a "✅ Today" checklist with streaks, PDF.
 // Saved only in the visitor's browser (localStorage tools:gym). Anonymous use counts: tool-gym-*.
 import Base from '../../layouts/Base.astro';
+import ToolHead from '../../components/ToolHead.astro';
 ---
 <Base title="Gym Plan Builder · Khazānā · Free tools" description="Build your weekly gym plan: pick muscles for each day, choose from 870+ exercises with photos, set sets and reps, tick it off daily. Free, no login.">
-  <section class="ytool-head">
-    <div class="wrap">
-      <a class="back" href="/tools/">← Khazānā</a>
-      <p class="kicker">Free tool · Gym Plan Builder</p>
-      <h1>Build your gym week. <em class="sun">Then show up.</em></h1>
-      <p class="lead">Pick muscles for each day, choose exercises from a library of 870+ with photos, set your sets and reps — then tick them off every day. No login. Nothing leaves your device.</p>
+  <ToolHead name="Gym Plan Builder" title="Build your gym week." sun="Then show up." lead="Pick muscles for each day, choose exercises from a library of 870+ with photos, set your sets and reps — then tick them off every day. No login. Nothing leaves your device.">
       <div class="tabs" role="tablist" aria-label="Gym plan">
         <button type="button" role="tab" data-tab="goal" aria-selected="true">🎯 My goal</button>
         <button type="button" role="tab" data-tab="week" aria-selected="false">📅 Week plan</button>
         <button type="button" role="tab" data-tab="today" aria-selected="false">✅ Today</button>
       </div>
-    </div>
-  </section>
+  </ToolHead>
 
   <!-- 🎯 MY GOAL: body details → BMI (WHO + Asian cut-offs), body fat, calories, protein, timeline → a plan made for them -->
   <section class="ysection" data-pane="goal">

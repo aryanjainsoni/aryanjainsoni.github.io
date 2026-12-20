@@ -2,16 +2,10 @@
 // PUBLIC TOOL → WATER & SLEEP TRACKER. Tap a glass to log water (goal from body weight, default 8 glasses), log last
 // night's sleep (bed + wake time → hours), 7-day charts for both. Saved only in this browser (tools:water).
 import Base from '../../layouts/Base.astro';
+import ToolHead from '../../components/ToolHead.astro';
 ---
 <Base title="Water & Sleep Tracker · Khazānā · Free tools" description="Free water and sleep tracker: tap to log glasses, log sleep hours, see your week. No login.">
-  <section class="ytool-head">
-    <div class="wrap">
-      <a class="back" href="/tools/">← Khazānā</a>
-      <p class="kicker">Free tool · Water & sleep</p>
-      <h1>Drink. Sleep. <em class="sun">Repeat.</em></h1>
-      <p class="lead">Tap a glass every time you drink water, and log your sleep each morning. Two simple habits that change everything.</p>
-    </div>
-  </section>
+  <ToolHead name="Water & sleep" title="Drink. Sleep." sun="Repeat." lead="Tap a glass every time you drink water, and log your sleep each morning. Two simple habits that change everything." />
   <section class="ysection">
     <div class="wrap ws">
       <div class="ycard">

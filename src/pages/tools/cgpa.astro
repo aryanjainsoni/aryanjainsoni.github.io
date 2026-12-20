@@ -4,16 +4,10 @@
 // Target: the SGPA needed next semester to reach a CGPA. Percentage: ×9.5 / ×10 / (CGPA − 0.75) × 10.
 // Saved only in this browser (tools:cgpa).
 import Base from '../../layouts/Base.astro';
+import ToolHead from '../../components/ToolHead.astro';
 ---
 <Base title="CGPA / SGPA Calculator · Khazānā · Free tools" description="Free CGPA and SGPA calculator (10-point scale): add subjects with credits and grades, see every semester, your CGPA, percentage and the SGPA you need next semester. No login.">
-  <section class="ytool-head">
-    <div class="wrap">
-      <a class="back" href="/tools/">← Khazānā</a>
-      <p class="kicker">Free tool · CGPA / SGPA calculator</p>
-      <h1>What’s my <em class="sun">CGPA?</em></h1>
-      <p class="lead">Add each semester’s subjects with credits and grades, or just type the SGPA if you already know it. See your CGPA, your percentage, and the SGPA you need next semester to hit your target.</p>
-    </div>
-  </section>
+  <ToolHead name="CGPA / SGPA calculator" title="What’s my" sun="CGPA?" lead="Add each semester’s subjects with credits and grades, or just type the SGPA if you already know it. See your CGPA, your percentage, and the SGPA you need next semester to hit your target." />
   <section class="ysection">
     <div class="wrap cg">
       <div class="cg-main">

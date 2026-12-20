@@ -4,16 +4,10 @@
 // Weak topics = topics with the most slips per revision. (Aryan's own list is /dsa/; this one is for every visitor.)
 // Saved only in this browser (tools:dsa-rev).
 import Base from '../../layouts/Base.astro';
+import ToolHead from '../../components/ToolHead.astro';
 ---
 <Base title="DSA Revision Planner · Khazānā · Free tools" description="Free DSA revision planner with spaced repetition: add the LeetCode problems you solved and revise each one after 1, 3, 7, 14 and 30 days, before you forget. Weak topics, no login.">
-  <section class="ytool-head">
-    <div class="wrap">
-      <a class="back" href="/tools/">← Khazānā</a>
-      <p class="kicker">Free tool · DSA revision planner</p>
-      <h1>Revise it <em class="sun">before you forget it.</em></h1>
-      <p class="lead">Add every problem you solve. It comes back for revision after 1, 3, 7, 14 and 30 days — sooner if you forgot it, later if it was easy. Your weakest topics show up on their own.</p>
-    </div>
-  </section>
+  <ToolHead name="DSA revision planner" title="Revise it" sun="before you forget it." lead="Add every problem you solve. It comes back for revision after 1, 3, 7, 14 and 30 days — sooner if you forgot it, later if it was easy. Your weakest topics show up on their own." />
   <section class="ysection">
     <div class="wrap dr">
       <div class="dr-stats" id="stats"></div>

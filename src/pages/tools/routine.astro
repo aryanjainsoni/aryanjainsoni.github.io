@@ -5,15 +5,10 @@
 // Everything stays in the visitor's own browser (localStorage "tools:routine" + "tools:routine-days") — nothing is sent anywhere.
 // Only an anonymous count ("routine PDF downloaded") goes to GoatCounter.
 import Base from '../../layouts/Base.astro';
+import ToolHead from '../../components/ToolHead.astro';
 ---
 <Base title="Routine Planner · Khazānā · Free tools" description="Plan your daily routine, tick it off every day and download it as a PDF, calendar file or image. Free, no login.">
-  <section class="ytool-head rt-head">
-    <div class="wrap">
-      <a class="back" href="/tools/">← Khazānā</a>
-      <h1>Plan your day, <em class="sun">then live it.</em></h1>
-      <p class="lead">Set your routine once, then tick it off every day. No login. Nothing leaves your device.</p>
-    </div>
-  </section>
+  <ToolHead name="Routine planner" title="Plan your day," sun="then live it." lead="Set your routine once, then tick it off every day. No login. Nothing leaves your device." />
 
   <section class="ysection rt-sec">
     <div class="wrap rt">
@@ -347,7 +342,6 @@ import Base from '../../layouts/Base.astro';
   .rt-ready { border-top: 1px solid var(--line); }
   @media (max-width: 960px) { .rt { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 560px) {
-    .rt-head .lead { display: none; } .rt-head h1 { font-size: 1.75rem; margin: 6px 0 0; } .ytool-head.rt-head { padding-top: 22px; padding-bottom: 8px; }
     .rt-panel header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; } .rt-panel header > div:first-child { display: contents; } .rt-panel header .rt-label, .rt-nav { grid-column: 1 / -1; margin: 0; } .rt-nav { justify-content: space-between; } .rt-nav h2 { font-size: 1.35rem; text-align: center; } .rt-tools { margin: 0; } .rt-pick span { display: none; } .rt-panel header .rt-label { text-align: center; } .rt-ring { width: 56px; height: 56px; }
     .rt-cols { display: none; } .rt-list label { grid-template-columns: 1.8em minmax(0, 1fr) 26px; column-gap: 12px; } .rt-list .num, .rt-list .txt, .rt-list .box { grid-row: 1; }
     .rt-list .meta { display: flex; align-items: center; gap: 8px; grid-column: 2; grid-row: 2; } .rt-list .box { grid-column: 3; }

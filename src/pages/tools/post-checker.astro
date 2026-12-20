@@ -3,16 +3,10 @@
 // Runs entirely in the visitor's browser (src/lib/humanize.ts — port of li-human, MIT). Nothing they paste is sent anywhere;
 // only an anonymous "a post was checked" count goes to GoatCounter.
 import Base from '../../layouts/Base.astro';
+import ToolHead from '../../components/ToolHead.astro';
 ---
 <Base title="LinkedIn Post Checker · Khazānā · Free tools" description="Does your LinkedIn post sound like AI? Paste it, get a Human Score, humanize it in one tap. Free, private, no login.">
-  <section class="ytool-head">
-    <div class="wrap">
-      <a class="back" href="/tools/">← Khazānā</a>
-      <p class="kicker">Free tool · LinkedIn Post Checker</p>
-      <h1>Does it sound <em class="sun">like you?</em></h1>
-      <p class="lead">Paste a LinkedIn post. Get a Human Score from 5 checks, see what gives it away as AI, and humanize it in one tap. Nothing you paste leaves this page.</p>
-    </div>
-  </section>
+  <ToolHead name="LinkedIn Post Checker" title="Does it sound" sun="like you?" lead="Paste a LinkedIn post. Get a Human Score from 5 checks, see what gives it away as AI, and humanize it in one tap. Nothing you paste leaves this page." />
 
   <section class="ysection">
     <div class="wrap pc">
