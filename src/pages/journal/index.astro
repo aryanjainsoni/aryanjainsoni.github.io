@@ -3,6 +3,7 @@
 // The URL stays /journal/ so every old link and entry page keeps working. The streak / heatmap / LeetCode dashboard
 // lives on Home (right under the hero); here it is one "pulse" line.
 import Base from '../../layouts/Base.astro';
+import SeeAll from '../../components/SeeAll.astro';
 import { getEntries, getStats } from '../../lib/journal';
 import { getLeetCode } from '../../lib/leetcode';
 
@@ -78,12 +79,13 @@ const tools = [
   </section>
 
   <section class="archive">
-    <div class="wrap">
+    <div class="wrap" data-more-box>
       <p class="kicker">Every entry</p>
+      <div class="months" data-more="1">
       {[...groups].map(([month, list]) => (
         <div class="month">
           <h2>{month}</h2>
-          <ul>
+          <ul data-more="5">
             {list.map((e) => (
               <li>
                 <a class="card row" data-reveal href={`/journal/${e.id}/`}>
@@ -96,6 +98,8 @@ const tools = [
           </ul>
         </div>
       ))}
+      </div>
+      {stats.total > 5 && <SeeAll label={`See all ${stats.total} entries`} />}
     </div>
   </section>
 
@@ -176,5 +180,13 @@ const tools = [
   @media (max-width: 640px) {
     .row { grid-template-columns: 1fr; gap: 6px; }
     .tags { justify-content: flex-start; }
+  }
+  /* phones: short heading, and each tool is one compact row */
+  @media (max-width: 560px) {
+    .head { padding-block: 20px 12px; } h1 { font-size: 1.75rem; line-height: 1.15; margin: 6px 0 12px; } .lead { display: none; }
+    .pulse .go { display: none; } .hub { padding-block: 4px 0; } .hero-tool { padding: 18px; gap: 14px; margin-bottom: 12px; }
+    .grid { gap: 10px; } .grid .tool { grid-template-columns: 42px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; padding: 14px 16px; border-radius: 20px; }
+    .grid .t-top { display: contents; } .grid .t-ico { grid-area: 1 / 1 / 3 / 2; } .grid .t-badge { grid-area: 1 / 3; } .grid .t-name { grid-area: 1 / 2; font-size: 1.1rem; } .grid .t-line { grid-area: 2 / 2 / 3 / 4; font-size: .86rem; line-height: 1.4; } .grid .t-go { display: none; }
+    .archive { padding-block: 40px 48px; }
   }
 </style>

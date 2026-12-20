@@ -10,6 +10,7 @@ import TopicCard from '../components/TopicCard.astro';
 import Socials from '../components/Socials.astro';
 import ExploreGrid from '../components/ExploreGrid.astro';
 import Consistency from '../components/Consistency.astro';
+import SeeAll from '../components/SeeAll.astro';
 import Aurora from '../components/bits/Aurora';
 import SplitText from '../components/bits/SplitText';
 import ScrollReveal from '../components/bits/ScrollReveal';
@@ -142,13 +143,13 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
 
   <!-- ================= 4. CHAPTERS (light editorial panel) ================= -->
   <section class="chapters" id="chapters">
-    <div class="wrap">
+    <div class="wrap" data-more-box>
       <h2 class="giant">Chapters</h2>
       <div class="ch-sort" role="group" aria-label="Sort chapters">
         <button type="button" class="on" data-ch-sort="asc">Oldest first</button>
         <button type="button" data-ch-sort="desc">Newest first</button>
       </div>
-      <ol data-chapters>
+      <ol data-chapters data-more="3">
         {chapters.map((c, i) => (
           <li data-reveal data-key={sortKey(c)} style={`--d:${(i % 4) * 0.06}s`}>
             <span class="num">{c.n}</span>
@@ -159,6 +160,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
           </li>
         ))}
       </ol>
+      <SeeAll label={`See all ${chapters.length} chapters`} />
       <script is:inline>
         (() => {
           const ol = document.querySelector('[data-chapters]');
@@ -185,9 +187,9 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
 
   <!-- ================= 6. PROJECTS (sticky stacking cards) ================= -->
   <section class="work" id="work">
-    <div class="wrap">
+    <div class="wrap" data-more-box>
       <h2 class="giant">Work</h2>
-      <div class="stack" data-stack>
+      <div class="stack" data-stack data-more="1">
         {projects.map((p, i) => (
           <article class="pcard" style={`--i:${i};--a:${p.art[0]};--b:${p.art[1]}`}>
             <div class="pinfo">
@@ -211,6 +213,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
           </article>
         ))}
       </div>
+      {projects.length > 1 && <SeeAll label={`See all ${projects.length} projects`} />}
     </div>
   </section>
 
@@ -269,7 +272,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
         ticking = false;
         cards.forEach((card, i) => {
           const next = cards[i + 1];
-          if (!next) return;
+          if (!next?.offsetParent) { card.style.setProperty('--shrink', '1'); card.style.setProperty('--dim', '0'); return; } // last card, or the rest is behind "See all"
           const gap = next.getBoundingClientRect().top - card.getBoundingClientRect().top;
           const p = Math.min(1, Math.max(0, 1 - gap / card.offsetHeight));
           card.style.setProperty('--shrink', (1 - p * 0.06).toFixed(4));
@@ -450,5 +453,12 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
     .chapters, .proof { border-radius: 36px 36px 0 0; }
     .chapters li { grid-template-columns: 72px 1fr; gap: 14px; }
     .pcard { top: calc(84px + var(--i) * 16px); }
+  }
+  /* phones: less empty space between sections */
+  @media (max-width: 560px) {
+    section:not(.cine) { padding-block: 48px; }
+    .story { padding-block: 44px; }
+    .chapters { padding-block: 52px 96px; } .giant { margin-bottom: 30px; }
+    .chapters li { padding-block: 18px; } .chapters :global(.see-all) { color: #a8431f; border-color: rgba(168,67,31,.45); }
   }
 </style>

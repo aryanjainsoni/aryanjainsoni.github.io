@@ -1,0 +1,8 @@
+---
+// "See all" for long lists on PHONES only (laptops always show everything, and so does a browser without JavaScript).
+// Usage: <div data-more-box> … <ul data-more="3">…</ul> … <SeeAll label="See all 7 chapters" /></div>
+// data-more="n" keeps the first n children until the button is pressed (styles in global.css, n = 1, 3 or 5);
+// data-more="tall" cuts one long block at about a third of a screen.
+const { label } = Astro.props as { label: string };
+---
+<button type="button" class="see-all" data-see-all aria-expanded="false" data-label={label}>{label}</button>

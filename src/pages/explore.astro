@@ -100,6 +100,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
             {MONTHS.map((m, i) => <option value={String(i + 1).padStart(2, '0')}>{m}</option>)}
           </select>
         </label>
+        <button type="button" class="flt" id="flt" aria-expanded="false">Filters</button>
         <button type="button" class="reset" id="reset" hidden>Clear filters</button>
       </div>
 
@@ -201,6 +202,16 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
         js.forEach((a) => jumps.appendChild(a)); if (und) jumps.appendChild(und);
       };
 
+      // phones: without a search or filter every group shows 3 rows; its button opens the rest
+      const trim = (free) => $$('[data-group]').forEach((g) => {
+        let b = $('.see-all', g); const rows = $$('li:not([hidden])', g), long = !free && rows.length > 4;
+        if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'see-all'; g.append(b); b.addEventListener('click', () => { g.classList.toggle('open'); trim(isFree()); if (!g.classList.contains('open')) b.scrollIntoView({ block: 'center', behavior: 'instant' }); }); }
+        const open = g.classList.contains('open'); b.hidden = !long; b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Show less' : `See all ${rows.length}`;
+        $$('li', g).forEach((r) => r.classList.remove('cut')); if (long && !open) rows.slice(3).forEach((r) => r.classList.add('cut'));
+      });
+      const isFree = () => !!(input.value.trim() || state.cat || yearSel.value || monthSel.value);
+      $('#flt').addEventListener('click', () => { const on = $('.controls').classList.toggle('open'); $('#flt').setAttribute('aria-expanded', String(on)); });
+
       const apply = () => {
         const q = input.value.trim().toLowerCase();
         const terms = q.split(/\s+/).filter(Boolean);
@@ -224,6 +235,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
           g.hidden = n === 0;
           g.querySelector('[data-n]').textContent = n;
         });
+        trim(isFree());
         $$('[data-jump]').forEach((j) => (j.hidden = !$(`#${j.getAttribute('href').slice(1)}:not([hidden])`)));
         $$('[data-jump-year]').forEach((j) => (j.hidden = !$(`#${j.getAttribute('href').slice(1)}:not([hidden])`)));
 
@@ -275,6 +287,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
       if (p.get('view') === 'time') { state.view = 'time'; setSeg('view', 'time'); }
       if (p.get('order') === 'asc') { state.order = 'asc'; setSeg('order', 'asc'); }
       if (p.get('cat')) { const c = chips.find((x) => x.dataset.cat === p.get('cat')); if (c) { state.cat = c.dataset.cat; chips.forEach((x) => x.classList.toggle('on', x === c)); } }
+      if (yearSel.value || monthSel.value || state.order === 'asc') $('#flt').click();
       const wantFocus = p.has('focus') || !!p.get('q');
       sortLists();
       apply();
@@ -356,5 +369,17 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
     .chip { flex-shrink: 0; }
     .head { padding-top: 48px; }
     kbd { display: none; }
+  }
+  .flt { display: none; }
+  @media (max-width: 560px) {
+    .head { padding-block: 20px 8px; } h1 { font-size: 1.9rem; margin: 4px 0 14px; } .lead { display: none; }
+    .searchbox { padding-left: 16px; } .searchbox input { font-size: 16px; }
+    .suggest { flex-wrap: nowrap; overflow-x: auto; margin: 10px -24px 12px; padding-inline: 24px; white-space: nowrap; scrollbar-width: none; } .suggest::-webkit-scrollbar { display: none; }
+    .flt { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 13px 'Inter', sans-serif; cursor: pointer; } .flt[aria-expanded='true'] { border-color: var(--accent); color: var(--accent); }
+    .controls > .flt { order: -1; } .controls > .seg:first-child { order: -2; } /* View, then Filters; the rest opens under them */
+    .controls:not(.open) > :is(.seg:not(:first-child), .sel) { display: none; }
+    .seg button { min-height: 36px; } .chip { min-height: 44px; }
+    ul :global(li.cut) { display: none; } ul :global(.d) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+    .group + .group, .years + .group { margin-top: 36px; }
   }
 </style>

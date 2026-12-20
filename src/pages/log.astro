@@ -3,6 +3,7 @@
 // Questions live in src/data/dailyLog.ts (edit there to evolve the form).
 // Drafts are saved in this browser only. Nothing is published until you press Commit on GitHub.
 import Base from '../layouts/Base.astro';
+import SeeAll from '../components/SeeAll.astro';
 import { dailyLog, repo } from '../data/dailyLog';
 import { getEntries } from '../lib/journal';
 import { getLeetCode } from '../lib/leetcode';
@@ -41,8 +42,8 @@ const icons: Record<string, string> = {
     <div class="wrap layout">
       <form class="form" id="form" autocomplete="off" onsubmit="return false">
         {dailyLog.map((s, si) => (
-          <fieldset class="card sec">
-            <legend><span class="n">{String(si + 1).padStart(2, '0')}</span>{s.title}</legend>
+          <fieldset class:list={['card sec', si > 0 && 'shut']}>
+            <legend><button type="button" class="sec-t" data-sec aria-expanded={si === 0 ? 'true' : 'false'}><span class="n">{String(si + 1).padStart(2, '0')}</span>{s.title}<span class="sc" data-sc></span></button></legend>
             <p class="intro">{s.intro}</p>
             {s.questions.map((q) => (
               <div class="q" data-q={q.id}>
@@ -79,9 +80,10 @@ const icons: Record<string, string> = {
       </form>
 
       <aside class="side">
-        <div class="card preview">
+        <div class="card preview" data-more-box>
           <p class="label">Preview</p>
-          <div class="md" id="preview"><p class="muted">Start answering — your entry appears here.</p></div>
+          <div class="md" id="preview" data-more="tall"><p class="muted">Start answering — your entry appears here.</p></div>
+          <SeeAll label="See the full entry" />
           <div class="actions">
             <button type="button" class="btn primary" id="publish">Publish to GitHub ↗</button>
             <div class="row2">
@@ -324,6 +326,13 @@ const icons: Record<string, string> = {
         }).catch(() => {});
       $$('[data-redraft]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.redraft, el = form.elements[id]; if (el.value.trim() && el.value !== autoMem[id] && !confirm('Replace your text with a fresh auto-draft?')) return; el.value = ''; autoMem[id] = ''; update(); }));
 
+      // phones: every section folds; the first one starts open. On laptops all sections are always open and the titles are plain text.
+      const phone = matchMedia('(max-width: 560px)');
+      const openSec = (sec, on) => { sec.classList.toggle('shut', !on); $('[data-sec]', sec).setAttribute('aria-expanded', String(on)); };
+      const secMode = () => $$('[data-sec]').forEach((b) => { b.disabled = !phone.matches; });
+      secMode(); phone.addEventListener('change', secMode);
+      $$('[data-sec]').forEach((b) => b.addEventListener('click', () => { const sec = b.closest('.sec'); openSec(sec, sec.classList.contains('shut')); }));
+
       let md = '';
       const stamp = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
       const update = (persist = true) => {
@@ -335,6 +344,7 @@ const icons: Record<string, string> = {
         md = toMarkdown(v);
         $('#preview').innerHTML = answered ? render(md) : '<p class="muted">Start answering — your entry appears here.</p>';
         $$('.q', form).forEach((el) => el.classList.toggle('filled', !!v[el.dataset.q]));
+        $$('.sec', form).forEach((sec) => { const n = $$('.q', sec).length, d = $$('.q.filled', sec).length, c = $('[data-sc]', sec); c.textContent = d === n ? '✓' : `${d}/${n}`; c.classList.toggle('full', d === n); });
         $('#exists').hidden = !CFG.existing.includes(dateIn.value);
       };
       // GitHub -> "what did you commit" (public commits by date, IST). Never overwrites what you typed unless you press ⟳.
@@ -411,7 +421,7 @@ const icons: Record<string, string> = {
       });
       $('#publish').addEventListener('click', async () => {
         const v = read();
-        if (!v.headline) { $('#msg').textContent = 'Add a headline first — it becomes the title.'; $('#f-headline').focus(); return; }
+        if (!v.headline) { $('#msg').textContent = 'Add a headline first — it becomes the title.'; openSec($('#f-headline').closest('.sec'), true); $('#f-headline').focus(); return; }
         const { owner, name, branch, dir } = CFG.repo;
         const file = `${dateIn.value}.md`;
         let url;
@@ -523,5 +533,12 @@ const icons: Record<string, string> = {
     .chips { gap: 10px; } .chips span { display: inline-flex; align-items: center; min-height: 44px; }
     .link { min-height: 44px; } .sm { min-height: 46px; font-size: 14px; }
     .q { padding: 20px 0; } .q input[type=text], .q textarea, .q input[type=number] { font-size: 16px; }
+  }
+  .sec-t { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: left; } .sec-t:disabled { color: var(--ink); opacity: 1; } .sc { display: none; }
+  @media (max-width: 560px) {
+    .form { gap: 12px; } .sec { padding-block: 8px; } .sec-t { align-items: center; min-height: 52px; font-size: 1.3rem; cursor: pointer; }
+    .sc { display: inline; margin-left: auto; font: 600 12px 'JetBrains Mono', monospace; color: var(--muted); } .sc.full { color: #4cc38a; font-size: 15px; }
+    .sec-t::after { content: ''; flex: none; width: 8px; height: 8px; margin: 4px 4px 0 0; border: solid var(--accent); border-width: 2px 0 0 2px; transform: rotate(45deg); } .shut .sec-t::after { margin-top: -6px; transform: rotate(225deg); }
+    .sec.shut > :not(legend) { display: none; }
   }
 </style>

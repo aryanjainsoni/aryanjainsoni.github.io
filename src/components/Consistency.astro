@@ -1,4 +1,5 @@
 ---
+import SeeAll from './SeeAll.astro';
 // "Showing up, daily" — journal + LeetCode + GitHub stats and heatmaps.
 // Used on Home and on the Journal page, so both always match.
 import Heatmap from './Heatmap.astro';
@@ -27,7 +28,8 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
   </>
 )}
 <!-- Har box ke apne numbers usi ke upar — Journal ke Journal par, LeetCode ke LeetCode par -->
-<div class="maps">
+<div class="maps-box" data-more-box>
+<div class="maps" data-more="1">
   <div class="card map jrn" data-reveal data-go="/log/">
     <div class="maphead"><h3>Journal</h3><span class="muted">one square = one day written</span></div>
     <div class="mini">
@@ -78,6 +80,8 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
       <a class="sheet ghs" href={`https://github.com/${site.github}`} target="_blank" rel="noopener">Open my GitHub <span aria-hidden="true">↗</span></a>
     </div>
   )}
+</div>
+{(lc || gh) && <SeeAll label={`See ${[lc && 'LeetCode', gh && 'GitHub'].filter(Boolean).join(' and ')}`} />}
 </div>
 
 <script>

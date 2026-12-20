@@ -59,6 +59,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     <!-- Page dikhne se pehle hi sahi theme laga do, taaki flash na ho -->
     <script is:inline>
       // DEFAULT = dark for everyone new. Change only in Settings → Appearance ('light' · 'dark' · 'system' = follow the device).
+      document.documentElement.classList.add('js'); // lists behind "See all" are only cut when the button can work
       const saved = localStorage.getItem('theme');
       const dark = saved === 'light' ? false : saved === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : true;
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -527,6 +528,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
       import '../scripts/pwa.ts'; // install button + offline mode (service worker)
       import '../scripts/fire.ts'; // the live 3D fire in the Sādhana kund
       import '../scripts/magic.ts'; // the 3D things that fly out of the Khazānā
+      import '../scripts/see-all.ts'; // phones: "See all" on long lists
       import '../scripts/menu.ts'; // phone menu (☰ next to Settings)
       import '../scripts/owner-ins.ts'; // owner-only Insights icon in the header (+ visitors today / new messages)
       import '../scripts/help.ts'; // Help drawer: quick answers + messages to Aryan (Supabase)
