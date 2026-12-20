@@ -1,8 +1,9 @@
 ---
-// KHAZĀNĀ — the free tools hub. One page, top to bottom: search → who are you (chips) → working tools in clear groups →
-// "Coming soon" folded at the end (each can be requested: opens Help with an Idea prefilled).
-// Choosing a person only hides the tools that don't fit; "Everyone" shows all. Remembered on this device (localStorage tools:persona).
-// The Gym Plan Builder lives only in the Fitness group and shows for Fitness / Everyone, on his wish: never as a separate card.
+// KHAZĀNĀ — the free tools hub, in two steps on one page:
+//   /tools/            → search + "Who are you?" cards. ALWAYS the first screen (his wish): the last choice is never opened by itself.
+//   /tools/?for=<who>  → that person's working tools in clear groups, then "Coming soon" (each can be requested: opens Help as an Idea).
+// The browser's Back goes tools → cards. A search on the first screen looks through every tool.
+// The Gym Plan Builder lives only in the Fitness group and shows for Fitness / All tools, on his wish: never as a separate card.
 // "used N×" = GoatCounter anonymous event counts. Nothing typed here (search too) leaves the visitor's device.
 import Base from '../../layouts/Base.astro';
 
@@ -42,10 +43,18 @@ const SOON: Tool[] = [
   { name: 'Running pace', line: 'Pace and time for 5K, 10K, half marathon', icon: '🏃', who: 'fit', words: 'run sport marathon' },
   { name: 'Training log', line: 'Sets, weights and personal bests', icon: '📈', who: 'fit', words: 'gym strength pr workout' },
 ];
-const WHO = [['other', 'Everyone'], ['student', 'Student'], ['work', 'Working'], ['home', 'Homemaker'], ['health', 'Healthcare'], ['fit', 'Fitness']];
+const WHO = [ // id, name, icon, line on the card, heading of the tools screen
+  ['student', 'Student', '🎓', 'Exams, attendance, CGPA', 'For students'],
+  ['work', 'Working', '💼', 'Focus, routine, LinkedIn', 'For working people'],
+  ['home', 'Homemaker', '🏠', 'Routine, habits, reminders', 'For homemakers'],
+  ['health', 'Doctor & healthcare', '🩺', 'Routine, sleep, BMI', 'For doctors & healthcare'],
+  ['fit', 'Fitness', '🏋️', 'Gym plan, BMI, water', 'For fitness'],
+  ['other', 'All tools', '✨', 'See everything', 'All tools'],
+];
 const find = (t: Tool, g = '') => `${t.name} ${t.line} ${t.words ?? ''} ${g}`.toLowerCase();
 ---
 <Base title="Khazānā · Free tools" description="Khazānā — free tools by Aryan Jain for students, professionals, homemakers, healthcare and fitness: exam countdown, routine planner, gym plan builder, LinkedIn post checker and more. No login.">
+  <script is:inline>if (/[?&]for=(student|work|home|health|fit|other)(&|$)/.test(location.search)) document.documentElement.setAttribute('data-kz-for', '');</script>
   <section class="ytool-head kz-head">
     <div class="wrap">
       <p class="kicker">Khazānā · ख़ज़ाना · Free tools</p>
@@ -58,14 +67,16 @@ const find = (t: Tool, g = '') => `${t.name} ${t.line} ${t.words ?? ''} ${g}`.to
     <div class="wrap kz">
       <div class="kz-top">
         <label class="kz-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg><input type="search" id="q" placeholder="Search: exam, gym, sleep" aria-label="Search a tool" autocomplete="off" enterkeyhint="search" /></label>
-        <div class="kz-who" id="who" role="group" aria-labelledby="who-t"><h2 id="who-t">Who are you?</h2>
-          <div>{WHO.map(([id, name]) => <button type="button" data-p={id} aria-pressed={id === 'other' ? 'true' : 'false'}>{name}</button>)}</div>
-        </div>
+        <nav class="kz-who" id="who" aria-labelledby="who-t"><h2 id="who-t">Who are you?</h2>
+          <div>{WHO.map(([id, name, icon, line, title]) => <a href={`/tools/?for=${id}`} data-p={id} data-title={title}><span class="ic" aria-hidden="true">{icon}</span><b>{name}</b><span>{line}</span></a>)}</div>
+        </nav>
       </div>
+
+      <div class="kz-for" id="for" hidden><a href="/tools/" data-back>← Change</a><h2 id="for-t" tabindex="-1"></h2></div>
 
       <div class="kz-groups">
         {G.map((g) => (
-          <section class="kz-g" data-g>
+          <section class="kz-g" data-g data-name={g.name}>
             <h2>{g.name}</h2>
             <div class="kz-list">
               {g.tools.map((t) => { const Tag = t.href ? 'a' : 'button'; return (
@@ -92,16 +103,22 @@ const find = (t: Tool, g = '') => `${t.name} ${t.line} ${t.words ?? ''} ${g}`.to
 
   <script>
     import { count } from '../../lib/track';
-    const KEY = 'tools:persona', $ = (id: string) => document.getElementById(id)!, all = [...document.querySelectorAll<HTMLElement>('[data-t]')], q = $('q') as HTMLInputElement, soon = $('soon') as HTMLDetailsElement;
-    let who = 'other', opened = false; // opened: the search opened "Coming soon", not the visitor
+    const $ = (id: string) => document.getElementById(id)!, all = [...document.querySelectorAll<HTMLElement>('[data-t]')], q = $('q') as HTMLInputElement, soon = $('soon') as HTMLDetailsElement;
+    const groups = [...document.querySelectorAll<HTMLElement>('.kz-g')], FIRST: Record<string, string> = { fit: 'Fitness & health', health: 'Fitness & health' }; // the group that person came for goes on top
+    let who: string | null = null, opened = false; // who: null = the first screen · opened: the search opened "Coming soon", not the visitor
     function show() {
-      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); // a search looks through every tool, whoever is chosen
-      for (const t of all) t.hidden = words.length ? !words.every((w) => t.dataset.find!.includes(w)) : who !== 'other' && !t.dataset.who!.split(' ').includes(who);
+      const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), searching = !who && words.length > 0;
+      for (const t of all) t.hidden = who ? who !== 'other' && !t.dataset.who!.split(' ').includes(who) : !searching || !words.every((w) => t.dataset.find!.includes(w));
       document.querySelectorAll<HTMLElement>('[data-g]').forEach((g) => (g.hidden = !g.querySelector('[data-t]:not([hidden])')));
-      document.querySelectorAll<HTMLElement>('[data-p]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === who)));
-      if (words.length && !soon.hidden && !soon.open) soon.open = opened = true; else if (!words.length && opened) { soon.open = false; opened = false; }
-      const none = all.every((t) => t.hidden); $('none').hidden = !none; $('none-t').textContent = none ? `No tool for “${q.value.trim()}” yet.` : '';
+      document.documentElement.toggleAttribute('data-kz-for', !!who); // hides the heading, search and cards (an inline script sets it before the first paint)
+      $('who').hidden = searching; $('for').hidden = !who;
+      if (who) $('for-t').textContent = document.querySelector<HTMLElement>(`[data-p="${who}"]`)!.dataset.title!;
+      const top = who ? FIRST[who] : undefined; [...groups].sort((a, b) => Number(b.dataset.name === top) - Number(a.dataset.name === top)).forEach((g) => g.parentElement!.append(g));
+      if (searching && !soon.hidden && !soon.open) soon.open = opened = true; else if (!searching && opened) { soon.open = false; opened = false; }
+      const none = searching && all.every((t) => t.hidden); $('none').hidden = !none; $('none-t').textContent = none ? `No tool for “${q.value.trim()}” yet.` : '';
     }
+    function read() { const p = new URLSearchParams(location.search).get('for'); who = p && document.querySelector(`[data-p="${CSS.escape(p)}"]`) ? p : null; show(); }
+    function go(url: string) { history.pushState(null, '', url); q.value = ''; read(); window.scrollTo({ top: 0, behavior: 'instant' }); if (who) $('for-t').focus({ preventScroll: true }); }
     const ask = (name: string) => { // Help opens as an 💡 Idea with the tool's name filled in
       try { localStorage.setItem('tools:help-draft', JSON.stringify({ kind: 'idea', body: `I'd use “${name}” — please build it! `, name: '', email: '' })); } catch { /* private mode */ }
       document.querySelector<HTMLElement>('.foot-help')?.click();
@@ -110,13 +127,14 @@ const find = (t: Tool, g = '') => `${t.name} ${t.line} ${t.words ?? ''} ${g}`.to
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const t = all.filter((x) => !x.hidden); if (t.length === 1 && !t[0].matches('div')) t[0].click(); else q.blur(); } });
     $('ask').addEventListener('click', () => ask(q.value.trim()));
     document.addEventListener('click', (e) => {
-      const t = e.target as HTMLElement, p = t.closest<HTMLElement>('[data-p]')?.dataset.p, r = t.closest<HTMLElement>('[data-req]')?.dataset.req;
-      if (p) { who = p; q.value = ''; try { localStorage.setItem(KEY, p); } catch { /* private mode */ } show(); }
+      const t = e.target as HTMLElement, r = t.closest<HTMLElement>('[data-req]')?.dataset.req;
+      const link = t.closest<HTMLAnchorElement>('[data-p], [data-back]');
+      if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); go(link.href); }
       if (r) ask(r);
     });
-    let p = new URLSearchParams(location.search).get('for'); try { p ??= localStorage.getItem(KEY); } catch { /* private mode */ }
-    if (p && document.querySelector(`[data-p="${CSS.escape(p)}"]`)) who = p;
-    show();
+    window.addEventListener('popstate', read);
+    try { localStorage.removeItem('tools:persona'); } catch { /* private mode */ } // older versions remembered the choice
+    read();
     // "used N×": anonymous counts, for the tools on screen first
     [...document.querySelectorAll<HTMLElement>('[data-events]')].sort((a, b) => Number(a.hidden) - Number(b.hidden)).forEach(async (c) => {
       const n = (await Promise.all(c.dataset.events!.split(',').map((ev) => count(ev)))).reduce((a, x) => a + (x?.views ?? 0), 0), s = c.querySelector<HTMLElement>('[data-used]')!;
@@ -133,9 +151,12 @@ const find = (t: Tool, g = '') => `${t.name} ${t.line} ${t.words ?? ''} ${g}`.to
   .kz-search svg { flex: none; width: 22px; height: 22px; fill: none; stroke: #e8a86a; stroke-width: 2; stroke-linecap: round; }
   .kz-search input { flex: 1; min-width: 0; min-height: 54px; border: 0; outline: 0; background: none; color: var(--ink); font: 500 17px 'Inter', sans-serif; } .kz-search input::placeholder { color: var(--muted); }
   .kz h2 { margin: 0 0 12px; font: 600 1.35rem/1.2 'Fraunces', serif; } .kz-who h2 { font-size: 1.1rem; }
-  .kz-who > div { display: flex; flex-wrap: wrap; gap: 8px; }
-  .kz-who button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
-  .kz-who button:hover { border-color: #e8a86a; } .kz-who button[aria-pressed='true'] { background: linear-gradient(135deg, #ffd9a0, #e0703a); border-color: transparent; color: #1a0e08; }
+  .kz-who > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .kz-who a { display: grid; align-content: start; gap: 4px; padding: 20px; border-radius: 22px; border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line)); background: var(--surface); color: var(--ink); transition: transform .25s, border-color .25s; }
+  .kz-who a:hover { text-decoration: none; transform: translateY(-3px); border-color: #e8a86a; } .kz-who .ic { margin-bottom: 10px; }
+  .kz-who b { font: 600 1.08rem/1.3 'Inter', sans-serif; } .kz-who a > span:last-child { color: var(--muted); font-size: .9rem; line-height: 1.4; }
+  .kz-for a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font: 600 14px 'Inter', sans-serif; } .kz-for h2 { margin: 4px 0 0; font-size: clamp(1.8rem, 5vw, 2.8rem); outline: 0; }
+  :global(:root[data-kz-for]) .kz-head, :global(:root[data-kz-for]) .kz-top { display: none; } :global(:root[data-kz-for]) .kz { padding-top: 34px; gap: 26px; }
   .kz-groups { display: grid; gap: 34px; } .kz-g { padding: 0; margin: 0; } .kz-groups:not(:has([data-g]:not([hidden]))) { display: none; }
   .kz-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
   .kz-t { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 80px; padding: 14px 16px; border-radius: 20px; border: 1px solid color-mix(in srgb, #e8a86a 22%, var(--line)); background: var(--surface); color: var(--ink); text-align: left; font: inherit; }
@@ -149,7 +170,8 @@ const find = (t: Tool, g = '') => `${t.name} ${t.line} ${t.words ?? ''} ${g}`.to
   .kz-priv { margin: 0; max-width: 680px; font-size: .88rem; color: var(--muted); } .kz-priv button { border: 0; background: none; padding: 10px 0; color: var(--accent); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
   @media (max-width: 560px) {
     .kz-head.ytool-head { padding-block: 20px 8px; } .kz-head .kicker { margin: 0 0 4px; } .kz-head.ytool-head h1 { font-size: 1.65rem; line-height: 1.15; margin: 0 0 6px; text-wrap: balance; } .kz-head.ytool-head .lead { font-size: .92rem; line-height: 1.45; }
-    .kz { gap: 26px; } .kz-who > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .kz-who button { padding: 0 4px; font-size: 13.5px; }
+    .kz { gap: 26px; } :global(:root[data-kz-for]) .kz { padding-top: 6px; gap: 22px; }
+    .kz-who > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .kz-who a { padding: 14px; border-radius: 20px; } .kz-who .ic { width: 42px; height: 42px; margin-bottom: 6px; } .kz-who b { font-size: 1rem; } .kz-who a > span:last-child { font-size: .84rem; }
     .kz-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   }
 </style>

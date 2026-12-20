@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-20 — Khazānā always opens on the “Who are you?” cards (never straight into the last choice); picking one opens `/tools/?for=<who>` with that person's tools, Back returns to the cards. `tools:persona` is no longer used.
 - 2026-12-20 — Khazānā hub rebuilt (phone UI plan, step 4 of 6): search on top, “Who are you?” as chips (Everyone by default), working tools in 4 groups (Study, Plan your day, Fitness & health, Career), each tool once, “Coming soon” folded at the end. New tools: add to `G` in `src/pages/tools/index.astro`.
 - 2026-12-20 — Tool pages: shared top `src/components/ToolHead.astro` (name, short heading, explanation behind “How it works” on phones) on all 11 tools, so the tool starts right away (phone UI plan, step 3 of 6). New tools must use it.
 - 2026-12-20 — /tools/routine/ rebuilt like his own planner (phone UI plan, step 2 of 6): one numbered list (plan · time · tag · tick) with a % ring, no tabs or week strip; ✎ Edit opens a full-screen editor (save for My routine or Only this day, days, ready routines); month history, PDF / calendar / image and backup fold away below. Same storage keys, old data works; changing the routine no longer changes past days.
