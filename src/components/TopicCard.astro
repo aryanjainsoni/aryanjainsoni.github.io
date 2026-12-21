@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 interface Props {
   topic: {
     slug: string; title: string; line: string; href: string; ready: boolean;
-    external?: boolean; emoji: string; art: string[]; size?: string; focus?: string;
+    external?: boolean; emoji: string; art: string[]; size?: string; focus?: string; fit?: string;
   };
   delay?: number;
 }
@@ -26,9 +26,9 @@ const Tag = topic.ready ? 'a' : 'div';
   style={`--a:${topic.art[0]};--b:${topic.art[1]};--d:${delay}s`}
   data-reveal
 >
-  <div class="cover">
+  <div class="cover" style={photo && topic.fit ? `background:${topic.fit}` : undefined}>
     {photo ? (
-      <img src={photo} alt={topic.title} loading="lazy" style={topic.focus && `object-position:${topic.focus}`} />
+      <img src={photo} alt={topic.title} loading="lazy" style={[topic.focus && `object-position:${topic.focus}`, topic.fit && 'object-fit:contain'].filter(Boolean).join(';') || undefined} />
     ) : (
       <>
         <span class="ring r1" /><span class="ring r2" /><span class="grain" />

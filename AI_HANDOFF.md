@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-21 — Journal cover replaced by a modern one (open journal + copper pen on dark, his pick), shown whole with `fit: '#17130e'` (object-fit: contain on the photo's edge colour) so the wide card never cuts it.
 - 2026-12-21 — Home Journal card has a cover photo (“Jharokha” theme: carved Rajasthani window, open diary and diya) at `public/images/covers/journal.webp`; new optional `focus` in `topics` (src/data/site.ts) picks which part of a cover stays visible. Master copies stay outside the repo.
 - 2026-12-20 — Long pages are short on phones (phone UI plan, step 6 of 6, the last): shared `src/components/SeeAll.astro` + `src/scripts/see-all.ts` (Home, Yantra, Log preview), Explore shows 3 rows per group until “See all” (a search or filter shows everything) with the filters behind one button, Yantra tools are compact rows, Log sections fold with an answered count. Laptops are unchanged.
 - 2026-12-20 — Gym → Body graphs show progress: each step of the line and its dot is green (better) or red (worse), with an ↑/↓ “Improving / Getting worse” remark and the change since the last scan (`trendOf` in `src/lib/body-fields.ts`; weight and BMI are judged by the goal, else the healthy BMI range). Dots now sit exactly on the line. Same colours and remark on `/tools/bmi/` → My reports.
