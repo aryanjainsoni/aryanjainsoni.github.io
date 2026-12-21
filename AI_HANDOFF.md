@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-21: Timeline panel buttons restyled to pop: first one sunset-filled with shine sweep, others glowing gradient border, staggered pop-in; address shown as a chip.
 - 2026-12-21: Timeline dots clickable: map on demand (q = short map search), Google Maps + school website links, page buttons (Art→Chitrashala, Code→DSA, AI→Projects, Body→Sādhana). `photos` field ready for his own photos.
 - 2026-12-21: Timeline pulse slower (6s). Chitrashala HUD buttons are icons now (eyes, tour play/stop, all works) plus a new Exit icon to Home.
 - 2026-12-21: Home Chapters timeline now starts at 2005 (Born, Golden Era c.2008, St. Joseph c.2012; school years counted back from Class X 2021). 10 milestone dots.
