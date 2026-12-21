@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-21 — Home: the big “story so far” paragraph is gone and Chapters is now one thin timeline strip (dots in time order, tap one to read its line; scrolls sideways on phones). Data still `chapters` in src/data/profile.ts.
 - 2026-12-21 — Home “Work” section (sticky project cards) removed, on his wish; those projects (`projects` in src/data/profile.ts) now show as full cards with stats and links under “Also built” on /projects/ (`#also`). Explore links them there.
 - 2026-12-21 — Chitrashala card cover is now a museum scene in the same modern style (easel with a framed painting, velvet rope, gallery wall); the old 3D-hall photo is kept outside the repo.
 - 2026-12-21 — Goals card cover (copper target with arrow, checklist, progress ring, streak flame) at `public/images/covers/progress.webp`, shown whole with `fit`.

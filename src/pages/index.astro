@@ -1,8 +1,7 @@
 ---
 // Home page — "cinematic" version.
 // Structure based on the "3D Jack Portfolio" design (MotionSites), made Aryan's own.
-// Animated pieces from React Bits: Aurora (hero background), SplitText (giant name),
-// ScrollReveal (story text lights up while scrolling).
+// Animated pieces from React Bits: Aurora (hero background), SplitText (giant name).
 import Base from '../layouts/Base.astro';
 import Heatmap from '../components/Heatmap.astro';
 import Stats from '../components/Stats.astro';
@@ -10,10 +9,8 @@ import TopicCard from '../components/TopicCard.astro';
 import Socials from '../components/Socials.astro';
 import ExploreGrid from '../components/ExploreGrid.astro';
 import Consistency from '../components/Consistency.astro';
-import SeeAll from '../components/SeeAll.astro';
 import Aurora from '../components/bits/Aurora';
 import SplitText from '../components/bits/SplitText';
-import ScrollReveal from '../components/bits/ScrollReveal';
 import { site, topics } from '../data/site';
 // Explore: live chapters as a bento (first + last wide), unfinished ones as a small "coming soon" shelf.
 // Sādhana is left out here — it already has its own big section higher up on Home.
@@ -23,6 +20,9 @@ const live = topics.filter((t) => t.ready && t.slug !== 'gym')
 const liveTopics = live.map((t, i) => ({ ...t, size: i === 0 || (i === live.length - 1 && live.length % 3 === 1) ? 'wide' : undefined }));
 const soonTopics = topics.filter((t) => !t.ready);
 import { chapters, projects, formatWhen, sortKey } from '../data/profile';
+// chapters in time order (undated ones last) for the timeline strip
+const tl = [...chapters].sort((a, b) => { const ka = sortKey(a), kb = sortKey(b); return !ka ? 1 : !kb ? -1 : ka.localeCompare(kb); });
+const year = (c: (typeof chapters)[number]) => (c.date ? (c.approx ? 'c. ' : '') + c.date.slice(0, 4) : '—');
 import { getEntries, getStats, streaks } from '../lib/journal';
 import { getLeetCode, leetLevel } from '../lib/leetcode';
 
@@ -125,61 +125,30 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
   </section>
 
   <!-- ================= 3. THE STORY (scroll reveal) ================= -->
-  <section class="story">
-    <div class="wrap">
-      <p class="kicker">The story so far</p>
-      <ScrollReveal
-        client:visible
-        baseOpacity={0.18}
-        enableBlur={false}
-        baseRotation={0}
-        splitBy="words"
-        textClassName="story-text"
-      >
-        From an abacus in class four to algorithms in a CSE lab — with football trophies, drawings in the newspaper, a gym habit and a swimming pool in between. This site is the record. Every day, written down.
-      </ScrollReveal>
-    </div>
-  </section>
 
   <!-- ================= 4. CHAPTERS (light editorial panel) ================= -->
-  <section class="chapters" id="chapters">
-    <div class="wrap" data-more-box>
-      <h2 class="giant">Chapters</h2>
-      <div class="ch-sort" role="group" aria-label="Sort chapters">
-        <button type="button" class="on" data-ch-sort="asc">Oldest first</button>
-        <button type="button" data-ch-sort="desc">Newest first</button>
-      </div>
-      <ol data-chapters data-more="3">
-        {chapters.map((c, i) => (
-          <li data-reveal data-key={sortKey(c)} style={`--d:${(i % 4) * 0.06}s`}>
-            <span class="num">{c.n}</span>
-            <div>
-              <h3>{c.title}{formatWhen(c) ? <time>{formatWhen(c)}</time> : <span class="nodate">date soon</span>}</h3>
-              <p>{c.line}</p>
-            </div>
-          </li>
+  <!-- Chapters: one thin timeline, oldest → newest; tap a dot to read its line -->
+  <section class="chapters" id="chapters" aria-label="Chapters">
+    <div class="wrap">
+      <p class="kicker">The story so far</p>
+      <div class="tl" style={`--n:${tl.length}`} role="tablist" aria-label="Chapters of my life" data-tl>
+        {tl.map((c, i) => (
+          <button type="button" role="tab" class:list={['tl-dot', { on: i === 0 }]} aria-selected={i === 0 ? 'true' : 'false'} aria-controls="tl-line" data-line={c.line} data-when={formatWhen(c) || 'date soon'} data-title={c.title}>
+            <span class="tl-y">{year(c)}</span><i aria-hidden="true"></i><b>{c.title}</b>
+          </button>
         ))}
-      </ol>
-      <SeeAll label={`See all ${chapters.length} chapters`} />
+      </div>
+      <p class="tl-line" id="tl-line" role="tabpanel" aria-live="polite"><b data-tl-t>{tl[0].title}</b> <span class="tl-when" data-tl-w>{formatWhen(tl[0]) || 'date soon'}</span><span data-tl-l>{tl[0].line}</span></p>
       <script is:inline>
         (() => {
-          const ol = document.querySelector('[data-chapters]');
-          const btns = [...document.querySelectorAll('[data-ch-sort]')];
-          const sort = (dir) => {
-            const lis = [...ol.children];
-            lis.sort((a, b) => {
-              const ka = a.dataset.key, kb = b.dataset.key;
-              if (!ka && !kb) return 0; if (!ka) return 1; if (!kb) return -1; // undated hamesha neeche
-              return dir === 'asc' ? ka.localeCompare(kb) : kb.localeCompare(ka);
-            });
-            lis.forEach((li, i) => {
-              ol.appendChild(li);
-              li.querySelector('.num').textContent = String(i + 1).padStart(2, '0'); // 01, 02, 03… naye order mein
-            });
-            btns.forEach((b) => b.classList.toggle('on', b.dataset.chSort === dir));
+          const dots = [...document.querySelectorAll('[data-tl] .tl-dot')];
+          const pick = (d) => {
+            dots.forEach((x) => { x.classList.toggle('on', x === d); x.setAttribute('aria-selected', String(x === d)); });
+            document.querySelector('[data-tl-t]').textContent = d.dataset.title;
+            document.querySelector('[data-tl-w]').textContent = d.dataset.when;
+            document.querySelector('[data-tl-l]').textContent = d.dataset.line;
           };
-          btns.forEach((b) => b.addEventListener('click', () => sort(b.dataset.chSort)));
-          sort('asc');
+          dots.forEach((d) => d.addEventListener('click', () => pick(d)));
         })();
       </script>
     </div>
@@ -298,26 +267,8 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
   .close { position: absolute; top: -14px; right: -14px; z-index: 1; width: 38px; height: 38px; border-radius: 50%; border: none; background: #f3ece4; color: #14100e; font-size: 14px; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
 
   /* ================= 3. STORY ================= */
-  .story { padding-block: 120px; }
-  .story :global(.story-text) { font: 300 clamp(1.7rem, 4.2vw, 3.4rem)/1.3 'Fraunces', serif; letter-spacing: -.02em; max-width: 1000px; }
 
   /* ================= 4. CHAPTERS — light panel ================= */
-  .chapters { background: #f6f0e8; color: #1c1512; border-radius: 56px 56px 0 0; padding-block: 96px 140px; }
-  .giant { font: italic 300 clamp(3.2rem, 10vw, 8.5rem)/.9 'Fraunces', serif; letter-spacing: -.04em; text-align: center; margin: 0 0 72px; color: inherit; }
-  .chapters ol { list-style: none; margin: 0 auto; padding: 0; max-width: 980px; }
-  .chapters li { display: grid; grid-template-columns: clamp(90px, 14vw, 170px) 1fr; align-items: center; gap: 24px; padding-block: 26px; border-top: 1px solid rgba(35,20,15,.14); }
-  .chapters li:last-child { border-bottom: 1px solid rgba(35,20,15,.14); }
-  .chapters .num { font: 300 clamp(2.4rem, 6vw, 4.6rem)/1 'Fraunces', serif; color: #1c1512; letter-spacing: -.03em; transition: color .3s; }
-  .chapters li:hover .num { color: #c2552f; }
-  .chapters h3 time, .chapters .nodate { margin-left: 14px; padding: 3px 10px; border-radius: 999px; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: none; vertical-align: middle; }
-  .chapters h3 time { color: #c2552f; border: 1px solid rgba(194,85,47,.35); }
-  .chapters .nodate { color: #9a8a80; border: 1px dashed rgba(35,20,15,.2); }
-  .ch-sort { display: flex; justify-content: center; gap: 4px; width: max-content; margin: -36px auto 40px; padding: 4px; border-radius: 999px; border: 1px solid rgba(35,20,15,.14); background: #fffaf4; }
-  .ch-sort button { border: none; background: none; color: #7a6a62; font: 600 13px 'Inter', sans-serif; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
-  .ch-sort button.on { background: #1c1512; color: #f6f0e8; }
-  .ch-sort button:focus-visible { outline: 2px solid #c2552f; outline-offset: 2px; }
-  .chapters h3 { margin: 0 0 6px; font: 500 clamp(.85rem, 1.2vw, 1rem)/1.1 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .2em; }
-  .chapters p { margin: 0; color: #4a3d36; font: 400 clamp(1.1rem, 2vw, 1.5rem)/1.35 'Fraunces', serif; }
 
   /* ================= 5. PROOF — dark panel pulled over the light one ================= */
   .proof { position: relative; z-index: 1; margin-top: -56px; border-radius: 56px 56px 0 0; background: var(--bg); }
@@ -374,14 +325,33 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
     .chip { padding: 8px 10px 8px 8px; gap: 10px; }
     .chip-ico { width: 36px; height: 36px; font-size: 19px; border-radius: 10px; }
     .chip-txt small { display: none; }
-    .chapters, .proof { border-radius: 36px 36px 0 0; }
-    .chapters li { grid-template-columns: 72px 1fr; gap: 14px; }
   }
   /* phones: less empty space between sections */
   @media (max-width: 560px) {
     section:not(.cine) { padding-block: 48px; }
-    .story { padding-block: 44px; }
-    .chapters { padding-block: 52px 96px; } .giant { margin-bottom: 30px; }
-    .chapters li { padding-block: 18px; } .chapters :global(.see-all) { color: #a8431f; border-color: rgba(168,67,31,.45); }
+  }
+  /* chapters timeline strip */
+  .chapters { padding-block: 64px 24px; }
+  .tl { position: relative; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); margin-top: 18px; }
+  .tl::before { content: ''; position: absolute; left: 0; right: 0; top: 37px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, var(--line)) 8%, color-mix(in srgb, var(--accent) 55%, var(--line)) 92%, transparent); }
+  .tl-dot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; padding: 4px 2px; border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; }
+  .tl-y { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .04em; white-space: nowrap; }
+  .tl-dot i { width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid color-mix(in srgb, var(--accent) 60%, var(--line)); transition: transform .2s, background .2s, box-shadow .2s; }
+  .tl-dot b { font: 500 .95rem 'Fraunces', serif; color: var(--ink); white-space: nowrap; }
+  .tl-dot:hover i { transform: scale(1.2); }
+  .tl-dot.on i { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 18px var(--accent); transform: scale(1.15); }
+  .tl-dot.on .tl-y { color: var(--accent); }
+  .tl-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+  .tl-line { margin: 22px auto 0; max-width: 720px; min-height: 3.2em; text-align: center; color: var(--muted); font: 400 1.08rem/1.5 'Fraunces', serif; }
+  .tl-line b { color: var(--ink); font-weight: 600; }
+  .tl-when { margin: 0 8px 0 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); font: 500 11px 'JetBrains Mono', monospace; vertical-align: 2px; }
+  .tl-line [data-tl-l] { display: block; margin-top: 6px; }
+  @media (max-width: 560px) {
+    .chapters { padding-block: 36px 8px; }
+    .tl { display: flex; gap: 4px; overflow-x: auto; margin-inline: -24px; padding-inline: 24px; scroll-snap-type: x proximity; scrollbar-width: none; }
+    .tl::-webkit-scrollbar { display: none; }
+    .tl::before { left: 24px; right: auto; width: calc(var(--n, 7) * 84px); }
+    .tl-dot { flex: 0 0 80px; scroll-snap-align: start; }
+    .tl-line { font-size: 1rem; text-align: left; }
   }
 </style>
