@@ -69,18 +69,20 @@ export const campus: ({ title: string; meta: string } & When)[] = [
 ];
 
 // Home par "Chapters" — zindagi ke hisse
-export const chapters: ({ n: string; title: string; line: string } & When)[] = [
+// Timeline par click: place = pura address (dikhta hai), q = map search (chhota naam, pin sahi lagta hai), site = school ki website, go = site ke andar ka page, photos = /images/chapters/... (apni photos)
+type ChapterMore = { place?: string; q?: string; site?: string; go?: [string, string]; photos?: { src: string; alt: string }[] };
+export const chapters: ({ n: string; title: string; line: string } & When & ChapterMore)[] = [
   // 2005 se shuru (uski birth). School saal Class X (2021) se peeche gin kar: class 2 = 2012, PG = 2008.
-  { n: '01', title: 'Born', line: 'Born in Jaipur. This is where the story starts.', date: '2005' },
-  { n: '02', title: 'Golden Era', line: 'My first school, Golden Era. Crayons in PG and LKG, and I never stopped drawing.', date: '2008', approx: true },
-  { n: '03', title: 'St. Joseph', line: 'Joined St. Joseph Convent School in class 2, and stayed till class XII.', date: '2012', approx: true },
-  { n: '04', title: 'Abacus', line: 'Class 4–5. Where numbers first clicked — and a certificate to prove it.', date: '2014', dateEnd: '2016', approx: true },
-  { n: '05', title: 'Sport', line: 'First on sports day, again and again. A drawer full of certificates.' }, // TODO: date
-  { n: '06', title: 'Football', line: 'Champions League winners, Dec 2018 — our photo made the newspaper.', date: '2016', dateEnd: '2020', approx: true },
-  { n: '07', title: 'Art', line: 'Drawing since I can remember. Published in print, Oct 2019 and Feb 2020.', date: '2019-10' }, // TODO: drawings ki photos
-  { n: '08', title: 'Code', line: 'B.Tech CSE at ADYPU. C++, Python, Java — and DSA, daily.', date: '2024', dateEnd: 'now' },
-  { n: '09', title: 'AI', line: 'Vedantu AI course, ML projects, a model that hits 96.5%.', date: '2026', dateEnd: 'now', approx: true },
-  { n: '10', title: 'Body', line: 'Gym since last year. Swimming, just learned. Discipline travels.', date: '2025', dateEnd: 'now', approx: true },
+  { n: '01', title: 'Born', line: 'Born in Jaipur. This is where the story starts.', date: '2005', place: 'Jaipur, Rajasthan' },
+  { n: '02', title: 'Golden Era', line: 'My first school, Golden Era. Crayons in PG and LKG, and I never stopped drawing.', date: '2008', approx: true, q: 'Golden Era Academy, Kundanpura, Jagatpura, Jaipur', place: 'Golden Era Academy, Opposite Indra Gandhi Nagar Sec-2, Railway Crossing, Kundanpura, Jagatpura, Jaipur, Rajasthan 302017', site: 'https://goldeneraacademy.in' },
+  { n: '03', title: 'St. Joseph', line: 'Joined St. Joseph Convent School in class 2, and stayed till class XII.', date: '2012', approx: true, q: 'St. Joseph Convent School, Pratap Nagar, Jaipur', place: 'St. Joseph Convent School, Sector 7, Pratap Nagar, Sanganer, Jaipur, Rajasthan', site: 'https://stjosephacademysociety.org' },
+  { n: '04', title: 'Abacus', line: 'Class 4–5. Where numbers first clicked — and a certificate to prove it.', date: '2014', dateEnd: '2016', approx: true, go: ['/about/#beyond', 'Read more'] },
+  { n: '05', title: 'Sport', line: 'First on sports day, again and again. A drawer full of certificates.', go: ['/about/#beyond', 'Read more'] }, // TODO: date
+  { n: '06', title: 'Football', line: 'Champions League winners, Dec 2018 — our photo made the newspaper.', date: '2016', dateEnd: '2020', approx: true, go: ['/about/#beyond', 'Read more'], place: 'Bhachau, Kutch, Gujarat' },
+  { n: '07', title: 'Art', line: 'Drawing since I can remember. Published in print, Oct 2019 and Feb 2020.', date: '2019-10', go: ['/chitrashala/', 'Walk into the museum'] }, // TODO: drawings ki photos
+  { n: '08', title: 'Code', line: 'B.Tech CSE at ADYPU. C++, Python, Java — and DSA, daily.', date: '2024', dateEnd: 'now', go: ['/dsa/', 'See my DSA'], place: 'Ajeenkya DY Patil University, Lohegaon, Pune' },
+  { n: '09', title: 'AI', line: 'Vedantu AI course, ML projects, a model that hits 96.5%.', date: '2026', dateEnd: 'now', approx: true, go: ['/projects/', 'See the projects'] },
+  { n: '10', title: 'Body', line: 'Gym since last year. Swimming, just learned. Discipline travels.', date: '2025', dateEnd: 'now', approx: true, go: ['/basecamp/', 'Open Sādhana'] },
 ];
 
 export const projects = [
