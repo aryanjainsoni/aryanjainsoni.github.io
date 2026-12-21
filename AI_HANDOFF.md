@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-21: Added TECH_NOTES.md: Aryan's loose words → real tech terms, Ascent stack in interview language, how he builds with AI. Append new terms to section 4 whenever he uses a loose name.
 - 2026-12-21: Timeline ECG pulse slowed again (14s per loop).
 - 2026-12-21: Timeline panel buttons restyled to pop: first one sunset-filled with shine sweep, others glowing gradient border, staggered pop-in; address shown as a chip.
 - 2026-12-21: Timeline dots clickable: map on demand (q = short map search), Google Maps + school website links, page buttons (Art→Chitrashala, Code→DSA, AI→Projects, Body→Sādhana). `photos` field ready for his own photos.
