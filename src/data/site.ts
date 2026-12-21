@@ -29,9 +29,10 @@ export const links = [
 // Home par dikhne wale visual cards.
 // - ready: false  -> "soon" dikhega (page abhi bana nahi)
 // - photo: apni photo daalni ho to public/images/covers/<slug>.jpg rakh do — apne aap lag jayegi
+// - focus: photo ka kaunsa hissa dikhe jab card use kaate (CSS object-position, jaise '50% 80%' = neeche ka beech)
 // - art: jab tak photo nahi, ye gradient + emoji wala design dikhega
 export const topics = [
-  { slug: 'journal', title: 'Journal', line: 'Every day, written down.', href: '/journal/', ready: true, emoji: '📓', art: ['#ff7a45', '#ff3d7f'], size: 'wide' },
+  { slug: 'journal', title: 'Journal', line: 'Every day, written down.', href: '/journal/', ready: true, emoji: '📓', art: ['#ff7a45', '#ff3d7f'], size: 'wide', focus: '50% 80%' },
   { slug: 'dsa', title: 'DSA', line: 'LeetCode + Apex DSA, daily.', href: '/dsa/', ready: true, emoji: '🧩', art: ['#ffb347', '#ff6a3d'] },
   { slug: 'ai', title: 'AI Course', line: 'Vedantu AI — daily notes.', href: '/ai/', ready: false, emoji: '🤖', art: ['#8f5cff', '#ff4d8d'] },
   { slug: 'notes', title: 'Notes', line: 'Handwritten. Scanned. Shared.', href: '/notes/', ready: false, emoji: '📚', art: ['#ff9a8b', '#ff6a88'] },

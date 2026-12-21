@@ -2,18 +2,20 @@
 // Ek section ka visual card. Agar public/images/covers/<slug>.jpg (ya .png/.webp) maujood hai
 // to wahi photo lagegi, warna gradient + emoji wala design.
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 interface Props {
   topic: {
     slug: string; title: string; line: string; href: string; ready: boolean;
-    external?: boolean; emoji: string; art: string[]; size?: string;
+    external?: boolean; emoji: string; art: string[]; size?: string; focus?: string;
   };
   delay?: number;
 }
 const { topic, delay = 0 } = Astro.props;
 const photo = ['jpg', 'jpeg', 'png', 'webp']
   .map((ext) => `/images/covers/${topic.slug}.${ext}`)
-  .find((p) => existsSync(`public${p}`));
+  // build runs in the repo folder; the dev server may not, so also look next to this file
+  .find((p) => existsSync(`public${p}`) || existsSync(fileURLToPath(new URL(`../../public${p}`, import.meta.url))));
 const Tag = topic.ready ? 'a' : 'div';
 ---
 <Tag
@@ -26,7 +28,7 @@ const Tag = topic.ready ? 'a' : 'div';
 >
   <div class="cover">
     {photo ? (
-      <img src={photo} alt={topic.title} loading="lazy" />
+      <img src={photo} alt={topic.title} loading="lazy" style={topic.focus && `object-position:${topic.focus}`} />
     ) : (
       <>
         <span class="ring r1" /><span class="ring r2" /><span class="grain" />
