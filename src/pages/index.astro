@@ -22,6 +22,13 @@ const soonTopics = topics.filter((t) => !t.ready);
 import { chapters, projects, formatWhen, sortKey } from '../data/profile';
 // chapters in time order (undated ones last) for the timeline strip
 const tl = [...chapters].sort((a, b) => { const ka = sortKey(a), kb = sortKey(b); return !ka ? 1 : !kb ? -1 : ka.localeCompare(kb); });
+// heartbeat line: flat at each chapter dot, one beat (P · QRS · T) between two dots. 100 units per chapter, 40 high.
+const ecg = (() => {
+  const beat = [[-16, 0], [-12, -4], [-8, 0], [-4, 0], [-2, 5], [1, -16], [4, 13], [6, 0], [10, 0], [14, -5], [18, 0]];
+  let d = 'M0 20';
+  for (let i = 1; i < chapters.length; i++) d += beat.map(([x, y]) => ` L${i * 100 + x} ${20 + y}`).join('');
+  return d + ` L${chapters.length * 100} 20`;
+})();
 const year = (c: (typeof chapters)[number]) => (c.date ? (c.approx ? 'c. ' : '') + c.date.slice(0, 4) : '—');
 import { getEntries, getStats, streaks } from '../lib/journal';
 import { getLeetCode, leetLevel } from '../lib/leetcode';
@@ -130,8 +137,14 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
   <!-- Chapters: one thin timeline, oldest → newest; tap a dot to read its line -->
   <section class="chapters" id="chapters" aria-label="Chapters">
     <div class="wrap">
-      <p class="kicker">The story so far</p>
+      <div class="tl-card" data-reveal>
+      <p class="tl-live"><span class="tl-rec" aria-hidden="true"></span>Live · the story so far</p>
+      <h2 class="tl-h">Chapters of my life, <em class="sun">beat by beat.</em></h2>
       <div class="tl" style={`--n:${tl.length}`} role="tablist" aria-label="Chapters of my life" data-tl>
+        <svg class="ecg" viewBox={`0 0 ${tl.length * 100} 40`} preserveAspectRatio="none" aria-hidden="true">
+          <path class="ecg-base" d={ecg} vector-effect="non-scaling-stroke" />
+          <path class="ecg-pulse" d={ecg} pathLength="1" vector-effect="non-scaling-stroke" />
+        </svg>
         {tl.map((c, i) => (
           <button type="button" role="tab" class:list={['tl-dot', { on: i === 0 }]} aria-selected={i === 0 ? 'true' : 'false'} aria-controls="tl-line" data-line={c.line} data-when={formatWhen(c) || 'date soon'} data-title={c.title}>
             <span class="tl-y">{year(c)}</span><i aria-hidden="true"></i><b>{c.title}</b>
@@ -139,6 +152,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
         ))}
       </div>
       <p class="tl-line" id="tl-line" role="tabpanel" aria-live="polite"><b data-tl-t>{tl[0].title}</b> <span class="tl-when" data-tl-w>{formatWhen(tl[0]) || 'date soon'}</span><span data-tl-l>{tl[0].line}</span></p>
+      </div>
       <script is:inline>
         (() => {
           const dots = [...document.querySelectorAll('[data-tl] .tl-dot')];
@@ -148,7 +162,18 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
             document.querySelector('[data-tl-w]').textContent = d.dataset.when;
             document.querySelector('[data-tl-l]').textContent = d.dataset.line;
           };
-          dots.forEach((d) => d.addEventListener('click', () => pick(d)));
+          // like a heart monitor: every beat the next chapter lights up, until the visitor taps one
+          const tl = document.querySelector('[data-tl]');
+          const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('calm');
+          let auto = calm ? 0 : setInterval(() => {
+            if (document.hidden || tl.getBoundingClientRect().bottom < 0 || tl.getBoundingClientRect().top > innerHeight) return;
+            const i = dots.findIndex((x) => x.classList.contains('on')), d = dots[(i + 1) % dots.length];
+            pick(d); d.classList.remove('beat'); void d.offsetWidth; d.classList.add('beat');
+            if (tl.scrollWidth > tl.clientWidth) tl.scrollTo({ left: d.offsetLeft - tl.clientWidth / 2 + d.offsetWidth / 2, behavior: 'smooth' });
+          }, 2600);
+          const stop = () => { clearInterval(auto); auto = 0; };
+          tl.addEventListener('pointerdown', stop, { passive: true });
+          dots.forEach((d) => d.addEventListener('click', () => { stop(); pick(d); }));
         })();
       </script>
     </div>
@@ -330,28 +355,50 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
   @media (max-width: 560px) {
     section:not(.cine) { padding-block: 48px; }
   }
-  /* chapters timeline strip */
-  .chapters { padding-block: 64px 24px; }
-  .tl { position: relative; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); margin-top: 18px; }
-  .tl::before { content: ''; position: absolute; left: 0; right: 0; top: 37px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, var(--line)) 8%, color-mix(in srgb, var(--accent) 55%, var(--line)) 92%, transparent); }
-  .tl-dot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; padding: 4px 2px; border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; }
+  /* chapters timeline strip — a heart-monitor panel */
+  .chapters { padding-block: 56px 16px; }
+  .tl-card { position: relative; overflow: hidden; padding: 26px clamp(16px, 3vw, 40px) 24px; border-radius: 30px; border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+    background:
+      radial-gradient(ellipse 70% 90% at 50% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+      repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 7%, transparent) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 7%, transparent) 0 1px, transparent 1px 22px),
+      color-mix(in srgb, var(--surface) 80%, #000);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent), 0 24px 70px -30px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .tl-live { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+  .tl-rec { width: 9px; height: 9px; border-radius: 50%; background: #ff3d5a; box-shadow: 0 0 10px #ff3d5a; animation: tl-rec 1.3s ease-in-out infinite; }
+  @keyframes tl-rec { 50% { opacity: .25; } }
+  .tl-h { margin: 8px 0 6px; font: 500 clamp(1.5rem, 3.2vw, 2.4rem)/1.15 'Fraunces', serif; letter-spacing: -.02em; }
+  .tl { position: relative; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); margin-top: 12px; }
+  .ecg { position: absolute; left: 0; top: 14px; width: 100%; height: 40px; overflow: visible; pointer-events: none; }
+  .ecg path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .ecg-base { stroke: color-mix(in srgb, var(--accent) 45%, var(--line)); stroke-width: 1.6; }
+  .ecg-pulse { stroke: #ffd2b8; stroke-width: 2.6; stroke-dasharray: .07 .93; filter: drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 10px var(--accent)); animation: ecg-run 2.6s linear infinite; }
+  @keyframes ecg-run { from { stroke-dashoffset: 1.07; } to { stroke-dashoffset: .07; } }
+  .tl-dot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; padding: 4px 2px; border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; }
   .tl-y { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .04em; white-space: nowrap; }
-  .tl-dot i { width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid color-mix(in srgb, var(--accent) 60%, var(--line)); transition: transform .2s, background .2s, box-shadow .2s; }
+  .tl-dot i { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid color-mix(in srgb, var(--accent) 60%, var(--line)); transition: transform .2s, background .2s, box-shadow .2s; }
   .tl-dot b { font: 500 .95rem 'Fraunces', serif; color: var(--ink); white-space: nowrap; }
   .tl-dot:hover i { transform: scale(1.2); }
   .tl-dot.on i { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 18px var(--accent); transform: scale(1.15); }
-  .tl-dot.on .tl-y { color: var(--accent); }
+  .tl-dot.on i::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent); animation: tl-ping 1.3s ease-out infinite; }
+  @keyframes tl-ping { to { transform: scale(2.8); opacity: 0; } }
+  .tl-dot.on .tl-y, .tl-dot.on b { color: var(--accent); }
+  .tl-dot.beat i { animation: tl-beat .5s ease-out; }
+  @keyframes tl-beat { 30% { transform: scale(1.6); } }
   .tl-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
-  .tl-line { margin: 22px auto 0; max-width: 720px; min-height: 3.2em; text-align: center; color: var(--muted); font: 400 1.08rem/1.5 'Fraunces', serif; }
+  .tl-line { margin: 18px auto 0; max-width: 720px; min-height: 3.2em; text-align: center; color: var(--muted); font: 400 1.08rem/1.5 'Fraunces', serif; }
   .tl-line b { color: var(--ink); font-weight: 600; }
   .tl-when { margin: 0 8px 0 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); font: 500 11px 'JetBrains Mono', monospace; vertical-align: 2px; }
   .tl-line [data-tl-l] { display: block; margin-top: 6px; }
+  @media (prefers-reduced-motion: reduce) { .ecg-pulse, .tl-rec, .tl-dot.on i::after { animation: none; } .ecg-pulse { display: none; } }
+  :global(html.calm) .ecg-pulse { display: none; }
   @media (max-width: 560px) {
-    .chapters { padding-block: 36px 8px; }
-    .tl { display: flex; gap: 4px; overflow-x: auto; margin-inline: -24px; padding-inline: 24px; scroll-snap-type: x proximity; scrollbar-width: none; }
+    .chapters { padding-block: 32px 4px; }
+    .tl-card { border-radius: 24px; padding: 20px 16px 18px; }
+    .tl { display: flex; gap: 4px; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
     .tl::-webkit-scrollbar { display: none; }
-    .tl::before { left: 24px; right: auto; width: calc(var(--n, 7) * 84px); }
-    .tl-dot { flex: 0 0 80px; scroll-snap-align: start; }
+    .ecg { left: 16px; width: calc(var(--n, 7) * 84px - 4px); }
+    .tl-dot { flex: 0 0 80px; scroll-snap-align: center; }
     .tl-line { font-size: 1rem; text-align: left; }
   }
 </style>

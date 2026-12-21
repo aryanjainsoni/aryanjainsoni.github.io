@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-21 — Chapters timeline looks like a heart monitor: its own glowing panel with an ECG grid and a blinking “Live” dot, a heartbeat line (one beat between two chapters) with a light pulse running along it, and the chapters light up one by one until the visitor taps one. Calm mode / reduced motion stop the animation.
 - 2026-12-21 — Home: the big “story so far” paragraph is gone and Chapters is now one thin timeline strip (dots in time order, tap one to read its line; scrolls sideways on phones). Data still `chapters` in src/data/profile.ts.
 - 2026-12-21 — Home “Work” section (sticky project cards) removed, on his wish; those projects (`projects` in src/data/profile.ts) now show as full cards with stats and links under “Also built” on /projects/ (`#also`). Explore links them there.
 - 2026-12-21 — Chitrashala card cover is now a museum scene in the same modern style (easel with a framed painting, velvet rope, gallery wall); the old 3D-hall photo is kept outside the repo.
