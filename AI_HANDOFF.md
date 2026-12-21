@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-21: Timeline pulse slower (6s). Chitrashala HUD buttons are icons now (eyes, tour play/stop, all works) plus a new Exit icon to Home.
 - 2026-12-21: Home Chapters timeline now starts at 2005 (Born, Golden Era c.2008, St. Joseph c.2012; school years counted back from Class X 2021). 10 milestone dots.
 - 2026-12-21 — Chapters timeline looks like a heart monitor: its own glowing panel with an ECG grid and a blinking “Live” dot, a heartbeat line (one beat between two chapters) with a light pulse running along it, and the chapters light up one by one until the visitor taps one. Calm mode / reduced motion stop the animation.
 - 2026-12-21 — Home: the big “story so far” paragraph is gone and Chapters is now one thin timeline strip (dots in time order, tap one to read its line; scrolls sideways on phones). Data still `chapters` in src/data/profile.ts.
