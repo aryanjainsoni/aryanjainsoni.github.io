@@ -269,6 +269,11 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-21 — Home “Work” section (sticky project cards) removed, on his wish; those projects (`projects` in src/data/profile.ts) now show as full cards with stats and links under “Also built” on /projects/ (`#also`). Explore links them there.
+- 2026-12-21 — Chitrashala card cover is now a museum scene in the same modern style (easel with a framed painting, velvet rope, gallery wall); the old 3D-hall photo is kept outside the repo.
+- 2026-12-21 — Goals card cover (copper target with arrow, checklist, progress ring, streak flame) at `public/images/covers/progress.webp`, shown whole with `fit`.
+- 2026-12-21 — Projects card cover (rocket lifting off a blueprint platform with website, ML chart and health cards) at `public/images/covers/projects.webp`, shown whole with `fit`.
+- 2026-12-21 — DSA card cover (laptop with code turning into a glowing tree and array, modern style like Journal) at `public/images/covers/dsa.webp`, shown whole with `fit`.
 - 2026-12-21 — Journal cover replaced by a modern one (open journal + copper pen on dark, his pick), shown whole with `fit: '#17130e'` (object-fit: contain on the photo's edge colour) so the wide card never cuts it.
 - 2026-12-21 — Home Journal card has a cover photo (“Jharokha” theme: carved Rajasthani window, open diary and diya) at `public/images/covers/journal.webp`; new optional `focus` in `topics` (src/data/site.ts) picks which part of a cover stays visible. Master copies stay outside the repo.
 - 2026-12-20 — Long pages are short on phones (phone UI plan, step 6 of 6, the last): shared `src/components/SeeAll.astro` + `src/scripts/see-all.ts` (Home, Yantra, Log preview), Explore shows 3 rows per group until “See all” (a search or filter shows everything) with the filters behind one button, Yantra tools are compact rows, Log sections fold with an answered count. Laptops are unchanged.

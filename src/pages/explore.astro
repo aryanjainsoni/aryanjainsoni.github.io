@@ -23,7 +23,7 @@ const items: IndexItem[] = [
   }),
   ...projects.map((p) => ({
     cat: 'Projects', title: p.name, desc: p.line, tags: [p.kind, ...p.tags], ...dated(p),
-    href: p.links[0]?.[1] ?? '/#work', external: !!p.links[0],
+    href: p.links[0]?.[1] ?? '/projects/#also', external: !!p.links[0],
   })),
   ...beyond.slice(0, 4).map((b) => ({ cat: 'Achievements', title: b.title, desc: b.text, href: '/about/#beyond', tags: ['school', 'personal'], ...dated(b) })),
   ...campus.map((c) => ({ cat: 'Achievements', title: c.title, desc: c.meta, href: '/about/#campus', tags: ['campus', 'events', 'ADYPU'], ...dated(c) })),

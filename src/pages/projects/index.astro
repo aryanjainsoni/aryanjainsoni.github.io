@@ -49,22 +49,30 @@ const fmt = (s: string) => new Date(s).toLocaleDateString('en-IN', { month: 'sho
   </section>
 
   {earlier.length > 0 && (
-    <section class="wrap earlier">
+    <section class="wrap earlier" id="also">
       <p class="kicker">Also built</p>
-      <ul class="rows">
+      <div class="pgrid">
         {earlier.map((p) => (
-          <li>
-            <span class="r-year">{p.year}</span>
-            <div class="r-main">
-              <b>{p.name}</b> <span class="muted r-kind">{p.kind}</span>
-              <p class="muted">{p.line}</p>
+          <article class="pcard" style={`--a:${p.art[0]};--b:${p.art[1]}`} data-reveal>
+            <div class="pinfo">
+              <span class="pnum">{p.n}</span>
+              <p class="pkind">{p.kind} · {p.year}</p>
+              <h2>{p.name}</h2>
+              <p class="pline">{p.line}</p>
+              {p.links.length > 0 && (
+                <div class="plinks">
+                  {p.links.map(([label, href]: string[], j: number) => (
+                    <a class:list={['btn', j === 0 ? 'primary' : 'ghost']} href={href} target="_blank" rel="noopener">{label} ↗</a>
+                  ))}
+                </div>
+              )}
             </div>
-            <span class="r-links">
-              {(p.links ?? []).map(([label, href]: string[]) => <a href={href} target="_blank" rel="noopener">{label} ↗</a>)}
-            </span>
-          </li>
+            <div class="pstats">
+              {p.stats.map(([v, l]: string[]) => <div><b>{v}</b><span>{l}</span></div>)}
+            </div>
+          </article>
         ))}
-      </ul>
+      </div>
     </section>
   )}
 </Base>
@@ -119,19 +127,25 @@ const fmt = (s: string) => new Date(s).toLocaleDateString('en-IN', { month: 'sho
 
   /* ---------- earlier projects ---------- */
   .earlier { padding-block: 32px 88px; }
-  .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  .rows li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 18px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--line); }
-  .r-year { font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); }
-  .r-main b { font: 500 1.15rem 'Fraunces', serif; }
-  .r-kind { font-size: .82rem; margin-left: 6px; }
-  .r-main p { margin: 4px 0 0; font-size: .93rem; }
-  .r-links { display: flex; gap: 14px; font-size: .88rem; white-space: nowrap; }
+  /* the project cards that used to be the Home "Work" section */
+  .pgrid { display: grid; gap: 22px; }
+  .pcard { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; padding: clamp(20px, 3vw, 32px); border-radius: 28px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .pinfo { display: flex; flex-direction: column; min-width: 0; }
+  .pnum { font: 300 clamp(2.4rem, 5vw, 3.8rem)/1 'Fraunces', serif; background: linear-gradient(135deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pkind { margin: 8px 0 4px; font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .pinfo h2 { margin: 0 0 10px; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+  .pline { margin: 0 0 20px; color: var(--muted); font-size: 1.02rem; max-width: 460px; }
+  .plinks { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+  .pstats { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: end; padding: 16px; border-radius: 22px; overflow: hidden; background: linear-gradient(140deg, var(--a), var(--b)); }
+  .pstats::before { content: ''; position: absolute; width: 300px; height: 300px; right: -100px; top: -120px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); }
+  .pstats div { position: relative; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); border-radius: 16px; padding: 12px 14px; color: #fff; }
+  .pstats b { display: block; font: 700 clamp(1.3rem, 2.4vw, 1.8rem)/1 'Fraunces', serif; margin-bottom: 4px; }
+  .pstats span { font-size: .8rem; opacity: .92; }
 
   @media (max-width: 640px) {
+    .pcard { grid-template-columns: 1fr; gap: 18px; padding: 18px; border-radius: 22px; }
     .head { padding-block: 40px 12px; }
     .folder { height: 340px; }
     .f-front { height: 250px; padding: 22px 20px 20px; }
-    .rows li { grid-template-columns: 1fr; gap: 4px; }
-    .r-links { white-space: normal; flex-wrap: wrap; }
   }
 </style>
