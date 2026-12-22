@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Chitrashala sound (src/scripts/museum-sound.ts): Modern Ambient music (Pixabay 601074, AvelineMusic), MET museum hall ambience (Pixabay 48359), marble footsteps only while walking with EQ+compressor (Pixabay 107845); all Pixabay Content License, AAC m4a in public/audio/museum/. 🔊 HUD button saved as pref:museum-sound; follows master volume.
 - 2026-12-22: Journal entries open as a paper-diary modal (src/scripts/diary.ts + styles/diary.css; cover opens, stamp date, washi tags, stats ticket, ←/→/swipe turn pages, URL updates). Cover images get ?v=<content hash> (TopicCard) so a replaced cover never shows stale from the SW cache; SW v27.
 - 2026-12-22: Interview Prep notebook: new topic '📘 Ascent words' (109 cards: his loose words → real tech names). TECH_NOTES.md table now has all 109. Add new words to both.
 - 2026-12-21: Added TECH_NOTES.md: Aryan's loose words → real tech terms, Ascent stack in interview language, how he builds with AI. Append new terms to section 4 whenever he uses a loose name.

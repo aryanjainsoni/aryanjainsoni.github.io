@@ -230,6 +230,10 @@ export const TOPICS: Topic[] = [
       { q: "“web page jaisa na khul ke, ek page par khule” — what is it really called?", a: "Modal (dialog) / overlay. Current page ke upar khulne wala dabba, naya page nahi. In Ascent: journal diary popup (diary.ts)." },
       { q: "“asli diary jaisa look, stamp, tape” — what is it really called?", a: "Skeuomorphic design. Digital cheez ko asli cheez jaisa banana. In Ascent: journal diary." },
       { q: "“refresh karne par hi nayi photo aati hai” — what is it really called?", a: "Stale cache → cache busting. File badli par URL wahi, to service worker purani deta hai; URL mein ?v=hash lagao. In Ascent: Home cover images." },
+      { q: "“museum jaisa music sound” — what is it really called?", a: "Ambient soundscape. Kai awaazon ki layers (music + hall + kadam) se jagah ki feel. In Ascent: Chitrashala (museum-sound.ts)." },
+      { q: "“music ke saath kadmon ki awaaz” — what is it really called?", a: "Audio layering / mixing with SFX. Alag awaazon ko sahi volume par milana; kadam = sound effects. In Ascent: Chitrashala." },
+      { q: "“footsteps ki awaaz clear karna” — what is it really called?", a: "EQ (equalization) + compression. Kuch frequencies kam-zyada karna, aur zor-dheema barabar karna (Web Audio BiquadFilter + DynamicsCompressor). In Ascent: Chitrashala footsteps." },
+      { q: "“copyright free music” — what is it really called?", a: "Royalty-free / CC0 music. Bina fees ke use; license ki shartein phir bhi padho. In Ascent: Pixabay tracks." },
     ],
   },
 ];

@@ -1,0 +1,63 @@
+// CHITRASHALA SOUND — modern ambient music + quiet museum hall + your own footsteps on the floor.
+// Files: public/audio/museum/*.m4a (Pixabay, free under the Pixabay Content License; see AI_HANDOFF).
+// Starts on the "Open the door" click (browsers only allow sound after a click), fades in, follows the
+// site's master volume (src/lib/volume.ts) and the 🔊 button (saved as "pref:museum-sound").
+import { bindGain } from '../lib/volume';
+
+type Where = () => { x: number; z: number; mode: string };
+const KEY = 'pref:museum-sound';
+export const soundOn = () => localStorage.getItem(KEY) !== 'off';
+
+export function museumSound(where: Where) {
+  let ctx: AudioContext | null = null, master: GainNode, music: GainNode, hall: GainNode, steps: GainNode, stepSrc: AudioBufferSourceNode | null = null;
+  let raf = 0, last = 0, px = 0, pz = 0, speed = 0, started = false;
+
+  const load = async (c: AudioContext, name: string) => c.decodeAudioData(await (await fetch(`/audio/museum/${name}.m4a`)).arrayBuffer());
+  // skip silence at the start/end of a clip so the loop has no gap
+  const edges = (b: AudioBuffer, th = 0.02) => { const d = b.getChannelData(0); let a = 0, z = d.length - 1; while (a < z && Math.abs(d[a]) < th) a++; while (z > a && Math.abs(d[z]) < th) z--; return [a / b.sampleRate, z / b.sampleRate]; };
+  const loop = (b: AudioBuffer, to: AudioNode, trim = false) => { const s = ctx!.createBufferSource(); s.buffer = b; s.loop = true; if (trim) { const [a, z] = edges(b); s.loopStart = a; s.loopEnd = z; } s.connect(to); s.start(0, trim ? s.loopStart : 0); return s; };
+  const glide = (g: GainNode, v: number, t = 0.25) => { const n = ctx!.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(v, n, t); };
+
+  async function start() {
+    if (started || !soundOn()) return; started = true;
+    ctx = new AudioContext();
+    master = ctx.createGain(); bindGain(ctx, master); master.connect(ctx.destination);
+    const wrap = ctx.createGain(); wrap.gain.value = soundOn() ? 1 : 0; wrap.connect(master); master = wrap; // mute switch sits under the master volume
+    music = ctx.createGain(); music.gain.value = 0; music.connect(master);
+    hall = ctx.createGain(); hall.gain.value = 0; hall.connect(master);
+    // footsteps made clearer: cut the low rumble, lift the heel "click", even out the loud and soft steps
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 160;
+    const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 0.9; pres.gain.value = 6;
+    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 7000; air.gain.value = 3;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -26; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.12;
+    steps = ctx.createGain(); steps.gain.value = 0;
+    hp.connect(pres).connect(air).connect(comp).connect(steps).connect(master);
+    const [m, h, s] = await Promise.all([load(ctx, 'music'), load(ctx, 'hall'), load(ctx, 'steps')]).catch(() => [null, null, null]);
+    if (!m || !h || !s || !ctx) return;
+    loop(m, music); loop(h, hall); stepSrc = loop(s, hp, true);
+    glide(music, 0.42, 1.4); glide(hall, 0.55, 2);
+    const p = where(); px = p.x; pz = p.z; last = performance.now(); raf = requestAnimationFrame(tick);
+  }
+
+  function tick(now: number) {
+    raf = requestAnimationFrame(tick);
+    const dt = Math.max(0.001, (now - last) / 1000); last = now;
+    const p = where(), d = Math.hypot(p.x - px, p.z - pz) / dt; px = p.x; pz = p.z;
+    speed += (Math.min(d, 4) - speed) * Math.min(1, dt * 8);
+    const walking = speed > 0.35 && p.mode !== 'view';
+    if (stepSrc) { glide(steps, walking ? 1.15 : 0, walking ? 0.05 : 0.12); stepSrc.playbackRate.setTargetAtTime(Math.max(0.85, Math.min(1.25, 0.75 + speed * 0.25)), ctx!.currentTime, 0.2); }
+    // standing at a painting: the music steps back a little
+    glide(music, p.mode === 'view' ? 0.22 : 0.42, 0.8);
+  }
+
+  function setOn(on: boolean) {
+    localStorage.setItem(KEY, on ? 'on' : 'off');
+    if (on && !started) return start();
+    if (ctx) glide(master, on ? 1 : 0, 0.2);
+  }
+
+  const vis = () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); };
+  document.addEventListener('visibilitychange', vis);
+  addEventListener('pagehide', () => { cancelAnimationFrame(raf); ctx?.close(); });
+  return { start, setOn };
+}

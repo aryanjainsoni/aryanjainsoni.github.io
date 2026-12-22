@@ -13,7 +13,7 @@ import { gallery, ART } from '../data/gallery';
       <div class="cs-who" role="group" aria-label="Who walks in"><button type="button" data-cs-who="m1" aria-pressed="false">Man</button><button type="button" data-cs-who="f1" aria-pressed="false">Woman</button><button type="button" data-cs-who="none" aria-pressed="false">Just me</button></div>
       <button type="button" class="cs-enter" data-cs-enter>Open the door</button></div>
     <p class="cs-tip" data-cs-tip aria-live="polite"><span class="lap">Drag to look around. Click the floor to walk, or a painting to see it up close.</span><span class="pho">Drag to look around. Tap the floor to walk, or a painting to see it up close.</span></p>
-    <div class="cs-hud"><button type="button" data-cs-eyes aria-pressed="false" aria-label="My eyes" title="My eyes" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" data-cs-tour aria-pressed="false" aria-label="Guided tour" title="Guided tour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.5-6.5z"/><path class="i-stop" d="M8 6v12M16 6v12"/></svg></button><a href="#all-works" aria-label="All works" title="All works"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></a><a href="/" class="cs-exit" aria-label="Exit museum" title="Exit museum"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h11"/></svg></a></div>
+    <div class="cs-hud"><button type="button" data-cs-eyes aria-pressed="false" aria-label="My eyes" title="My eyes" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" data-cs-tour aria-pressed="false" aria-label="Guided tour" title="Guided tour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.5-6.5z"/><path class="i-stop" d="M8 6v12M16 6v12"/></svg></button><a href="#all-works" aria-label="All works" title="All works"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></a><button type="button" data-cs-snd aria-pressed="true" aria-label="Sound on" title="Sound on"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="i-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="i-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><a href="/" class="cs-exit" aria-label="Exit museum" title="Exit museum"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h11"/></svg></a></div>
     <div class="cs-stick" data-cs-stick aria-hidden="true"><i></i></div>
     <aside class="cs-card" data-cs-card hidden aria-live="polite"><p class="cs-n" data-cs-n></p><h2 data-cs-title></h2><p class="cs-meta" data-cs-meta></p><p class="cs-story" data-cs-story></p>
       <div class="cs-act"><button type="button" data-cs-prev aria-label="Previous painting">←</button><button type="button" data-cs-next aria-label="Next painting">→</button><button type="button" data-cs-full>Full size</button><button type="button" class="cs-x" data-cs-close>Step back</button></div></aside>
@@ -30,6 +30,7 @@ import { gallery, ART } from '../data/gallery';
 </Base>
 
 <script>
+  import { museumSound, soundOn } from '../scripts/museum-sound';
   import { gallery } from '../data/gallery';
   import type { Museum } from '../scripts/chitrashala';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -67,7 +68,13 @@ import { gallery, ART } from '../data/gallery';
   const step = (d: number) => { m?.tour(false); m?.view((cur + d + real) % real); };
   $('[data-cs-prev]').addEventListener('click', () => step(-1)); $('[data-cs-next]').addEventListener('click', () => step(1));
   $('[data-cs-close]').addEventListener('click', () => m?.close()); tourB.addEventListener('click', () => m?.tour());
-  $('[data-cs-enter]').addEventListener('click', () => m?.enter());
+  // sound: music + hall + footsteps (src/scripts/museum-sound.ts); starts on the door click
+  let snd: ReturnType<typeof museumSound> | null = null;
+  const sndB = $('[data-cs-snd]');
+  const sndUi = (on: boolean) => { sndB.setAttribute('aria-pressed', String(on)); const t = on ? 'Sound on' : 'Sound off'; sndB.setAttribute('aria-label', t); sndB.title = t; };
+  sndUi(soundOn());
+  sndB.addEventListener('click', () => { const on = sndB.getAttribute('aria-pressed') !== 'true'; sndUi(on); snd?.setOn(on); });
+  $('[data-cs-enter]').addEventListener('click', () => { m?.enter(); snd?.start(); });
   // phone joystick
   const st = $('[data-cs-stick]'), knob = st.firstElementChild as HTMLElement; let sid = -1;
   const pull = (e: PointerEvent) => { const r = st.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } knob.style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`; m?.stick(Math.abs(x) < 0.12 ? 0 : x, Math.abs(y) < 0.12 ? 0 : y); };
@@ -85,6 +92,7 @@ import { gallery, ART } from '../data/gallery';
         inside: () => { if (cs.dataset.state !== 'in') { state('in'); setTimeout(() => cs.classList.add('tipped'), 9000); } }, label,
         touring: (on) => { tourB.setAttribute('aria-pressed', String(on)); const t = on ? 'Stop tour' : 'Guided tour'; tourB.setAttribute('aria-label', t); tourB.title = t; },
       }, { calm, who });
+      snd = museumSound(() => m!.where());
     } catch (e) { console.error('[chitrashala]', e); flatOnly(); }
   })();
 </script>
@@ -110,6 +118,7 @@ import { gallery, ART } from '../data/gallery';
   .cs-hud [hidden] { display: none; }
   .cs-hud button, .cs-hud a { width: 44px; height: 44px; min-height: 44px !important; padding: 0 !important; justify-content: center; }
   .cs-hud .i-stop, .cs-hud [aria-pressed='true'] .i-play { display: none; } .cs-hud [aria-pressed='true'] .i-stop { display: inline; }
+  .cs-hud .i-off, .cs-hud [data-cs-snd][aria-pressed='true'] .i-off { display: none; } .cs-hud [data-cs-snd][aria-pressed='false'] .i-off { display: inline; } .cs-hud [data-cs-snd][aria-pressed='false'] .i-on { display: none; }
   .cs-hud .cs-exit { border-color: rgba(255,140,110,.55); }
   .cs-hud button, .cs-hud a, .cs-act button { min-height: 42px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid rgba(227,177,99,.45); background: rgba(14,9,6,.82); color: #f3e0bb; font: 600 13.5px 'Inter', sans-serif; text-decoration: none; cursor: pointer; }
   .cs-hud button:hover, .cs-hud a:hover, .cs-act button:hover, .cs-hud [aria-pressed='true'] { background: #3a2512; border-color: var(--gold); }
