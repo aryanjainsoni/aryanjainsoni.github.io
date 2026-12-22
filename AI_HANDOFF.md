@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Diary sheet 3D: CSS perspective stage (tilted back, mouse parallax tilt + moving candle highlight), blurred cast shadow on the desk, letter folds, curled corner, 3D unfurl; stage has a real height so the sheet always fits.
 - 2026-12-22: Chitrashala: Exit goes back to the page you came from (Home only on a direct visit); sound starts when you walk through the door and fades in over ~4 s; music capped at 5% (hall 30%, footsteps louder) so steps stand out.
 - 2026-12-22: Journal split from Yantra: new /days/ page lists the days (Home Journal card, 'Read the journal', key j, entry back-link point there); Yantra (/journal/) shows tools only. Diary popup redone as ONE Rahasya-parchment sheet: no scroll (text auto-fits via --fs), no day-to-day arrows/swipe, ✕/Esc/outside click closes.
 - 2026-12-22: Chitrashala sound (src/scripts/museum-sound.ts): Modern Ambient music (Pixabay 601074, AvelineMusic), MET museum hall ambience (Pixabay 48359), marble footsteps only while walking with EQ+compressor (Pixabay 107845); all Pixabay Content License, AAC m4a in public/audio/museum/. 🔊 HUD button saved as pref:museum-sound; follows master volume.

@@ -54,7 +54,11 @@ function shell() {
   dlg.className = 'diary'; dlg.setAttribute('aria-label', 'Journal entry');
   dlg.innerHTML = `<div class="dy-room">
       <div class="dy-glow" aria-hidden="true"></div>
-      <article class="dy-sheet" data-dy-sheet tabindex="-1"></article>
+      <div class="dy-stage" data-dy-stage>
+        <div class="dy-shadow" aria-hidden="true"></div>
+        <article class="dy-sheet" data-dy-sheet tabindex="-1"></article>
+        <div class="dy-light" aria-hidden="true"></div>
+      </div>
       <button type="button" class="dy-x" data-dy-close aria-label="Close">✕</button>
     </div>`;
   document.body.append(dlg);
@@ -62,6 +66,15 @@ function shell() {
   dlg.querySelector('[data-dy-close]')!.addEventListener('click', close);
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   addEventListener('resize', () => { if (dlg?.open) fit(); });
+  // 3D: the sheet tilts a little toward the mouse and a candle highlight slides across the paper
+  const stage = dlg.querySelector('[data-dy-stage]') as HTMLElement;
+  dlg.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5;
+    stage.style.setProperty('--ry', (x * 9).toFixed(2) + 'deg'); stage.style.setProperty('--rx', (4 - y * 6).toFixed(2) + 'deg');
+    stage.style.setProperty('--lx', (50 + x * 70).toFixed(1) + '%'); stage.style.setProperty('--ly', (40 + y * 60).toFixed(1) + '%');
+  });
+  dlg.addEventListener('pointerleave', () => { ['--rx', '--ry', '--lx', '--ly'].forEach((k) => stage.style.removeProperty(k)); });
   return dlg;
 }
 
