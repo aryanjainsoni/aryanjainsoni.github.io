@@ -242,6 +242,10 @@ export const TOPICS: Topic[] = [
       { q: "“real 3D touch do” — what is it really called?", a: "CSS 3D transforms + perspective + parallax tilt. Elements get depth (rotateX/Y, translateZ) and tilt with the mouse. In Ascent: journal diary sheet." },
       { q: "“calendar wala option” — what is it really called?", a: "Calendar view (date grid). Days laid out by week; marked days are links. In Ascent: Journal page." },
       { q: "“sorting old new” — what is it really called?", a: "Sort order: ascending (oldest first) / descending (newest first). In Ascent: Journal page." },
+      { q: "“sab kuch real 3D type ho” — what is it really called?", a: "Realism / PBR (physically based rendering). Light, shadow and materials follow real-world rules. In Ascent: Chitrashala." },
+      { q: "“do wall ki joining nakli lag rahi” — what is it really called?", a: "Ambient occlusion. Soft shadow in corners and joints where less light reaches. In Ascent: Chitrashala niches." },
+      { q: "“diya hawa mein laga hai” — what is it really called?", a: "Floating object; fix with a mount/bracket so it touches what holds it. In Ascent: brass diya arm." },
+      { q: "“deewar pe ubhra hua look” — what is it really called?", a: "Bump map. A texture that fakes small bumps so light catches the surface. In Ascent: plaster walls." },
     ],
   },
 ];

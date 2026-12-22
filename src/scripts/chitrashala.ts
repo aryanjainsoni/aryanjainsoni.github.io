@@ -2,6 +2,7 @@
 // Light is painted once into small canvas "light maps" (no real spotlights), repeated parts are instanced,
 // and the shiny floor is a mirrored copy of the hall seen through a slightly transparent floor (laptops only).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Art } from '../data/gallery';
 import { person, type Guest, type Person, type Who } from './gallery-people';
 
@@ -65,6 +66,7 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
   const local = (b: Bay, x: number, y: number, z: number) => new THREE.Matrix4().multiplyMatrices(b.m, M.makeTranslation(x, y, z));
   const uv1 = (g: THREE.BufferGeometry) => { g.setAttribute('uv1', g.getAttribute('uv').clone()); return g; };
 
+  const walnutWall = new THREE.MeshStandardMaterial({ color: 0x3b2116, roughness: 0.55, metalness: 0.05, emissive: 0x160904, emissiveIntensity: 0.6 });
   // ---------- stone arches: the flat photo is pushed into relief (round pillars, cornice that sticks out) ----------
   { const g = uv1(new THREE.PlaneGeometry(B, H, small ? 48 : 80, small ? 40 : 64)); g.translate(0, H / 2, 0); const p = g.getAttribute('position');
     for (let i = 0; i < p.count; i++) { const u = p.getX(i) / B + 0.5, v = 1 - p.getY(i) / H; let z = 0;
@@ -76,20 +78,40 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
     inst(g, mat, bays.map((b) => b.m)); }
   // thickness of the stone inside the opening
   { const pts: [number, number][] = [[OPEN_L, 1], [OPEN_L, 0.52], ...TOP, [OPEN_R, 0.52], [OPEN_R, 1]]; const pos: number[] = [], col: number[] = [], idx: number[] = [];
-    pts.forEach(([u, v], i) => { const x = (u - 0.5) * B, y = (1 - v) * H, a = 0.75 + (i % 2) * 0.2;
-      pos.push(x, y, 0, x, y, -1); col.push(a, a * 0.96, a * 0.9, 0.34, 0.31, 0.29); if (i) { const a = i * 2; idx.push(a - 2, a - 1, a, a, a - 1, a + 1); } });
+    pts.forEach(([u, v], i) => { const x = (u - 0.5) * B, y = (1 - v) * H, f = v > 0.97 ? 0.55 : 1, a = (0.75 + (i % 2) * 0.2) * f, z = 0.26 * f;
+      pos.push(x, y, 0, x, y, -1); col.push(a, a * 0.96, a * 0.9, z, z * 0.9, z * 0.82); if (i) { const a = i * 2; idx.push(a - 2, a - 1, a, a, a - 1, a + 1); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     const mat = new THREE.MeshBasicMaterial({ color: 0x6b4034, vertexColors: true, side: THREE.DoubleSide });
     inst(g, mat, bays.map((b) => b.m.clone().scale(new THREE.Vector3(1, 1, b.depth)))); }
   // plaster wall behind each arch, with its own pool of light and a gold motif
   { const g = uv1(new THREE.PlaneGeometry(B, H)); g.translate(0, H / 2, -D);
-    const light = lm(canvas(192, 320, (c) => { c.fillStyle = '#4a443e'; c.fillRect(0, 0, 192, 320); glow(c, 96, 130, 110, 160, '255,232,200', 1); glow(c, 96, 80, 66, 70, '255,238,212', 0.9); glow(c, 160, 208, 46, 60, '255,150,70', 0.75); }));
+    const light = lm(canvas(192, 320, (c) => { c.fillStyle = '#4a443e'; c.fillRect(0, 0, 192, 320); glow(c, 96, 130, 110, 160, '255,232,200', 1); glow(c, 96, 80, 66, 70, '255,238,212', 0.9); glow(c, 160, 208, 46, 60, '255,150,70', 0.75);
+      // AMBIENT OCCLUSION: where the side walls and the floor meet this wall, less light gets in → a soft dark band
+      const ao = (x0: number, x1: number, y0: number, y1: number, a: number) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 192, 320); };
+      const xl = 192 * OPEN_L, xr = 192 * OPEN_R; ao(xl, xl + 26, 0, 0, 0.62); ao(xr, xr - 26, 0, 0, 0.62); ao(0, 0, 320, 288, 0.55);
+      // the diya's bracket blocks a little of its own glow just below it
+      c.save(); c.translate(163, 236); c.scale(1, 1.6); const sh = c.createRadialGradient(0, 0, 0, 0, 0, 9); sh.addColorStop(0, 'rgba(20,8,0,.55)'); sh.addColorStop(1, 'rgba(20,8,0,0)'); c.fillStyle = sh; c.fillRect(-12, -12, 24, 24); c.restore(); }));
     const wall = canvas(512, 852, (c) => { c.fillStyle = '#3b4241'; c.fillRect(0, 0, 512, 852); }); const t = pic(wall);
     mgr.itemStart('wall'); const im = new Image(); im.onload = () => { const c = wall.getContext('2d')!; c.drawImage(im, 0, 0, 1024, 1024, 0, 0, 852, 852); c.fillStyle = 'rgba(20,26,34,.28)'; c.fillRect(0, 0, 512, 852);
-      c.strokeStyle = 'rgba(196,150,74,.75)'; c.lineWidth = 2; c.strokeRect(96, 640, 320, 150); c.lineWidth = 1; c.strokeRect(103, 647, 306, 136);
       c.translate(256, 262); c.fillStyle = 'rgba(205,160,82,.72)'; for (let k = 0; k < 8; k++) { c.save(); c.rotate((k * Math.PI) / 4); const n = k % 4 === 0 ? 62 : k % 2 ? 24 : 38; c.beginPath(); c.moveTo(0, -6); c.quadraticCurveTo(8, -n * 0.45, 0, -n); c.quadraticCurveTo(-8, -n * 0.45, 0, -6); c.fill(); c.beginPath(); c.arc(0, -n - 7, 2.6, 0, 7); c.fill(); if (k % 2 === 0) for (const q of [-1, 1]) { c.beginPath(); c.arc(q * 8, -n * 0.72, 6, q > 0 ? 0.4 : 1.2, q > 0 ? 2 : 2.7); c.lineWidth = 2; c.strokeStyle = 'rgba(205,160,82,.72)'; c.stroke(); } c.restore(); }
       c.setTransform(1, 0, 0, 1, 0, 0); t.needsUpdate = true; mgr.itemEnd('wall'); }; im.onerror = () => mgr.itemEnd('wall'); im.src = IMG + 'wall.webp';
-    inst(g, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, lightMap: light, lightMapIntensity: 10 }), bays.filter((b) => b.niche).map((b) => b.m)); }
+    inst(g, new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: small ? 0.8 : 1.6, roughness: 0.95, lightMap: light, lightMapIntensity: 10 }), bays.filter((b) => b.niche).map((b) => b.m)); }
+
+  // ---------- real moulding in every niche: brass panel frame on the wall, walnut skirting where wall meets floor ----------
+  { const niches = bays.filter((b) => b.niche), IN = (OPEN_R - OPEN_L) * B, X = IN / 2;
+    const gold = new THREE.MeshStandardMaterial({ color: 0xb98a46, metalness: 1, roughness: 0.32, emissive: 0x2a1804, emissiveIntensity: 0.6 });
+    // the panel: two raised rectangles (outer + inner), each made of four bars that stand off the plaster
+    const bars: THREE.BufferGeometry[] = [];
+    const rect = (u0: number, u1: number, v0: number, v1: number, t: number, d: number) => { const x0 = (u0 - 0.5) * B, x1 = (u1 - 0.5) * B, y0 = (1 - v1) * H, y1 = (1 - v0) * H, w = x1 - x0, h = y1 - y0;
+      for (const [cx, cy, bw, bh] of [[(x0 + x1) / 2, y1, w + t, t], [(x0 + x1) / 2, y0, w + t, t], [x0, (y0 + y1) / 2, t, h], [x1, (y0 + y1) / 2, t, h]]) { const g = new THREE.BoxGeometry(bw, bh, d); g.translate(cx, cy, -D + d / 2); bars.push(g); } };
+    rect(96 / 512, 416 / 512, 640 / 852, 790 / 852, 0.032, 0.028); rect(103 / 512, 409 / 512, 647 / 852, 783 / 852, 0.014, 0.016);
+    const merged = mergeGeometries(bars); if (merged) inst(merged, gold, niches.map((b) => b.m));
+    // skirting board: back wall + both side walls of the niche, with a small top lip
+    const sk: THREE.BufferGeometry[] = [], SH = 0.16, ST = 0.035;
+    const board = (w: number, x: number, z: number, ry: number) => { for (const [h, t, y] of [[SH, ST, SH / 2], [0.025, ST + 0.012, SH]]) { const g = new THREE.BoxGeometry(w, h, t); g.translate(0, y, 0); g.rotateY(ry); g.translate(x, 0, z); sk.push(g); } };
+    board(IN, 0, -D + ST / 2, 0);
+    for (const s of [-1, 1]) board(D, s * (X - ST / 2), -D / 2, Math.PI / 2);
+    const skirt = mergeGeometries(sk); if (skirt) inst(skirt, walnutWall, niches.map((b) => b.m)); }
 
   // ---------- floor ----------
   const zA = T + 12, zB = -L - D, FL = zA - zB, FW = 18;
@@ -129,8 +151,12 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
     inst(new THREE.TubeGeometry(curve, 20, 0.022, 7), new THREE.MeshStandardMaterial({ color: 0x8c1420, roughness: 0.75, emissive: 0x3a040a, emissiveIntensity: 0.9 }), ropes); }
   const flames: THREE.Vector3[] = [];
   { const lit = bays.filter((b) => b.niche && b.hall), at = lit.map((b) => local(b, 1.12, 1.5, -D + 0.16));
-    inst(lathe([[0, -0.16], [0.03, -0.13], [0.1, -0.02], [0.12, 0], [0, 0]], 12), new THREE.MeshStandardMaterial({ color: 0x7c4335, roughness: 0.8, emissive: 0x3d1d12 }), at);
+    inst(lathe([[0, -0.16], [0.03, -0.13], [0.1, -0.02], [0.12, 0], [0, 0]], 12), new THREE.MeshStandardMaterial({ color: 0x8a4a2e, roughness: 0.72, emissive: 0x2a0f06 }) /* terracotta cup: lit by the room, not glowing */, at);
     inst(lathe([[0, 0.005], [0.035, 0.005], [0.075, 0.04], [0.068, 0.042], [0.03, 0.02], [0, 0.018]], 14), brass, at);
+    { const arm = new THREE.CatmullRomCurve3([[0, -0.21, -0.155], [0, -0.235, -0.09], [0, -0.2, -0.03], [0, -0.155, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+      const parts = [new THREE.TubeGeometry(arm, 16, 0.011, 8), (() => { const g = new THREE.CylinderGeometry(0.055, 0.06, 0.014, 24); g.rotateX(Math.PI / 2); g.translate(0, -0.21, -0.153); return g; })(),
+        (() => { const g = new THREE.SphereGeometry(0.016, 12, 8); g.translate(0, -0.21, -0.142); return g; })(), (() => { const g = new THREE.TorusGeometry(0.03, 0.008, 8, 20); g.rotateX(Math.PI / 2); g.translate(0, -0.155, 0); return g; })()];
+      const g = mergeGeometries(parts.map((p) => p.index ? p.toNonIndexed() : p)); if (g) inst(g, brass, at); }
     at.forEach((m) => flames.push(new THREE.Vector3(0, 0.085, 0).applyMatrix4(m))); for (const s of [-1, 1]) flames.push(new THREE.Vector3(s * 1.95, 1.62, T + 0.5)); }
   { const g = lathe([[0, 0], [0.13, 0], [0.13, 0.03], [0.04, 0.07], [0.03, 0.5], [0.055, 0.55], [0.03, 0.6], [0.03, 1.38], [0.06, 1.42], [0.15, 1.52], [0.14, 1.53], [0.05, 1.48], [0, 1.48]]); inst(g, brass, [-1, 1].map((s) => new THREE.Matrix4().makeTranslation(s * 1.95, 0, T + 0.5))); }
   const time = { value: 0 };
