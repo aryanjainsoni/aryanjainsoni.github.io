@@ -67,6 +67,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         <button type="button" class="st-btn" data-st-prev aria-label="Previous chapter"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button type="button" class="st-btn st-pp" data-st-pp aria-label="Play"><svg class="i-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
         <button type="button" class="st-btn" data-st-next aria-label="Next chapter"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="st-btn st-mus" data-st-mus aria-pressed="false" aria-label="Soft music" title="Soft music (off)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/><path class="mus-x" d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <a class="st-read" href="#read">Read it instead ↓</a>
       </div>
     </div>
@@ -155,6 +156,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .st-btn:hover { border-color: var(--cu); color: var(--cu); }
   .st-pp .i-pause, .st.playing .st-pp .i-play { display: none; }
   .st.playing .st-pp .i-pause { display: block; }
+  .st-mus[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); box-shadow: 0 0 18px -4px rgba(233,194,122,.6); }
+  .st-mus[aria-pressed="true"] .mus-x { display: none; }
   .st-read { margin-left: auto; font-size: 13px; color: #e9dccf; opacity: .8; }
   .st-btn:focus-visible, .st-dot:focus-visible, .st-play-big:focus-visible, .st-ghost:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
@@ -202,6 +205,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 </style>
 
 <script>
+  import { volumeGain } from '../lib/volume';
   const root = document.querySelector<HTMLElement>('[data-st]');
   if (root) {
     const scenes = [...root.querySelectorAll<HTMLElement>('[data-scene]')];
@@ -250,8 +254,30 @@ const pad = (n: number) => String(n).padStart(2, '0');
       if (p >= 1) { if (i < scenes.length - 1) show(i + 1); else { pause(); return; } }
       raf = requestAnimationFrame(tick);
     };
-    const play = () => { if (i === scenes.length - 1) show(0); playing = true; t0 = performance.now(); root.classList.add('playing'); root.querySelector('[data-st-pp]')!.setAttribute('aria-label', 'Pause'); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
-    const pause = () => { if (playing) elapsed += performance.now() - t0; playing = false; root.classList.remove('playing'); root.querySelector('[data-st-pp]')!.setAttribute('aria-label', 'Play'); cancelAnimationFrame(raf); };
+    const play = () => { if (i === scenes.length - 1) show(0); playing = true; t0 = performance.now(); root.classList.add('playing'); root.querySelector('[data-st-pp]')!.setAttribute('aria-label', 'Pause'); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); music(); };
+    const pause = () => { if (playing) elapsed += performance.now() - t0; playing = false; root.classList.remove('playing'); root.querySelector('[data-st-pp]')!.setAttribute('aria-label', 'Play'); cancelAnimationFrame(raf); music(); };
+    // soft music: off by default, remembered; follows the site volume, fades in and out with play/pause
+    // (Inspiring Documentary by AtlasAudio, Pixabay Content License)
+    const musBtn = root.querySelector<HTMLButtonElement>('[data-st-mus]')!;
+    let audio: HTMLAudioElement | null = null, fade = 0;
+    const musOn = () => localStorage.getItem('pref:story-music') === '1';
+    const level = () => 0.55 * volumeGain();
+    const glide = (to: number, ms = 1600) => {
+      if (!audio) return;
+      cancelAnimationFrame(fade);
+      const a = audio, from = a.volume, s0 = performance.now();
+      if (to > 0 && a.paused) a.play().catch(() => {});
+      const st = (now: number) => { const k = Math.min(1, (now - s0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k < 1) fade = requestAnimationFrame(st); else if (to === 0) a.pause(); };
+      fade = requestAnimationFrame(st);
+    };
+    const music = () => {
+      const want = musOn() && playing;
+      if (want && !audio) { audio = new Audio('/audio/story.m4a'); audio.loop = true; audio.volume = 0; }
+      glide(want ? level() : 0);
+    };
+    const paintMus = () => { const on = musOn(); musBtn.setAttribute('aria-pressed', String(on)); musBtn.title = `Soft music (${on ? 'on' : 'off'})`; };
+    paintMus();
+    musBtn.addEventListener('click', () => { localStorage.setItem('pref:story-music', musOn() ? '0' : '1'); paintMus(); music(); });
     const go = (n: number) => { show(n); if (playing) { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); } };
 
     root.querySelector('[data-st-start]')?.addEventListener('click', () => { show(1); play(); });
