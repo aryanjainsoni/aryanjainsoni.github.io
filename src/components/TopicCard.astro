@@ -1,7 +1,8 @@
 ---
 // Ek section ka visual card. Agar public/images/covers/<slug>.jpg (ya .png/.webp) maujood hai
 // to wahi photo lagegi, warna gradient + emoji wala design.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 interface Props {
@@ -16,6 +17,10 @@ const photo = ['jpg', 'jpeg', 'png', 'webp']
   .map((ext) => `/images/covers/${topic.slug}.${ext}`)
   // build runs in the repo folder; the dev server may not, so also look next to this file
   .find((p) => existsSync(`public${p}`) || existsSync(fileURLToPath(new URL(`../../public${p}`, import.meta.url))));
+// ?v=<content hash>: the service worker keeps images forever under the same URL, so a replaced
+// cover must get a new URL or visitors keep seeing the old one
+const ver = (() => { if (!photo) return ''; for (const f of [`public${photo}`, fileURLToPath(new URL(`../../public${photo}`, import.meta.url))]) { try { return createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 8); } catch {} } return ''; })();
+const src = photo && ver ? `${photo}?v=${ver}` : photo;
 const Tag = topic.ready ? 'a' : 'div';
 ---
 <Tag
@@ -28,7 +33,7 @@ const Tag = topic.ready ? 'a' : 'div';
 >
   <div class="cover" style={photo && topic.fit ? `background:${topic.fit}` : undefined}>
     {photo ? (
-      <img src={photo} alt={topic.title} loading="lazy" style={[topic.focus && `object-position:${topic.focus}`, topic.fit && 'object-fit:contain'].filter(Boolean).join(';') || undefined} />
+      <img src={src} alt={topic.title} loading="lazy" style={[topic.focus && `object-position:${topic.focus}`, topic.fit && 'object-fit:contain'].filter(Boolean).join(';') || undefined} />
     ) : (
       <>
         <span class="ring r1" /><span class="ring r2" /><span class="grain" />

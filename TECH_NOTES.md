@@ -155,4 +155,5 @@ Interview prep: har feature ka naam, matlab, aur Ascent mein kahan hai.
 ## 4. Naye sahi naam (yahan judte rahenge)
 
 - 2026-12-21: ECG pulse animation, pop-in animation, CTA/pill buttons (upar table mein).
+- 2026-12-22: Modal / overlay (diary popup), skeuomorphic design (asli diary jaisa look), cache busting (?v=hash taaki purani photo na dikhe).
 - 2026-12-22: Ascent shuru (27 Nov) se ab tak ke saare purane shabd table mein jode: kul 109. Ye sab site par bhi hain: Sādhana → Notebook → Interview Prep → 📘 Ascent words.

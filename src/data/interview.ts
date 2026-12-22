@@ -227,6 +227,9 @@ export const TOPICS: Topic[] = [
       { q: "“Personal Life OS, OS ka matlab” — what is it really called?", a: "OS = Operating System (metaphor). Yahan matlab: zindagi ke kaam chalane wala ek central system. In Ascent: GitHub tagline." },
       { q: "“AI handoff backup, saath saath update” — what is it really called?", a: "Documentation / handoff file (version controlled). Project ki halat likhi file jo git mein commit hoti hai. In Ascent: AI_HANDOFF.md." },
       { q: "“Panchang mein Hindi ank” — what is it really called?", a: "Localization (Devanagari numerals). Numbers ko doosri lipi mein dikhana. In Ascent: Panchāng." },
+      { q: "“web page jaisa na khul ke, ek page par khule” — what is it really called?", a: "Modal (dialog) / overlay. Current page ke upar khulne wala dabba, naya page nahi. In Ascent: journal diary popup (diary.ts)." },
+      { q: "“asli diary jaisa look, stamp, tape” — what is it really called?", a: "Skeuomorphic design. Digital cheez ko asli cheez jaisa banana. In Ascent: journal diary." },
+      { q: "“refresh karne par hi nayi photo aati hai” — what is it really called?", a: "Stale cache → cache busting. File badli par URL wahi, to service worker purani deta hai; URL mein ?v=hash lagao. In Ascent: Home cover images." },
     ],
   },
 ];
