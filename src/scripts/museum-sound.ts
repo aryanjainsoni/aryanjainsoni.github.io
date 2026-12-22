@@ -11,8 +11,8 @@ export const soundOn = () => localStorage.getItem(KEY) !== 'off';
 export function museumSound(where: Where) {
   let ctx: AudioContext | null = null, master: GainNode, music: GainNode, hall: GainNode, steps: GainNode, stepSrc: AudioBufferSourceNode | null = null;
   let raf = 0, last = 0, px = 0, pz = 0, speed = 0, started = false, stepsMax = 0, ramp = 0;
-  // levels (before the site's master volume): music capped at 5% so the footsteps stand clearly on top
-  const MUSIC = 0.05, HALL = 0.3, STEPS = 1.4;
+  // levels (before the site's master volume): music 3%, hall a soft whisper, steps blended in at a natural level
+  const MUSIC = 0.03, HALL = 0.14, STEPS = 0.5;
 
   const load = async (c: AudioContext, name: string) => c.decodeAudioData(await (await fetch(`/audio/museum/${name}.m4a`)).arrayBuffer());
   // skip silence at the start/end of a clip so the loop has no gap
@@ -29,8 +29,8 @@ export function museumSound(where: Where) {
     hall = ctx.createGain(); hall.gain.value = 0; hall.connect(master);
     // footsteps made clearer: cut the low rumble, lift the heel "click", even out the loud and soft steps
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 160;
-    const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 0.9; pres.gain.value = 6;
-    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 7000; air.gain.value = 3;
+    const pres = ctx.createBiquadFilter(); pres.type = 'peaking'; pres.frequency.value = 3200; pres.Q.value = 0.9; pres.gain.value = 2;
+    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 7000; air.gain.value = 0;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -26; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.12;
     steps = ctx.createGain(); steps.gain.value = 0;
     hp.connect(pres).connect(air).connect(comp).connect(steps).connect(master);
@@ -49,7 +49,7 @@ export function museumSound(where: Where) {
     speed += (Math.min(d, 4) - speed) * Math.min(1, dt * 8);
     const walking = speed > 0.35 && p.mode !== 'view';
     const up = Math.min(1, (now - ramp) / 4000); stepsMax = STEPS * up;
-    if (stepSrc) { glide(steps, walking ? stepsMax : 0, walking ? 0.05 : 0.12); stepSrc.playbackRate.setTargetAtTime(Math.max(0.85, Math.min(1.25, 0.75 + speed * 0.25)), ctx!.currentTime, 0.2); }
+    if (stepSrc) { glide(steps, walking ? stepsMax : 0, walking ? 0.05 : 0.12); stepSrc.playbackRate.setTargetAtTime(Math.max(0.85, Math.min(1.25, 0.8 + speed * 0.2)), ctx!.currentTime, 0.2); }
     // standing at a painting: the music steps back a little
     glide(music, (p.mode === 'view' ? MUSIC * 0.6 : MUSIC) * up, 0.8);
   }
