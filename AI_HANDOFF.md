@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Timeline: 5 school photos (cropped + colour graded, public/images/school/) on St. Joseph (4) and Sport (1); tl-pics now print-style cards with hover captions.
 - 2026-12-22: Chitrashala: removed the brass wall panel in niches (it overlapped the painting frame and plaque).
 - 2026-12-22: Chitrashala realism: diya on a brass wall plate + curved arm (terracotta cup, small shadow under it), baked ambient occlusion where niche side walls / floor meet the back wall, darker niche sides toward back and floor, real raised brass panel frames (painted rectangle removed), walnut skirting in every niche, plaster bump map (lighter on phones). Uses three/examples BufferGeometryUtils.mergeGeometries.
 - 2026-12-22: Chitrashala sound: files preload + decode on page load (suspended AudioContext) so music, hall and footsteps fade in right as the door opens and the character walks you in; footsteps lowered to 0.28 and also play during the door walk-in.

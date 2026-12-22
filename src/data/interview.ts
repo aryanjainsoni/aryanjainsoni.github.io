@@ -246,6 +246,9 @@ export const TOPICS: Topic[] = [
       { q: "“do wall ki joining nakli lag rahi” — what is it really called?", a: "Ambient occlusion. Soft shadow in corners and joints where less light reaches. In Ascent: Chitrashala niches." },
       { q: "“diya hawa mein laga hai” — what is it really called?", a: "Floating object; fix with a mount/bracket so it touches what holds it. In Ascent: brass diya arm." },
       { q: "“deewar pe ubhra hua look” — what is it really called?", a: "Bump map. A texture that fakes small bumps so light catches the surface. In Ascent: plaster walls." },
+      { q: "“photo ka colour set karna” — what is it really called?", a: "Colour grading. Adjusting levels, contrast and warmth so photos share one look. In Ascent: school photos on the timeline." },
+      { q: "“page jo khud update ho” — what is it really called?", a: "Build-time generation. Pages are made from data each time the site builds, so new data shows up on every deploy. In Ascent: /story/ and the journal." },
+      { q: "“film jaisa scroll” — what is it really called?", a: "Scrollytelling. A story that plays as you scroll, scene by scene. In Ascent: /story/ read mode." },
     ],
   },
 ];

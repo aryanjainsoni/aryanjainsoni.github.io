@@ -162,7 +162,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
           </div>
           {c.place && <p class="tl-addr">{c.place}</p>}
           <div class="tl-map" data-tl-mapbox></div>
-          {c.photos && <div class="tl-pics">{c.photos.map((ph) => <a href={ph.src} target="_blank" rel="noopener"><img src={ph.src} alt={ph.alt} loading="lazy" decoding="async" /></a>)}</div>}
+          {c.photos && <div class="tl-pics">{c.photos.map((ph) => <a class="tl-pic" href={ph.src} target="_blank" rel="noopener"><img src={ph.src} alt={ph.alt} loading="lazy" decoding="async" /><span>{ph.alt}</span></a>)}</div>}
         </div>
       ))}
       </div>
@@ -428,8 +428,17 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
   .tl-addr::before { content: '📍'; font-size: .75rem; }
   .tl-map { width: min(640px, 100%); display: none; } .tl-map.open { display: block; }
   .tl-map :global(iframe) { display: block; width: 100%; height: 280px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 16px; }
-  .tl-pics { display: flex; gap: 10px; overflow-x: auto; max-width: 100%; padding-bottom: 4px; }
-  .tl-pics img { height: 120px; width: auto; border-radius: 12px; display: block; }
+  /* school photos: a row of warm print-like cards, caption slides up on hover */
+  .tl-pics { display: flex; gap: 14px; overflow-x: auto; max-width: 100%; padding: 6px 2px 10px; scroll-snap-type: x mandatory; }
+  .tl-pic { position: relative; flex: none; scroll-snap-align: start; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,200,150,.22);
+    box-shadow: 0 14px 30px -16px rgba(0,0,0,.8); transform: rotate(var(--r, 0deg)); transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
+  .tl-pic:nth-child(odd) { --r: -1.2deg; } .tl-pic:nth-child(even) { --r: 1deg; }
+  .tl-pic img { height: 170px; width: auto; display: block; }
+  .tl-pic span { position: absolute; inset: auto 0 0; padding: 18px 10px 8px; font-size: 12px; color: #fbeee0; background: linear-gradient(transparent, rgba(20,10,4,.85)); transform: translateY(100%); transition: transform .3s; }
+  .tl-pic:hover, .tl-pic:focus-visible { transform: rotate(0) translateY(-4px) scale(1.03); box-shadow: 0 22px 40px -18px rgba(0,0,0,.9); text-decoration: none; }
+  .tl-pic:hover span, .tl-pic:focus-visible span { transform: none; }
+  @media (hover: none) { .tl-pic span { transform: none; } .tl-pic img { height: 140px; } }
+  @media (prefers-reduced-motion: reduce) { .tl-pic, .tl-pic span { transition: none; } }
   .tl-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
   .tl-line { margin: 18px auto 0; max-width: 720px; min-height: 3.2em; text-align: center; color: var(--muted); font: 400 1.08rem/1.5 'Fraunces', serif; }
   .tl-line b { color: var(--ink); font-weight: 600; }

@@ -155,6 +155,7 @@ Interview prep: har feature ka naam, matlab, aur Ascent mein kahan hai.
 ## 4. Naye sahi naam (yahan judte rahenge)
 
 - 2026-12-21: ECG pulse animation, pop-in animation, CTA/pill buttons (upar table mein).
+- 2026-12-22: Colour grading, Build-time generation, Scrollytelling.
 - 2026-12-22: Realism / PBR, Ambient occlusion (corner shadows), Floating object → mounting/bracket, Baseboard/skirting, Bump map (plaster relief).
 - 2026-12-22: Calendar view (date grid), Sort order ascending/descending (Journal page).
 - 2026-12-22: CSS 3D transforms + perspective + parallax tilt ("real 3D touch" on the diary sheet).
