@@ -234,6 +234,11 @@ export const TOPICS: Topic[] = [
       { q: "“music ke saath kadmon ki awaaz” — what is it really called?", a: "Audio layering / mixing with SFX. Alag awaazon ko sahi volume par milana; kadam = sound effects. In Ascent: Chitrashala." },
       { q: "“footsteps ki awaaz clear karna” — what is it really called?", a: "EQ (equalization) + compression. Kuch frequencies kam-zyada karna, aur zor-dheema barabar karna (Web Audio BiquadFilter + DynamicsCompressor). In Ascent: Chitrashala footsteps." },
       { q: "“copyright free music” — what is it really called?", a: "Royalty-free / CC0 music. Bina fees ke use; license ki shartein phir bhi padho. In Ascent: Pixabay tracks." },
+      { q: "“single page bina scroll ke” — what is it really called?", a: "Fit-to-page layout. Font size is shrunk automatically until all content fits one screen. In Ascent: journal diary sheet." },
+      { q: "“journal ke andar yantra ke buttons nahi” — what is it really called?", a: "Separation of concerns. Each page does one job. In Ascent: /days/ (Journal) vs /journal/ (Yantra tools)." },
+      { q: "“sound slowly start ho” — what is it really called?", a: "Fade-in (gain ramp). Volume rises smoothly from 0 instead of starting loud. In Ascent: Chitrashala door." },
+      { q: "“background music kam, footsteps clear” — what is it really called?", a: "Mix levels / ducking. Keep the bed quiet so the main sound stands out. In Ascent: museum music at 5%." },
+      { q: "“exit pe wapas usi page pe” — what is it really called?", a: "Back navigation (document.referrer + history.back). Return to the previous page instead of a fixed link. In Ascent: Chitrashala Exit." },
     ],
   },
 ];

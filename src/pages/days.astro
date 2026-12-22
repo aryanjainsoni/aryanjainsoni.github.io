@@ -1,0 +1,67 @@
+---
+// JOURNAL — just the days, nothing else. Click a day → it opens as one old parchment page (src/scripts/diary.ts).
+// The tools (Post Studio, Weekly Review, …) live only on Yantra (/journal/). Entry URLs stay /journal/YYYY-MM-DD/.
+import Base from '../layouts/Base.astro';
+import SeeAll from '../components/SeeAll.astro';
+import { getEntries, getStats } from '../lib/journal';
+
+const entries = await getEntries();
+const stats = getStats(entries);
+const groups = new Map<string, typeof entries>();
+for (const e of entries) {
+  const k = e.data.date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  groups.set(k, [...(groups.get(k) ?? []), e]);
+}
+const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+---
+<Base title="Journal" description="Aryan Jain's daily journal: every day of the climb, written down.">
+  <section class="head">
+    <div class="wrap">
+      <p class="kicker">Journal</p>
+      <h1>Every day, <em class="sun">written down.</em></h1>
+      <p class="lead">{stats.total} days so far · {stats.current}-day streak. Tap a day to read it.</p>
+    </div>
+  </section>
+  <section class="archive">
+    <div class="wrap" data-more-box>
+      <div class="months" data-more="1">
+      {[...groups].map(([month, list]) => (
+        <div class="month">
+          <h2>{month}</h2>
+          <ul data-more="5">
+            {list.map((e) => (
+              <li>
+                <a class="card row" data-reveal href={`/journal/${e.id}/`}>
+                  <time datetime={e.id}>{fmt(e.data.date)}</time>
+                  <span class="title">{e.data.title}</span>
+                  <span class="tags">{e.data.tags.map((t) => <span class="pill">{t}</span>)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      </div>
+      {stats.total > 5 && <SeeAll label={`See all ${stats.total} entries`} />}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head { padding-block: 64px 10px; }
+  h1 { font-size: clamp(2.6rem, 7.5vw, 4.8rem); margin: 12px 0 14px; }
+  .lead { color: var(--muted); font-size: 1.1rem; margin: 0; }
+  .archive { padding-block: 30px 70px; }
+  .month { margin-top: 14px; }
+  .month + .month { margin-top: 36px; }
+  h2 { font-size: 1.3rem; margin: 0 0 14px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .row { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 16px; color: var(--ink); padding: 14px 18px; transition: transform .2s, border-color .2s; }
+  .row:hover { text-decoration: none; border-color: var(--accent); transform: translateX(4px); }
+  time { font: 500 13px 'JetBrains Mono', monospace; color: var(--muted); }
+  .title { font: 600 1.15rem 'Fraunces', serif; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .tags .pill { font-size: 11px; padding: 4px 8px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 6px; } .tags { justify-content: flex-start; } }
+  @media (max-width: 560px) { .head { padding-block: 20px 4px; } h1 { font-size: 1.75rem; line-height: 1.15; margin: 6px 0 10px; } .archive { padding-block: 22px 48px; } }
+</style>

@@ -10,7 +10,9 @@ export const soundOn = () => localStorage.getItem(KEY) !== 'off';
 
 export function museumSound(where: Where) {
   let ctx: AudioContext | null = null, master: GainNode, music: GainNode, hall: GainNode, steps: GainNode, stepSrc: AudioBufferSourceNode | null = null;
-  let raf = 0, last = 0, px = 0, pz = 0, speed = 0, started = false;
+  let raf = 0, last = 0, px = 0, pz = 0, speed = 0, started = false, stepsMax = 0, ramp = 0;
+  // levels (before the site's master volume): music capped at 5% so the footsteps stand clearly on top
+  const MUSIC = 0.05, HALL = 0.3, STEPS = 1.4;
 
   const load = async (c: AudioContext, name: string) => c.decodeAudioData(await (await fetch(`/audio/museum/${name}.m4a`)).arrayBuffer());
   // skip silence at the start/end of a clip so the loop has no gap
@@ -35,7 +37,8 @@ export function museumSound(where: Where) {
     const [m, h, s] = await Promise.all([load(ctx, 'music'), load(ctx, 'hall'), load(ctx, 'steps')]).catch(() => [null, null, null]);
     if (!m || !h || !s || !ctx) return;
     loop(m, music); loop(h, hall); stepSrc = loop(s, hp, true);
-    glide(music, 0.42, 1.4); glide(hall, 0.55, 2);
+    // everything rises slowly from silence after the door opens (about 4 s), music stays a quiet 5% bed
+    glide(music, MUSIC, 1.6); glide(hall, HALL, 1.8); stepsMax = 0; ramp = performance.now();
     const p = where(); px = p.x; pz = p.z; last = performance.now(); raf = requestAnimationFrame(tick);
   }
 
@@ -45,9 +48,10 @@ export function museumSound(where: Where) {
     const p = where(), d = Math.hypot(p.x - px, p.z - pz) / dt; px = p.x; pz = p.z;
     speed += (Math.min(d, 4) - speed) * Math.min(1, dt * 8);
     const walking = speed > 0.35 && p.mode !== 'view';
-    if (stepSrc) { glide(steps, walking ? 1.15 : 0, walking ? 0.05 : 0.12); stepSrc.playbackRate.setTargetAtTime(Math.max(0.85, Math.min(1.25, 0.75 + speed * 0.25)), ctx!.currentTime, 0.2); }
+    const up = Math.min(1, (now - ramp) / 4000); stepsMax = STEPS * up;
+    if (stepSrc) { glide(steps, walking ? stepsMax : 0, walking ? 0.05 : 0.12); stepSrc.playbackRate.setTargetAtTime(Math.max(0.85, Math.min(1.25, 0.75 + speed * 0.25)), ctx!.currentTime, 0.2); }
     // standing at a painting: the music steps back a little
-    glide(music, p.mode === 'view' ? 0.22 : 0.42, 0.8);
+    glide(music, (p.mode === 'view' ? MUSIC * 0.6 : MUSIC) * up, 0.8);
   }
 
   function setOn(on: boolean) {
@@ -56,8 +60,8 @@ export function museumSound(where: Where) {
     if (ctx) glide(master, on ? 1 : 0, 0.2);
   }
 
-  const vis = () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); };
+  const vis = () => { if (!ctx || ctx.state === 'closed') return; if (document.hidden) ctx.suspend(); else ctx.resume(); };
   document.addEventListener('visibilitychange', vis);
-  addEventListener('pagehide', () => { cancelAnimationFrame(raf); ctx?.close(); });
+  addEventListener('pagehide', () => { cancelAnimationFrame(raf); if (ctx && ctx.state !== 'closed') ctx.close(); ctx = null; started = false; });
   return { start, setOn };
 }

@@ -150,7 +150,7 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
           </a>
           <!-- YANTRA — a real 3D brass disc (front · copper back · 40-piece rim). Hover: it flips open out of its ring and tilts
                with the mouse. Hold & drag: spin it any way, 360°, with momentum. Click: open Yantra. Phone: in ☰. (menu.ts) -->
-          <a class="toggle yantrabtn" href="/journal/" aria-label="Yantra — the tools" aria-current={path.startsWith('/journal/') || path.startsWith('/log/') || path.startsWith('/post/') ? 'page' : undefined}>
+          <a class="toggle yantrabtn" href="/journal/" aria-label="Yantra — the tools" aria-current={(path.startsWith('/journal/') && !/^\/journal\/\d{4}-/.test(path)) || path.startsWith('/log/') || path.startsWith('/post/') ? 'page' : undefined}>
             <span class="yt" aria-hidden="true">
               <span class="yt-ring r1"></span><span class="yt-ring r2"></span><span class="yt-shadow"></span>
               <span class="yt-rot"><span class="yt-spin">

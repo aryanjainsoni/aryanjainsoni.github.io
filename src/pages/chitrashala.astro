@@ -68,13 +68,18 @@ import { gallery, ART } from '../data/gallery';
   const step = (d: number) => { m?.tour(false); m?.view((cur + d + real) % real); };
   $('[data-cs-prev]').addEventListener('click', () => step(-1)); $('[data-cs-next]').addEventListener('click', () => step(1));
   $('[data-cs-close]').addEventListener('click', () => m?.close()); tourB.addEventListener('click', () => m?.tour());
+  // Exit → back to the page you came from on this site (Home only if you opened the museum directly)
+  document.querySelector<HTMLAnchorElement>('.cs-exit')?.addEventListener('click', (e) => {
+    let from: URL | null = null; try { from = document.referrer ? new URL(document.referrer) : null; } catch {}
+    if (from && from.origin === location.origin && from.pathname !== location.pathname) { e.preventDefault(); if (history.length > 1) history.back(); else location.href = from.href; }
+  });
   // sound: music + hall + footsteps (src/scripts/museum-sound.ts); starts on the door click
   let snd: ReturnType<typeof museumSound> | null = null;
   const sndB = $('[data-cs-snd]');
   const sndUi = (on: boolean) => { sndB.setAttribute('aria-pressed', String(on)); const t = on ? 'Sound on' : 'Sound off'; sndB.setAttribute('aria-label', t); sndB.title = t; };
   sndUi(soundOn());
   sndB.addEventListener('click', () => { const on = sndB.getAttribute('aria-pressed') !== 'true'; sndUi(on); snd?.setOn(on); });
-  $('[data-cs-enter]').addEventListener('click', () => { m?.enter(); snd?.start(); });
+  $('[data-cs-enter]').addEventListener('click', () => m?.enter());
   // phone joystick
   const st = $('[data-cs-stick]'), knob = st.firstElementChild as HTMLElement; let sid = -1;
   const pull = (e: PointerEvent) => { const r = st.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } knob.style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`; m?.stick(Math.abs(x) < 0.12 ? 0 : x, Math.abs(y) < 0.12 ? 0 : y); };
@@ -88,7 +93,7 @@ import { gallery, ART } from '../data/gallery';
       const t = document.createElement('canvas'); if (!t.getContext('webgl2')) return flatOnly();
       const { museum } = await import('../scripts/chitrashala');
       m = await museum($('[data-cs-view]'), gallery, {
-        progress: (p) => ($('[data-cs-bar]').style.width = `${Math.round(p * 100)}%`), ready: () => state('door'), entering: () => state('entering'), chose: (w) => pick(w),
+        progress: (p) => ($('[data-cs-bar]').style.width = `${Math.round(p * 100)}%`), ready: () => state('door'), entering: () => { state('entering'); snd?.start(); }, // sound only once you walk through the door chose: (w) => pick(w),
         inside: () => { if (cs.dataset.state !== 'in') { state('in'); setTimeout(() => cs.classList.add('tipped'), 9000); } }, label,
         touring: (on) => { tourB.setAttribute('aria-pressed', String(on)); const t = on ? 'Stop tour' : 'Guided tour'; tourB.setAttribute('aria-label', t); tourB.title = t; },
       }, { calm, who });
