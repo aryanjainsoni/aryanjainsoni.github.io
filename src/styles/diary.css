@@ -42,11 +42,6 @@ dialog.diary::backdrop { background: radial-gradient(70% 70% at 50% 45%, rgba(26
 @keyframes dy-unfurl { from { opacity: 0; transform: translateZ(0) rotateX(-75deg); } 55% { opacity: 1; transform: rotateX(8deg); } 80% { transform: rotateX(-2deg); } to { transform: translateZ(0); } }
 @keyframes dy-ink { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
 
-/* the bottom-right corner lifts off the paper */
-.dy-stage::after { content: ''; position: absolute; right: 0; bottom: 0; width: 7%; aspect-ratio: 1; pointer-events: none; transform: translateZ(2px);
-  background: linear-gradient(135deg, transparent 49%, rgba(30,12,0,.35) 50%, #d9b27a 54%, #f0d6a4 68%, #c3955c 100%); border-top-left-radius: 70% 70%;
-  box-shadow: -6px -6px 12px -4px rgba(0,0,0,.45); }
-
 /* header */
 .dy-head { position: relative; text-align: center; }
 .dy-head::after { content: ''; display: block; height: 12px; margin: calc(var(--fs) * .7) auto 0; width: 60%;

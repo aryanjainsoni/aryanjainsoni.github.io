@@ -39,7 +39,8 @@ function load(url: string) {
 const statHTML = ([k, v]: [string, string]) => {
   const m = v.match(/^(\d+)\/(\d+)$/);
   if (m && +m[2] <= 5) return `<li><b>${esc(k)}</b><span class="dots" aria-label="${esc(v)}">${'●'.repeat(+m[1])}<i>${'○'.repeat(+m[2] - +m[1])}</i></span></li>`;
-  return `<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`;
+  const hrs = v.match(/^(\d+(?:\.\d+)?)\s*h$/i); // "7h" → "7 hr" (a lone h reads oddly in the old italic)
+  return `<li><b>${esc(k)}</b><span>${esc(hrs ? hrs[1] + ' hr' : v)}</span></li>`;
 };
 
 let dlg: HTMLDialogElement | null = null, pushed = false;

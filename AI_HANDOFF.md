@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Diary sheet: Sleep shows "7 hr" (not "7h"); removed the curled-corner triangle.
 - 2026-12-22: Chitrashala mix + pace: music 3%, hall whisper 14%, footsteps 0.5 with gentler EQ so they blend; walking slowed (1.7 / 1.3 m/s with a companion, wheel 0.7).
 - 2026-12-22: Diary sheet 3D: CSS perspective stage (tilted back, mouse parallax tilt + moving candle highlight), blurred cast shadow on the desk, letter folds, curled corner, 3D unfurl; stage has a real height so the sheet always fits.
 - 2026-12-22: Chitrashala: Exit goes back to the page you came from (Home only on a direct visit); sound starts when you walk through the door and fades in over ~4 s; music capped at 5% (hall 30%, footsteps louder) so steps stand out.
