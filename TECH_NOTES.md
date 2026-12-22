@@ -43,6 +43,81 @@ Interview prep: har feature ka naam, matlab, aur Ascent mein kahan hai.
 | "split plan" | **Multi-tenant app** vs **personal portfolio** | Ek app jisme bahut users ho, alag se | Plan PDF |
 | "Rahasya band rahe" | **Client-side encryption** (lock / vault) | Data browser mein hi taale mein | Bucket list, gym |
 | "timeline mein save karte jana" | **Data-driven content** | Content ek data file mein, page usse banta hai | `src/data/profile.ts` |
+| "colour theam change kar" | **Theme / color palette (design tokens, CSS variables)** | Site ke saare rang ek jagah variables mein; unhe badlo to poori site ka look badal jaata hai | global.css (Sunset Editorial theme) |
+| "site react kare jese jese curser move karu" | **Cursor-follow / magnetic hover effect (micro-interaction)** | Mouse ki position ke hisaab se cheezein halka khiskti ya chamakti hain | Home (Magnet.tsx) |
+| "har section thoda eye cathy ho, live effects" | **Motion design / scroll-triggered animations** | Scroll karne par sections animate hokar aate hain | ScrollReveal, SplitText |
+| "sections ka frontend ek acha image, text kam" | **Card UI with cover image** | Har section ek card: upar badi image, neeche chhota text | Home topic cards (TopicCard.astro) |
+| "insta n all likha hai, logo main convert karde" | **Social icons (brand SVG icons)** | Text link ki jagah brand ka chhota SVG logo | Socials.astro |
+| "hover pe logo ka real colour aaye" | **Brand colors + hover state (CSS :hover)** | Normal mein grey, mouse le jaane par asli brand rang | Socials.astro |
+| "photo pe click kare to puri photo dikhe" | **Lightbox** | Chhoti image dabao to poori screen par badi khule, peeche dark overlay | Hero photo, Chitrashala |
+| "github.io url ka name change" | **Custom domain (DNS)** | Apna naam wala address khareed kar DNS se site se jodna | GitHub Pages settings |
+| "phone main site ka shortcut, app jesa" | **PWA install / Add to Home Screen** | Website ko app ki tarah install karna (manifest + service worker) | manifest.webmanifest, pwa.ts |
+| "icon main meri photo, aaj ka logo" | **App icon / favicon (maskable icon)** | Browser tab aur home screen par dikhne wala chhota logo | public/favicon.svg, public/icons |
+| "icon ka name kaha se edit karu" | **Web app manifest (name / short_name)** | Install hui app ka naam manifest se aata hai | manifest.webmanifest |
+| "text ring ke center main nahi hai" | **Alignment / optical centering** | Maths ka center hamesha aankh ko center nahi lagta, thoda adjust karna padta hai | Brand logo |
+| "sorting ka option date, month, year" | **Sort and filter** | List ko date se aage-peeche lagana ya sirf ek saal dikhana | Explore / Journal |
+| "27 date wala data kaha store ho raha hai" | **localStorage (browser storage)** | Data browser ke andar hi save hota hai, server par nahi | prefs.ts, Goals |
+| "date month year wise data store ho" | **Timestamp / ISO date key (YYYY-MM-DD)** | Har entry ke saath poori date, taaki baad mein date se dhoond sako | Goals data |
+| "customize form jisme khud Q puchle" | **Dynamic form (data-driven form)** | Form ke sawaal code mein fixed nahi, data se bante hain | Journal daily form |
+| "site pe AI chat box" | **Chatbot via LLM API** | Site se AI model ko API se call karna; server aur API key chahiye | Discuss hua, bana nahi |
+| "stra likha to strawberry aa gaya" | **Autocomplete / typeahead** | Thoda likho to poora shabd suggest ho jaata hai | smart-type.ts (diet box) |
+| "likhu to autocorrect ka option" | **Spellcheck attribute** | Browser ka apna spellcheck input par ON karna | smart-type.ts |
+| "bina publish kare band kiya to clear to nahi hoga" | **Autosave / draft persistence** | Likhte-likhte apne aap save, band karne par bhi nahi mitta | Log page drafts |
+| "password maange phir open ho" | **Passcode lock (client-side auth)** | Page kholne se pehle passcode; check browser ke andar hota hai | vault.ts (Sādhana, Rahasya, Insights) |
+| "password ko fingerprint se connect" | **WebAuthn / passkey (biometric unlock)** | Fingerprint ya Face ID se unlock, password type kiye bina | vault.ts |
+| "eye wala option jisse password dikhe" | **Password visibility toggle** | Aankh wala button jo passcode chhupata ya dikhata hai | Sādhana lock screen |
+| "koi baar baar password daal ke crack kare" | **Brute-force attack + lockout (rate limiting)** | Kai galat try ke baad badhta hua intezaar, taaki koi guess na kar sake | Sādhana lock (fit-app.ts) |
+| "password bhool gaya to" | **Key derivation (PBKDF2) + recovery** | Passcode se hi encryption key banti hai; bhoolne par recovery ka alag raasta chahiye | vault.ts |
+| "background instrumental tune, volume 30%" | **Background audio (Web Audio API, gain)** | Site par halka music; volume code se gain se control hota hai | volume.ts, vol.ts |
+| "wapas aau tab bhi volume utni hi rahe" | **Persisted user preference** | User ki setting save rehti hai, agli visit par wahi load | prefs.ts |
+| "sound on off, chhota music icon line wala" | **Mute toggle (toggle button state)** | Ek icon jo dabane par ON/OFF state badalta hai | Settings → music |
+| "settings ka icon, sab waha se control" | **Settings panel (preferences)** | Ek jagah jahan user apni choices badalta hai | settings.ts |
+| "dark light mode" | **Theme toggle (prefers-color-scheme)** | Dark/light rang badalne ka switch | Settings |
+| "real notebook jesa, page change ka effect" | **Page-flip animation (skeuomorphic design)** | Asli cheez jaisa dikhne wala design; page palatne ka animation | Notebook.astro |
+| "long press karke book ghumaye 360" | **Drag-to-rotate (3D transforms + pointer events)** | Mouse ya ungli ghasit kar 3D object ghumana | Rahasya book, Yantra |
+| "lake ka paani flow, sunlight, real effect" | **Shader effect (WebGL)** | Background mein chalta paani ya roshni; GPU par shader se | cove-gl.ts (Rahasya) |
+| "photo ke alawa video bhi laga sake" | **Media storage in IndexedDB (blobs)** | Badi photo/video browser ke IndexedDB database mein | Rahasya photos |
+| "long press karke upar neeche shift" | **Drag-and-drop reordering** | Item ko pakad kar list mein upar-neeche karna | Goals board |
+| "experience, travel, dream jese label" | **Tags / categories** | Item par chhota label jisse group ya filter kar sako | Rahasya, Goals |
+| "text bada ho to usi ke andar scroll" | **Scrollable container (overflow: auto)** | Box ka size fix, zyada text ho to andar hi scroll | Rahasya pages |
+| "header aur bottom pe line divide kare" | **Divider / border** | Sections alag dikhane wali line | Rahasya pages |
+| "page pe gada hua likha ho" | **Embossed / engraved text effect (text-shadow)** | Text page mein dabaa ya ubhra hua dikhe | Rahasya, Panchāng |
+| "kitne logo ne site visit kari" | **Web analytics (GoatCounter)** | Visitors ginne wala tool: page views aur visitors | Insights page |
+| "ek hi phone se bhi count aa raha" | **Page views vs unique visitors** | Page view = har baar page khulna; unique visitor = ek device ek baar | Insights |
+| "mere phone laptop ke visit na gine" | **Owner exclusion (ignore self-traffic)** | Apne devices ki visit analytics mein na gini jaye | track.ts |
+| "icon pe aaj ke visitors ka number, laal" | **Notification badge** | Icon ke kone par chhota number jo naye items dikhaye | Header Insights icon |
+| "keyboard pe I dabao to insights khule" | **Keyboard shortcut (hotkey)** | Ek key dabane se feature khulna | shortcuts.ts |
+| "phone header pe 3 tab, baki neeche" | **Bottom navigation bar / hamburger menu** | Chhoti screen par links neeche ki tab bar ya menu button mein | menu.ts |
+| "more pe click to box neeche se khule" | **Bottom sheet** | Neeche se upar slide hone wala panel, phone par common | More menu |
+| "user ko kitni authority deni chahiye" | **Role-based access (owner vs visitor)** | Owner ko zyada controls, visitor ko sirf public cheezein | settings.ts |
+| "help section jisme message kar sake" | **Contact form + database (Supabase)** | Visitor ka message database mein save, sirf owner padhe | help.ts, inbox.ts |
+| "koi bahar wala messages padh na sake" | **Row-Level Security (RLS)** | Database ka rule: kaun si row kaun padh sakta hai | Supabase tables |
+| "har message pe phone alert" | **Push notification (ntfy) via database trigger** | Naya message aate hi phone par alert | Supabase trigger + ntfy |
+| "question karu to turant site pe dikhe" | **API fetching + caching (LeetCode API)** | Site LeetCode se data maangti hai; cache se thodi der lag sakti hai | leetcode.ts, lc-live.ts |
+| "github ke commits live update" | **GitHub API integration** | GitHub se contributions API se laakar dikhana | github.ts, gh-live.ts |
+| "laptop ke goals phone mein nahi aa rahe" | **Cross-device sync (merge / conflict resolution)** | Dono devices ka data ek encrypted jagah se milana; jo naya ho wo jeete | sync.ts, syncmerge.ts |
+| "airplane mode pe bhi chale" | **Offline mode (service worker cache)** | Service worker pages bacha kar rakhta hai, net ke bina bhi khulte hain | pwa.ts, sw.js, offline page |
+| "google calendar mein alarm set ho" | **ICS calendar export (iCalendar)** | .ics file jo calendar app mein reminder banati hai | Settings, Exam, Routine tools |
+| "aage ke din ka goal pehle likhu" | **Future-dated tasks (scheduling)** | Task ko aage ki date ke saath save karna | Goals board |
+| "har wednesday pillow cover, weekly" | **Recurring tasks (recurrence rule)** | Task jo har hafte ek din apne aap aaye | Goals board |
+| "aage ki date ka task alag dikhe" | **Status badge / visual state** | Alag rang ya label se batana ki task future ka hai | Goals board |
+| "graph ke dots pe hover pe value dikhe" | **Chart tooltip** | Graph ke point par mouse le jao to exact value dikhe | Body charts |
+| "hover pe date der se aati hai" | **Native title tooltip delay** | Browser ka title tooltip late aata hai; custom tooltip turant | Heatmap.astro |
+| "report upload karke apne aap details bhare" | **Document parsing + auto-fill (OCR + extraction)** | Report ki photo/PDF se numbers padh kar form khud bharna | scan-upload.ts, report-parse.ts |
+| "isne weight galat liya, train kar" | **Parsing rules / heuristics (training nahi)** | Ye ML model nahi; padhne ke rules sudhaare jaate hain | scan-parse.ts |
+| "routine bana ke PDF download kare" | **Client-side PDF export** | Browser mein hi PDF bana kar download | Routine, Gym tools |
+| "user tick kare, data dikhe, baar baar aaye" | **User retention (stateful tool)** | Tool user ka data yaad rakhe taaki wo wapas aaye | Khazānā tools |
+| "pehle student, office going option dikhe" | **Onboarding / persona selection** | Shuru mein user ki category poochh kar usi ke tools dikhana | Khazānā entry |
+| "phone pe bhool bhulaiya jaisa, easy kar" | **Information architecture (IA) / UX simplification** | Cheezein kahan rakhi hain aur kaise milti hain, uska saaf structure | Phone layout |
+| "buttons bade ho, ungli se aaram se" | **Touch target size (min 44px)** | Phone par button itne bade ki ungli se galat na dabe | Poori site |
+| "touch kaam nahi kar raha, buttons overlap" | **z-index / overlap bug** | Ek element doosre ke upar aakar click rok deta hai | Rahasya book, notebook |
+| "hover pe bada hokar text cut" | **Overflow clipping on scale** | Zoom hone par cheez container se bahar kat jaati hai | Yantra, Sādhana icons |
+| "drawing ghuma ke dekho to transparent" | **Backface visibility** | 3D mein palti cheez ka peeche ka hissa dikhna ya chhupna | 3D components |
+| "google map ki tarah aage chalu, game jaisa" | **3D walkthrough (first/third-person navigation)** | Keyboard ya joystick se 3D jagah mein chalna | Chitrashala |
+| "share karu to purana theme dikhe" | **Open Graph / link preview (og:image)** | Link share karne par dikhne wala card meta tags se aata hai | Base.astro head |
+| "Personal Life OS, OS ka matlab" | **OS = Operating System (metaphor)** | Yahan matlab: zindagi ke kaam chalane wala ek central system | GitHub tagline |
+| "AI handoff backup, saath saath update" | **Documentation / handoff file (version controlled)** | Project ki halat likhi file jo git mein commit hoti hai | AI_HANDOFF.md |
+| "Panchang mein Hindi ank" | **Localization (Devanagari numerals)** | Numbers ko doosri lipi mein dikhana | Panchāng |
 
 ---
 
@@ -80,3 +155,4 @@ Interview prep: har feature ka naam, matlab, aur Ascent mein kahan hai.
 ## 4. Naye sahi naam (yahan judte rahenge)
 
 - 2026-12-21: ECG pulse animation, pop-in animation, CTA/pill buttons (upar table mein).
+- 2026-12-22: Ascent shuru (27 Nov) se ab tak ke saare purane shabd table mein jode: kul 109. Ye sab site par bhi hain: Sādhana → Notebook → Interview Prep → 📘 Ascent words.

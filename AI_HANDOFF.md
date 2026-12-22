@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Interview Prep notebook: new topic '📘 Ascent words' (109 cards: his loose words → real tech names). TECH_NOTES.md table now has all 109. Add new words to both.
 - 2026-12-21: Added TECH_NOTES.md: Aryan's loose words → real tech terms, Ascent stack in interview language, how he builds with AI. Append new terms to section 4 whenever he uses a loose name.
 - 2026-12-21: Timeline ECG pulse slowed again (14s per loop).
 - 2026-12-21: Timeline panel buttons restyled to pop: first one sunset-filled with shine sweep, others glowing gradient border, staggered pop-in; address shown as a chip.
