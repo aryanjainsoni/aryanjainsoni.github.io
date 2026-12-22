@@ -257,6 +257,7 @@ export const TOPICS: Topic[] = [
       { q: "“light ki kiran” — what is it really called?", a: "Volumetric light. A beam you can see in the air. In Ascent: Chitrashala, drawn with a small shader." },
       { q: "“Google search mein aana” — what is it really called?", a: "SEO and indexing. Google crawls a page, then adds it to its index so it can show in search. In Ascent: sitemap.xml." },
       { q: "“deewar par ubhri nakshi” — what is it really called?", a: "Bas-relief. A carving that stands slightly out of a flat wall. In Ascent: the elephants and trees of life beside Chitrashala's main gate." },
+      { q: "“convert this into icon” — what is it really called?", a: "Icon button. A button that shows a picture instead of text, with a hidden label (aria-label) for screen readers. In Ascent: the buttons at Chitrashala's gate." },
     ],
   },
 ];

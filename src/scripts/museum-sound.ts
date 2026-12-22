@@ -32,6 +32,7 @@ export function museumSound(where: Where) {
   }
 
   async function start() {
+    if (started && ctx && soundOn()) { ramp = performance.now(); glide(master, 1, 0.1); } // back in through the door: fade in again
     if (started || !soundOn()) return; started = true;
     prime(); if (!ctx) return;
     ctx.resume(); // inside the door click: the browser lets sound start now
@@ -71,8 +72,9 @@ export function museumSound(where: Where) {
     if (ctx && started) glide(master, on ? 1 : 0, 0.2);
   }
 
+  const hush = () => { if (ctx && started) glide(master, 0, 0.7); }; // outside the door: quiet
   const vis = () => { if (!ctx || ctx.state === 'closed') return; if (document.hidden) ctx.suspend(); else ctx.resume(); };
   document.addEventListener('visibilitychange', vis);
   addEventListener('pagehide', () => { cancelAnimationFrame(raf); if (ctx && ctx.state !== 'closed') ctx.close(); ctx = null; started = false; });
-  return { prime, start, setOn };
+  return { prime, start, setOn, hush };
 }

@@ -42,7 +42,7 @@ ui();
 // every 14 days after "Not now". Android: the real install prompt. iPhone: the 3 Safari steps.
 (function smartInstall() {
   try {
-    if (standalone() || innerWidth > 760) return;
+    if (standalone() || innerWidth > 760 || location.pathname.startsWith('/chitrashala')) return; // not over the museum's door buttons
     const last = Number(localStorage.getItem('ascent:lastvisit') || 0), now = Date.now();
     let n = Number(localStorage.getItem('ascent:visits') || 0);
     if (now - last > 30 * 60 * 1000) { n++; localStorage.setItem('ascent:visits', String(n)); }
