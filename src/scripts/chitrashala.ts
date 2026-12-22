@@ -97,6 +97,14 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
       c.setTransform(1, 0, 0, 1, 0, 0); t.needsUpdate = true; mgr.itemEnd('wall'); }; im.onerror = () => mgr.itemEnd('wall'); im.src = IMG + 'wall.webp';
     inst(g, new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: small ? 0.8 : 1.6, roughness: 0.95, lightMap: light, lightMapIntensity: 10 }), bays.filter((b) => b.niche).map((b) => b.m)); }
 
+  // ---------- beside the gate: a royal elephant carved in stone on each side, facing the door; a tree of life beyond it ----------
+  { const W = 2.62;
+    const light = lm(canvas(96, 176, (c) => { c.fillStyle = '#3a332c'; c.fillRect(0, 0, 96, 176); glow(c, 48, 84, 60, 92, '255,228,190', 0.95); glow(c, 52, 118, 40, 46, '255,214,165', 0.6); const e = c.createLinearGradient(0, 176, 0, 150); e.addColorStop(0, 'rgba(0,0,0,.5)'); e.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = e; c.fillRect(0, 0, 96, 176); }));
+    for (const [name, ratio, at, deep] of [['gate-elephant', 1290 / 704, B, 0.15], ['gate-tree', 1296 / 736, 2 * B, 0.09]] as const) { const h = tl.load(IMG + name + '-h.webp'), HT = W * ratio;
+      const stone = new THREE.MeshStandardMaterial({ map: tex(IMG + name + '.webp'), bumpMap: h, bumpScale: small ? 3 : 5, displacementMap: h, displacementScale: deep, roughness: 0.82, metalness: 0.04, lightMap: light, lightMapIntensity: 3.6 });
+      for (const s of [-1, 1]) { const g = uv1(new THREE.PlaneGeometry(W, HT, small ? 44 : 72, small ? 80 : 130)); g.translate(0, HT / 2 + 0.02, 0); if (s > 0) for (const k of ['uv', 'uv1']) { const u = g.getAttribute(k); for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); }
+      const m = new THREE.Mesh(g, stone); m.position.set(s * at, 0, T - D + 0.01); still.add(m); } } }
+
   // ---------- real moulding in every niche: walnut skirting where wall meets floor ----------
   { const niches = bays.filter((b) => b.niche), IN = (OPEN_R - OPEN_L) * B, X = IN / 2;
     // (no wall panel: it sat behind the painting and its plaque and poked out past the frame)
@@ -171,6 +179,13 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
     inst(lathe([[0, 0], [0.15, 0], [0.15, 0.02], [0.05, 0.05], [0.022, 0.09], [0.02, 0.86], [0.04, 0.88], [0.02, 0.91], [0.045, 0.95], [0.03, 0.99], [0, 1]]), brass, posts);
     const span = (L - 1.6) / sides, curve = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, k) => new THREE.Vector3(0, 0.86 - 0.26 * (1 - Math.pow(k / 4 - 1, 2)), -span * (k / 8))));
     inst(new THREE.TubeGeometry(curve, 20, 0.022, 7), new THREE.MeshStandardMaterial({ color: 0x8c1420, roughness: 0.75, emissive: 0x3a040a, emissiveIntensity: 0.9 }), ropes); }
+  // a brass kalash with lotus buds at each elephant's feet, on the door side
+  { const at = [-1, 1].map((s) => new THREE.Matrix4().makeTranslation(s * (B - 0.97), 0, T - D + 0.3));
+    inst(lathe([[0, 0], [0.1, 0], [0.11, 0.02], [0.06, 0.05], [0.13, 0.11], [0.175, 0.19], [0.165, 0.27], [0.1, 0.34], [0.07, 0.37], [0.075, 0.4], [0.13, 0.43], [0.125, 0.44], [0.06, 0.41], [0, 0.4]], 32), brass, at);
+    const stems: THREE.BufferGeometry[] = [], buds: THREE.BufferGeometry[] = [];
+    for (const [x, y, z] of [[0, 0.8, 0], [-0.13, 0.7, 0.04], [0.12, 0.72, 0.03], [-0.05, 0.66, 0.1], [0.07, 0.62, 0.1]]) { stems.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.38, 0), new THREE.Vector3(x * 0.4, (0.38 + y) / 2, z * 0.4), new THREE.Vector3(x, y, z)]), 8, 0.006, 6));
+      for (const [n, r, t] of [[5, 0.018, 0.22], [7, 0.032, 0.6]]) for (let k = 0; k < n; k++) buds.push(new THREE.SphereGeometry(1, 8, 6).scale(0.02, 0.05, 0.009).translate(0, 0.045, 0).rotateX(t).translate(0, 0, r * 0.4).rotateY((k / n) * Math.PI * 2 + t).translate(x, y, z)); }
+    inst(mergeGeometries(stems)!, new THREE.MeshStandardMaterial({ color: 0x3f5a35, roughness: 0.7, emissive: 0x0c1408 }), at); inst(mergeGeometries(buds)!, new THREE.MeshStandardMaterial({ color: 0xe58fa0, roughness: 0.6, emissive: 0x3a1219 }), at); }
   const flames: THREE.Vector3[] = [];
   { const lit = bays.filter((b) => b.niche && b.hall), at = lit.map((b) => local(b, 1.12, 1.5, -D + 0.16));
     inst(lathe([[0, -0.16], [0.03, -0.13], [0.1, -0.02], [0.12, 0], [0, 0]], 12), new THREE.MeshStandardMaterial({ color: 0x8a4a2e, roughness: 0.72, emissive: 0x2a0f06 }) /* terracotta cup: lit by the room, not glowing */, at);
