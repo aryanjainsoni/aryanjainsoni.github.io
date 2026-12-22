@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Chitrashala is now an entrance hall + one hall per year. src/data/gallery.ts: a drawing with `year` gets its own year gate and hall automatically; without one it stays on the entrance easels. FRONT = first/latest/best/newspaper picks (empty until Aryan tells). Next year's gate stays locked until 1 January. The page rebuilds the scene for each hall (one at a time). Never guess a year.
 - 2026-12-22: Home letter now opens 1 Jan 2027 (was 1 Jan 2028), his choice.
 - 2026-12-22: Home end: 'Latest entries' replaced by src/components/Letter.astro, a sealed envelope that turns over + countdown to 1 Jan 2028 (src/data/letter.json). Owner-only 'Write my letter' dialog saves to localStorage goals:letter (synced encrypted). NEVER put the text in the repo before the opening day; on that day fill letter.json `text` and everyone can open it. Unused ideas (night mountain with lamps, 3 demos) are in ~/Documents/Ascent_Drafts.
 - 2026-12-22: Chitrashala gate: icon buttons in one row (man, woman, eye, door, Exit). Exit inside the hall now walks you back out of the door (museum.leave(), sound fades via hush()); Exit at the gate leaves to the previous page. Fixed: clicking a person at the gate selects them (hook was commented out). Install card no longer shows on /chitrashala/.

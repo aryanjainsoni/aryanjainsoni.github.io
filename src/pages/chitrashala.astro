@@ -2,7 +2,7 @@
 // CHITRASHALA (चित्रशाला) — a walkable 3D museum of my drawings. Scene: src/scripts/chitrashala.ts · pictures: src/data/gallery.ts
 // On Home it is the old "Art" card (src/data/site.ts topics).
 import Base from '../layouts/Base.astro';
-import { gallery, ART } from '../data/gallery';
+import { ART } from '../data/gallery';
 ---
 <Base title="Chitrashala" description="Walk through a 3D Rajasthani palace hung with my own drawings." noindex={!ART.length}>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&display=swap" />
@@ -14,6 +14,7 @@ import { gallery, ART } from '../data/gallery';
       <button type="button" class="cs-enter" data-cs-enter aria-label="Open the door" title="Open the door"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 28V14C5 7.500 10 5.500 16 2.500 22 5.500 27 7.500 27 14v14"/><path d="M3 28h26"/><g class="l"><path d="M8.500 28V14.500c0-4 3.500-5.500 7.500-7.500v21"/><circle cx="13.400" cy="18" r=".9" fill="currentColor"/></g><g class="r"><path d="M23.500 28V14.500c0-4-3.500-5.500-7.500-7.500v21"/><circle cx="18.600" cy="18" r=".9" fill="currentColor"/></g></svg></button><a href="/" class="cs-exit" data-cs-exit aria-label="Exit museum" title="Exit museum"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h11"/></svg></a></div></div>
     <p class="cs-tip" data-cs-tip aria-live="polite"><span class="lap">Drag to look around. Click the floor to walk, or a painting to see it up close.</span><span class="pho">Drag to look around. Tap the floor to walk, or a painting to see it up close.</span></p>
     <div class="cs-hud"><button type="button" data-cs-eyes aria-pressed="false" aria-label="My eyes" title="My eyes" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" data-cs-tour aria-pressed="false" aria-label="Guided tour" title="Guided tour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.5-6.5z"/><path class="i-stop" d="M8 6v12M16 6v12"/></svg></button><a href="#all-works" aria-label="All works" title="All works"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></a><button type="button" data-cs-snd aria-pressed="true" aria-label="Sound on" title="Sound on"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="i-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="i-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button type="button" class="cs-exit" data-cs-out aria-label="Go back outside the door" title="Go back outside the door"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h11"/></svg></button></div>
+    <button type="button" class="cs-near" data-cs-near hidden></button>
     <div class="cs-stick" data-cs-stick aria-hidden="true"><i></i></div>
     <aside class="cs-card" data-cs-card hidden aria-live="polite"><p class="cs-n" data-cs-n></p><h2 data-cs-title></h2><p class="cs-meta" data-cs-meta></p><p class="cs-story" data-cs-story></p>
       <div class="cs-act"><button type="button" data-cs-prev aria-label="Previous painting">←</button><button type="button" data-cs-next aria-label="Next painting">→</button><button type="button" data-cs-full>Full size</button><button type="button" class="cs-x" data-cs-close>Step back</button></div></aside>
@@ -21,7 +22,7 @@ import { gallery, ART } from '../data/gallery';
 
   <section class="cs-all wrap" id="all-works">
     <h2>All works</h2>
-    {ART.length < gallery.length && <p class="muted">More drawings are on their way. The empty frames inside are waiting for them.</p>}
+    <p class="muted">More drawings are on their way. The empty frames inside are waiting for them.</p>
     <ul>{ART.map((a, i) => (
       <li><button type="button" data-cs-open={i}><span class="fr"><img src={a.src} alt={`${a.title}, drawing by Aryan Jain`} width={a.w} height={a.h} loading="lazy" decoding="async" /></span><b>{a.title}</b><small>{[a.year, a.medium].filter(Boolean).join(' · ')}</small></button></li>
     ))}</ul>
@@ -31,12 +32,12 @@ import { gallery, ART } from '../data/gallery';
 
 <script>
   import { museumSound, soundOn } from '../scripts/museum-sound';
-  import { gallery } from '../data/gallery';
+  import { ART, hall, type Art } from '../data/gallery';
   import type { Museum } from '../scripts/chitrashala';
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const cs = $('[data-cs]'), card = $('[data-cs-card]'), tourB = $('[data-cs-tour]'), flat = $<HTMLDialogElement>('[data-cs-flat]');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('calm');
-  const real = gallery.filter((a) => !a.empty).length || gallery.length;
+  let room = hall(), count = 0, busy = false; const recount = () => (count = room.arts.filter((a) => !a.empty).length || room.arts.length); recount();
   let m: Museum | null = null, cur = 0, pushed = false;
   // who walks in: a man, a woman or nobody (you see through your own eyes)
   type W = 'm1' | 'f1' | 'none'; let who: W = 'm1'; try { const w = localStorage.getItem('cs:who'); if (w === 'f1' || w === 'none') who = w; } catch {}
@@ -48,28 +49,29 @@ import { gallery, ART } from '../data/gallery';
   const label = (i: number | null) => {
     cs.classList.toggle('viewing', i != null); card.hidden = i == null;
     if (i == null) { if (pushed) { pushed = false; history.back(); } return; }
-    cur = i; const a = gallery[i]; $('[data-cs-full]').hidden = !!a.empty; $('[data-cs-n]').textContent = a.empty ? 'Empty frame' : `${i + 1} / ${real}`; $('[data-cs-title]').textContent = a.title;
+    cur = i; const a = room.arts[i]; $('[data-cs-full]').hidden = !!a.empty; $('[data-cs-n]').textContent = a.prop ? '' : a.empty ? 'Empty frame' : `${i + 1} / ${count}`; $('[data-cs-title]').textContent = a.title;
     $('[data-cs-meta]').textContent = [a.year, a.medium, a.age].filter(Boolean).join(' · '); $('[data-cs-story]').textContent = a.story || '';
     if (!pushed) { pushed = true; history.pushState({ art: 1 }, ''); } // the phone's Back button steps away from the painting
   };
   addEventListener('popstate', () => { if (pushed) { pushed = false; m?.close(); } });
-  const open = (i: number) => {
-    if (m) { cs.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'end' }); m.view(i); return; }
-    fullSize(i);
+  // a drawing from the list: it may hang in this hall, in the entrance hall or in its year's hall
+  const open = async (i: number) => { const id = ART[i].id, at = () => room.arts.findIndex((a) => a.id === id); if (busy) return;
+    if (m) { cs.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'end' }); if (at() < 0) await swap(hall().arts.some((a) => a.id === id) ? '' : ART[i].year!.slice(0, 4), 'in'); if (m && at() >= 0) return m.view(at()); }
+    fullSize(ART[i]);
   };
   // the drawing alone, as sharp as the original photo; tap it to zoom in and move around
   const zoom = $('[data-cs-zoom]'), im = $<HTMLImageElement>('[data-cs-flat-img]'), zoomB = $('[data-cs-flat-z]');
   function big(on: boolean, fx = 0.5, fy = 0.5) { zoom.classList.toggle('big', on); zoomB.textContent = on ? 'Zoom out' : 'Zoom in'; im.style.width = on ? `${Math.max(im.naturalWidth / Math.min(devicePixelRatio || 1, 2), im.clientWidth * 2.2)}px` : ''; if (on) zoom.scrollTo({ left: im.offsetWidth * fx - zoom.clientWidth / 2, top: im.offsetHeight * fy - zoom.clientHeight / 2 }); }
-  function fullSize(i: number) { const a = gallery[i]; m?.tour(false); big(false); im.src = a.full || a.src; im.width = a.w; im.height = a.h; im.alt = `${a.title}, drawing by Aryan Jain`; $('[data-cs-flat-t]').textContent = [a.title, a.year, a.medium].filter(Boolean).join(' · '); flat.showModal(); }
+  function fullSize(a: Art) { m?.tour(false); big(false); im.src = a.full || a.src; im.width = a.w; im.height = a.h; im.alt = `${a.title}, drawing by Aryan Jain`; $('[data-cs-flat-t]').textContent = [a.title, a.year, a.medium].filter(Boolean).join(' · '); flat.showModal(); }
   im.addEventListener('click', (e) => { const r = im.getBoundingClientRect(); big(!zoom.classList.contains('big'), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
-  zoomB.addEventListener('click', () => big(!zoom.classList.contains('big'))); $('[data-cs-full]').addEventListener('click', () => fullSize(cur));
+  zoomB.addEventListener('click', () => big(!zoom.classList.contains('big'))); $('[data-cs-full]').addEventListener('click', () => fullSize(room.arts[cur]));
   document.querySelectorAll<HTMLElement>('[data-cs-open]').forEach((b) => b.addEventListener('click', () => open(Number(b.dataset.csOpen))));
   $('[data-cs-flat-x]').addEventListener('click', () => flat.close());
-  const step = (d: number) => { m?.tour(false); m?.view((cur + d + real) % real); };
+  const step = (d: number) => { m?.tour(false); m?.view((cur + d + count) % count); };
   $('[data-cs-prev]').addEventListener('click', () => step(-1)); $('[data-cs-next]').addEventListener('click', () => step(1));
   $('[data-cs-close]').addEventListener('click', () => m?.close()); tourB.addEventListener('click', () => m?.tour());
   // Exit inside the hall → a short dip to black, then you come out of the door
-  $('[data-cs-out]').addEventListener('click', () => { if (cs.dataset.state !== 'in') return; state('leaving'); setTimeout(() => { m?.leave(); state('out'); }, calm ? 0 : 380); });
+  $('[data-cs-out]').addEventListener('click', () => { if (cs.dataset.state !== 'in' || busy) return; if (room.id) return void swap('', room.id); state('leaving'); setTimeout(() => { m?.leave(); state('out'); }, calm ? 0 : 380); });
   // Exit at the gate → back to the page you came from on this site (Home only if you opened the museum directly)
   document.querySelector<HTMLAnchorElement>('[data-cs-exit]')?.addEventListener('click', (e) => {
     let from: URL | null = null; try { from = document.referrer ? new URL(document.referrer) : null; } catch {}
@@ -90,17 +92,29 @@ import { gallery, ART } from '../data/gallery';
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, () => { sid = -1; knob.style.transform = ''; m?.stick(0, 0); });
 
   const flatOnly = () => { state('flat'); };
+  // one hall at a time: the old one is taken down before the next is built, so phones stay light
+  const near = $<HTMLButtonElement>('[data-cs-near]'); let nearId: string | null = null;
+  near.addEventListener('click', () => { if (busy || nearId == null) return; if (nearId === '' && room.id) swap('', room.id); else m?.go(nearId); });
+  async function build(start?: string) {
+    const { museum } = await import('../scripts/chitrashala');
+    m = await museum($('[data-cs-view]'), room, {
+      progress: (p) => ($('[data-cs-bar]').style.width = `${Math.round(p * 100)}%`), ready: () => { if (!start) state('door'); }, entering: () => { state('entering'); snd?.start(); }, // sound only once you walk through the door
+      outside: () => { state('door'); snd?.hush(); $('[data-cs-enter]').focus({ preventScroll: true }); }, chose: (w) => pick(w),
+      inside: () => { if (cs.dataset.state !== 'in') { state('in'); setTimeout(() => cs.classList.add('tipped'), 9000); } }, label,
+      near: (g) => { nearId = g?.id ?? null; near.hidden = !g; if (g) { near.textContent = g.text; near.disabled = !!room.gates.find((x) => x.id === g.id && !x.open); } }, hall: (id) => { swap(id, id ? 'in' : room.id); },
+      touring: (on) => { tourB.setAttribute('aria-pressed', String(on)); const t = on ? 'Stop tour' : 'Guided tour'; tourB.setAttribute('aria-label', t); tourB.title = t; },
+    }, { calm, who, start });
+    eyesB.setAttribute('aria-pressed', 'false');
+  }
+  async function swap(id: string, start: string) {
+    if (busy) return; busy = true; near.hidden = true; m?.tour(false); $('[data-cs-load] p').textContent = id || 'चित्रशाला'; $('[data-cs-bar]').style.width = '0'; state('loading');
+    await new Promise((r) => setTimeout(r, calm ? 0 : 950)); m?.destroy(); m = null; room = hall(id); recount(); cs.setAttribute('aria-label', `Chitrashala, ${room.title}`);
+    try { await build(start); } catch (e) { console.error('[chitrashala]', e); flatOnly(); } finally { busy = false; }
+  }
   (async () => {
     try {
       const t = document.createElement('canvas'); if (!t.getContext('webgl2')) return flatOnly();
-      const { museum } = await import('../scripts/chitrashala');
-      m = await museum($('[data-cs-view]'), gallery, {
-        progress: (p) => ($('[data-cs-bar]').style.width = `${Math.round(p * 100)}%`), ready: () => state('door'), entering: () => { state('entering'); snd?.start(); }, // sound only once you walk through the door
-        outside: () => { state('door'); snd?.hush(); $('[data-cs-enter]').focus({ preventScroll: true }); }, chose: (w) => pick(w),
-        inside: () => { if (cs.dataset.state !== 'in') { state('in'); setTimeout(() => cs.classList.add('tipped'), 9000); } }, label,
-        touring: (on) => { tourB.setAttribute('aria-pressed', String(on)); const t = on ? 'Stop tour' : 'Guided tour'; tourB.setAttribute('aria-label', t); tourB.title = t; },
-      }, { calm, who });
-      snd = museumSound(() => m!.where()); snd.prime();
+      await build(); snd = museumSound(() => m?.where() ?? { x: 0, z: -4, mode: 'move' }); snd.prime();
     } catch (e) { console.error('[chitrashala]', e); flatOnly(); }
   })();
 </script>
@@ -127,6 +141,7 @@ import { gallery, ART } from '../data/gallery';
   .cs :global(:focus-visible) { outline: 2px solid #ffe2a8; outline-offset: 3px; }
   .cs-tip { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 9px 16px; border-radius: 12px; background: rgba(10,7,5,.78); font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; opacity: 0; transition: opacity .8s; } .cs-tip .pho { display: none; }
   .cs[data-state='in']:not(.tipped):not(.viewing) .cs-tip { opacity: 1; }
+  .cs-near { width: max-content; max-width: 60vw; white-space: nowrap; position: absolute; left: 50%; bottom: 22px; translate: -50% 0; min-height: 48px; padding: 0 20px; border: 1px solid #f3d08d; border-radius: 999px; background: linear-gradient(#e9c07a, #b98238); color: #23140a; font: 600 16px 'Inter', sans-serif; cursor: pointer; } .cs-near:disabled { background: rgba(14,9,6,.86); color: #f3e0bb; border-color: rgba(227,177,99,.45); cursor: default; } .cs-near[hidden], .cs:not([data-state='in']) .cs-near, .viewing .cs-near { display: none; }
   .cs-hud { position: absolute; right: 18px; bottom: 18px; display: none; gap: 8px; } .cs[data-state='in'] .cs-hud { display: flex; }
   .cs-hud [hidden] { display: none; }
   .cs-hud button, .cs-hud a { width: 44px; height: 44px; min-height: 44px !important; padding: 0 !important; justify-content: center; }
@@ -142,6 +157,7 @@ import { gallery, ART } from '../data/gallery';
   .cs-stick { display: none; position: absolute; left: 22px; bottom: 22px; width: 104px; height: 104px; border-radius: 50%; border: 1px solid rgba(227,177,99,.45); background: rgba(14,9,6,.5); touch-action: none; place-items: center; } .cs-stick i { width: 44px; height: 44px; border-radius: 50%; background: #d8a75a; }
   @media (pointer: coarse), (max-width: 900px) { .cs[data-state='in']:not(.viewing) .cs-stick { display: grid; } .cs-tip .lap { display: none; } .cs-tip .pho { display: inline; } }
   @media (max-width: 900px) and (orientation: portrait) {
+    .cs-near { bottom: 146px; }
     .cs-hud { flex-direction: column; align-items: flex-end; right: 14px; }
     .cs-card { left: 12px; right: 12px; top: auto; bottom: 12px; transform: none; width: auto; padding: 16px 18px; } .cs-card h2 { font-size: 22px; } .cs-story { margin-bottom: 12px; font-size: 14px; } .viewing .cs-hud { display: none !important; }
     @keyframes cs-in { from { opacity: 0; translate: 0 16px; } }
