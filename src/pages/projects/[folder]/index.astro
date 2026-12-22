@@ -29,6 +29,7 @@ const fmt = (d?: Date) => d?.toLocaleDateString('en-IN', { day: 'numeric', month
         <span class="sep">·</span>{files.length} documents
       </div>
       <div class="chips">{f.tags.map((t) => <span class="pill">{t}</span>)}</div>
+      {f.slug === 'ascent' && <p class="links"><a class="btn watch" href="/story/?play">▶ Watch how Ascent was built</a></p>}
       {f.links && <div class="links">{f.links.map(([label, href]) => <a class="btn" href={href} target="_blank" rel="noopener">{label} ↗</a>)}</div>}
     </div>
   </section>
@@ -57,6 +58,8 @@ const fmt = (d?: Date) => d?.toLocaleDateString('en-IN', { day: 'numeric', month
 </Base>
 
 <style>
+  .btn.watch { color: #1c0e07; border: 0; background: linear-gradient(135deg, #ffd9a8, #f0a05f 55%, #e07a45); box-shadow: 0 10px 30px -12px rgba(240,121,76,.9); }
+
   .top { padding-block: 48px 20px; }
   .crumbs { display: flex; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 26px; }
   .crumbs b { color: var(--ink); font-weight: 500; }

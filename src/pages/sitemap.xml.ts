@@ -1,6 +1,6 @@
 // SITEMAP for Google / Bing — every public page (private ones like /bucket/, /insights/, /offline/ are left out).
 import type { APIRoute } from 'astro';
-const PAGES = ['/', '/about/', '/journal/', '/days/', '/basecamp/', '/explore/', '/log/', '/dsa/', '/chitrashala/',
+const PAGES = ['/', '/about/', '/journal/', '/days/', '/story/', '/basecamp/', '/explore/', '/log/', '/dsa/', '/chitrashala/',
   '/tools/', '/tools/gym/', '/tools/routine/', '/tools/post-checker/', '/tools/focus/', '/tools/habits/', '/tools/attendance/', '/tools/water/', '/tools/bmi/', '/tools/cgpa/', '/tools/exam/', '/tools/dsa-revision/'];
 export const GET: APIRoute = ({ site }) => {
   const base = site?.href.replace(/\/$/, '') ?? 'https://aryanjainsoni.github.io';

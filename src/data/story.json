@@ -1,0 +1,17 @@
+{
+  "_note": "The Making of Ascent. Curated chapters; each 'shot' is a past commit + PUBLIC page that scripts/story-shots.mjs builds and photographs (never Sadhana, Rahasya, Insights, log, gym or any locked page). Changes after the last chapter become an automatic 'Latest' scene at build time.",
+  "chapters": [
+    { "id": "sheet", "when": "Before day 1", "title": "It started as a sheet", "line": "A Google Sheet of daily habits. Tick boxes, a progress bar, and a wish for something better.", "img": "/story/sheet.webp" },
+    { "id": "first", "date": "2026-11-27", "title": "Day 1 — a blank Astro site", "line": "First commit. A home page, an about page, light and dark mode.", "shot": { "commit": "3c8791b", "path": "/" } },
+    { "id": "journal", "date": "2026-11-27", "title": "A journal with a streak", "line": "Daily entries, a streak heatmap and a live LeetCode grid.", "shot": { "commit": "20adcd9", "path": "/" } },
+    { "id": "brand", "date": "2026-11-27", "title": "It gets a name: Ascent", "line": "Quiet luxury redesign, and the site becomes an installable app.", "shot": { "commit": "3a30a02", "path": "/" } },
+    { "id": "sadhana", "date": "2026-11-28", "title": "Sādhana — a private gym system", "line": "Today, Plan, Diet and Body tabs, behind a lock with fingerprint unlock. Kept private, so no screenshot.", "locked": true },
+    { "id": "tools", "date": "2026-11-29", "title": "Free tools for students", "line": "Analytics, a locked Insights page and the first public tools.", "shot": { "commit": "9edf273", "path": "/tools/" } },
+    { "id": "phone", "date": "2026-11-30", "title": "Made for the phone", "line": "Bottom tab bar, Help system, Supabase, live LeetCode numbers.", "shot": { "commit": "e8a2492", "path": "/" } },
+    { "id": "khazana", "date": "2026-12-05", "title": "Khazānā, the treasure chest", "line": "A 3D chest of tools: CGPA, exam countdown, DSA revision planner.", "shot": { "commit": "448cfb9", "path": "/tools/" } },
+    { "id": "explore", "date": "2026-12-08", "title": "Everything in chapters", "line": "Home explores every part of life as live cards. Laptop and phone stay in sync.", "shot": { "commit": "8ddce0c", "path": "/" } },
+    { "id": "museum", "date": "2026-12-20", "title": "Chitrashala — a 3D museum", "line": "Walk in as a man or woman and see my drawings on the walls.", "shot": { "commit": "0a33c30", "path": "/chitrashala/" } },
+    { "id": "timeline", "date": "2026-12-21", "title": "A life on a timeline", "line": "From 2005 to today: school, sport, art, code — with maps and photos.", "shot": { "commit": "cd0184f", "path": "/" } },
+    { "id": "diary", "date": "2026-12-22", "title": "A journal like parchment", "line": "Each day opens as one aged sheet. A calendar finds any day.", "shot": { "commit": "95d97e5", "path": "/days/" } }
+  ]
+}

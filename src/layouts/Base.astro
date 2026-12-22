@@ -10,8 +10,10 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean; // private pages (bucket list): keep them out of search engines
+  image?: string; // share (Open Graph) image path, 1200x630; default is the brand card
+  imageAlt?: string;
 }
-const { title, description = site.tagline, noindex = false } = Astro.props;
+const { title, description = site.tagline, noindex = false, image = '/brand/share-2026.png', imageAlt = 'Ascent — Aryan Jain: copper rising-peaks emblem and gold wordmark' } = Astro.props;
 // Home: "Ascent — Aryan Jain"   Baaki pages: "Journal · Ascent"
 const fullTitle = title ? `${title} · ${site.brand}` : `${site.brand} — ${site.name}`;
 const path = Astro.url.pathname;
@@ -40,13 +42,13 @@ const brand = [...'Ascent']; // big line of the wordmark (the brand); the name s
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <!-- share image: a NEW file name whenever it changes, so WhatsApp / LinkedIn / X don't keep their cached copy -->
-    <meta property="og:image" content={new URL('/brand/share-2026.png', Astro.site ?? 'https://aryanjainsoni.github.io').href} />
-    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image" content={new URL(image, Astro.site ?? 'https://aryanjainsoni.github.io').href} />
+    <meta property="og:image:type" content={image.endsWith('.png') ? 'image/png' : 'image/jpeg'} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Ascent — Aryan Jain: copper rising-peaks emblem and gold wordmark" />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content={new URL('/brand/share-2026.png', Astro.site ?? 'https://aryanjainsoni.github.io').href} />
+    <meta name="twitter:image" content={new URL(image, Astro.site ?? 'https://aryanjainsoni.github.io').href} />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Ascent" />
     <meta name="application-name" content="Ascent" />

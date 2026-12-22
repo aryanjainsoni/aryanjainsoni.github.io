@@ -83,6 +83,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
           <a class="btn hot" href="/tools/"><span class="hot-ico" aria-hidden="true">✦</span>Free tools for students</a>
           <a class="btn ghost" href="/days/">Read the journal</a>
           <a class="btn ghost" href="/explore/">Browse the index</a>
+          <a class="btn watch" href="/story/?play"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg> Watch how Ascent was built</a>
         </div>
         <dl class="facts">
           {lc && <div><dt data-lc="all">{lc.solved.all}</dt><dd>LeetCode solved</dd></div>}
@@ -249,6 +250,13 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
 </Base>
 
 <style>
+  /* "Watch how Ascent was built": a film button with a slow shine */
+  .btn.watch { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; color: #1c0e07; border: 0; background: linear-gradient(135deg, #ffd9a8, #f0a05f 55%, #e07a45); box-shadow: 0 10px 30px -12px rgba(240,121,76,.9); }
+  .btn.watch::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-120%); animation: watch-shine 4.5s 1.5s ease-in-out infinite; }
+  @keyframes watch-shine { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+  @media (prefers-reduced-motion: reduce) { .btn.watch::after { animation: none; } }
+  :global(html.calm) .btn.watch::after { animation: none; }
+
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* ================= 1. HERO — dark, quiet, editorial ================= */

@@ -249,6 +249,9 @@ export const TOPICS: Topic[] = [
       { q: "“photo ka colour set karna” — what is it really called?", a: "Colour grading. Adjusting levels, contrast and warmth so photos share one look. In Ascent: school photos on the timeline." },
       { q: "“page jo khud update ho” — what is it really called?", a: "Build-time generation. Pages are made from data each time the site builds, so new data shows up on every deploy. In Ascent: /story/ and the journal." },
       { q: "“film jaisa scroll” — what is it really called?", a: "Scrollytelling. A story that plays as you scroll, scene by scene. In Ascent: /story/ read mode." },
+      { q: "“time machine screenshots” — what is it really called?", a: "Historical screenshots. A script checks out old commits, builds them and photographs pages, so you can see how the UI changed. In Ascent: scripts/story-shots.mjs for /story/." },
+      { q: "“photo pe dheema zoom” — what is it really called?", a: "Ken Burns effect. A slow zoom and pan over a still image to make it feel like film. In Ascent: /story/ scenes." },
+      { q: "“link share karne pe photo” — what is it really called?", a: "Open Graph image. The picture chat apps and LinkedIn show for a shared link. In Ascent: /story/og.jpg." },
     ],
   },
 ];

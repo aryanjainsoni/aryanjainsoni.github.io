@@ -1,0 +1,39 @@
+# The Making of Ascent: on a milestone deploy, photograph today's PUBLIC home page (laptop + phone)
+# for the film's "Still climbing" scene. Trigger: put "#milestone" in a commit message, or run it by hand.
+name: Story screenshots
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  shoot:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '#milestone')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx astro build
+      - run: node scripts/story-shots.mjs --latest
+      - name: Save the new shots and redeploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/story/latest-*.webp
+          git diff --cached --quiet && exit 0
+          git commit -m "Story: new screenshots for the latest scene"
+          git push
+          gh workflow run deploy.yml
