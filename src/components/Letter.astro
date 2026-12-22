@@ -29,7 +29,7 @@ const day = nice(L.open), stampDay = nice(L.posted).toUpperCase().split(' ');
     </div>
   </div>
   {L.text && <article class="lt-read" data-lt-read hidden>{L.text.split(/\n{2,}/).map((p) => <p>{p}</p>)}</article>}
-  <dialog class="lt-dlg" data-lt-dlg aria-labelledby="lt-dh"><form method="dialog"><h3 id="lt-dh">Dear future me,</h3><label class="sr" for="lt-ta">Your letter</label><textarea id="lt-ta" rows="12" placeholder="What do you want to tell the Aryan of 2028?"></textarea><p>Only on your devices. Nobody else can read it before {day}.</p><div><button type="button" data-lt-x>Close</button><button type="button" class="ok" data-lt-ok>Seal the letter</button></div></form></dialog>
+  <dialog class="lt-dlg" data-lt-dlg aria-labelledby="lt-dh"><form method="dialog"><h3 id="lt-dh">Dear future me,</h3><label class="sr" for="lt-ta">Your letter</label><textarea id="lt-ta" rows="12" placeholder="What do you want to tell the Aryan of 2027?"></textarea><p>Only on your devices. Nobody else can read it before {day}.</p><div><button type="button" data-lt-x>Close</button><button type="button" class="ok" data-lt-ok>Seal the letter</button></div></form></dialog>
 </section>
 <style>
   .lt { position: relative; margin: 40px 0 0; padding: clamp(56px, 8vw, 110px) 24px; overflow: hidden; color: #f6eadb; background: radial-gradient(46% 62% at 68% 46%, #5a2b1488, transparent), #100b09; }
