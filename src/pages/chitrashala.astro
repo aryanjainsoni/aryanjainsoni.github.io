@@ -97,7 +97,7 @@ import { gallery, ART } from '../data/gallery';
         inside: () => { if (cs.dataset.state !== 'in') { state('in'); setTimeout(() => cs.classList.add('tipped'), 9000); } }, label,
         touring: (on) => { tourB.setAttribute('aria-pressed', String(on)); const t = on ? 'Stop tour' : 'Guided tour'; tourB.setAttribute('aria-label', t); tourB.title = t; },
       }, { calm, who });
-      snd = museumSound(() => m!.where());
+      snd = museumSound(() => m!.where()); snd.prime();
     } catch (e) { console.error('[chitrashala]', e); flatOnly(); }
   })();
 </script>

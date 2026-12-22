@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Chitrashala sound: files preload + decode on page load (suspended AudioContext) so music, hall and footsteps fade in right as the door opens and the character walks you in; footsteps lowered to 0.28 and also play during the door walk-in.
 - 2026-12-22: Journal (/days/): List | Calendar switch (month grid, written days link to the parchment sheet, ‹ › limited to first/latest month) + Newest/Oldest order; both remembered in localStorage days:view / days:order.
 - 2026-12-22: Diary sheet: Sleep shows "7 hr" (not "7h"); removed the curled-corner triangle.
 - 2026-12-22: Chitrashala mix + pace: music 3%, hall whisper 14%, footsteps 0.5 with gentler EQ so they blend; walking slowed (1.7 / 1.3 m/s with a companion, wheel 0.7).
