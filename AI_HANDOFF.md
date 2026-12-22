@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Home end: 'Latest entries' replaced by src/components/Letter.astro, a sealed envelope that turns over + countdown to 1 Jan 2028 (src/data/letter.json). Owner-only 'Write my letter' dialog saves to localStorage goals:letter (synced encrypted). NEVER put the text in the repo before the opening day; on that day fill letter.json `text` and everyone can open it. Unused ideas (night mountain with lamps, 3 demos) are in ~/Documents/Ascent_Drafts.
 - 2026-12-22: Chitrashala gate: icon buttons in one row (man, woman, eye, door, Exit). Exit inside the hall now walks you back out of the door (museum.leave(), sound fades via hush()); Exit at the gate leaves to the previous page. Fixed: clicking a person at the gate selects them (hook was commented out). Install card no longer shows on /chitrashala/.
 - 2026-12-22: Chitrashala outer gate: elephant (x=±1 bay, facing the door) and tree-of-life (±2 bays) bas-relief walls, displaced planes with height maps (gallery/gate-elephant*.webp, gate-tree*.webp), plus brass kalash with lotus. Preview at 1440×800: gate view about 48 → 38 fps; real phone not checked.
 - 2026-12-22: Chitrashala ceiling and lights: carved walnut panel in every coffer (gallery/ceiling.webp), modelled brass/black swivel spotlights (side ones aim at the paintings), soft-edged light beams (shader, side beams laptop only), floor light pools baked into the floor lightmap from gallery/lightpool.webp.

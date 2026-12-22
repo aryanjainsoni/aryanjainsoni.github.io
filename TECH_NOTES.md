@@ -154,6 +154,7 @@ Interview prep: har feature ka naam, matlab, aur Ascent mein kahan hai.
 
 ## 4. Naye sahi naam (yahan judte rahenge)
 
+- 2026-12-22: Time capsule (tay din par khulne wali chitthi), Countdown timer, 3D flip card.
 - 2026-12-22: Icon button (text ki jagah icon), aria-label / tooltip.
 - 2026-12-22: Bas-relief (deewar par ubhri nakshi), Displacement / height map.
 - 2026-12-21: ECG pulse animation, pop-in animation, CTA/pill buttons (upar table mein).

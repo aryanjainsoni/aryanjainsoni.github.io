@@ -9,6 +9,7 @@ import TopicCard from '../components/TopicCard.astro';
 import Socials from '../components/Socials.astro';
 import ExploreGrid from '../components/ExploreGrid.astro';
 import Consistency from '../components/Consistency.astro';
+import Letter from '../components/Letter.astro';
 import Aurora from '../components/bits/Aurora';
 import SplitText from '../components/bits/SplitText';
 import { site, topics } from '../data/site';
@@ -35,14 +36,12 @@ import { getLeetCode, leetLevel } from '../lib/leetcode';
 
 const entries = await getEntries();
 const journal = getStats(entries);
-const latest = entries.slice(0, 3);
 
 const lc = await getLeetCode();
 const lcLevels = new Map([...(lc?.byDay ?? [])].map(([d, n]) => [d, leetLevel(n)]));
 const lcLabels = new Map([...(lc?.byDay ?? [])].map(([d, n]) => [d, `${n} submission${n > 1 ? 's' : ''}`]));
 const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
 
-const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 
 ---
@@ -229,23 +228,8 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
     </div>
   </section>
 
-  <!-- ================= 8. LATEST ================= -->
-  {latest.length > 0 && (
-    <section>
-      <div class="wrap">
-        <p class="kicker" data-reveal>Latest entries</p>
-        <div class="latest">
-          {latest.map((e, i) => (
-            <a class="card entry" href={`/journal/${e.id}/`} data-reveal style={`--d:${i * 0.08}s`}>
-              <time datetime={e.id}>{fmt(e.data.date)}</time>
-              <span>{e.data.title}</span>
-              <i>Read →</i>
-            </a>
-          ))}
-        </div>
-      </div>
-    </section>
-  )}
+  <!-- ================= 8. A LETTER TO FUTURE ME ================= -->
+  <Letter />
 
 </Base>
 
@@ -339,11 +323,6 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
   .chip-txt { display: flex; flex-direction: column; min-width: 0; }
   .chip-txt b { font: 600 1rem/1.2 'Fraunces', serif; color: var(--ink); }
   .chip-txt small { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .latest { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-  .entry { display: flex; flex-direction: column; gap: 8px; color: var(--ink); font: 600 1.15rem/1.3 'Fraunces', serif; }
-  .entry:hover { text-decoration: none; border-color: var(--accent); }
-  .entry time { font: 500 12px 'JetBrains Mono', monospace; color: var(--accent); }
-  .entry i { font: 500 13px 'Inter', sans-serif; color: var(--muted); margin-top: auto; }
 
   @media (prefers-reduced-motion: reduce) { .live, .lightbox[open] { animation: none; } }
 
