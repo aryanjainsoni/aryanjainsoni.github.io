@@ -252,6 +252,10 @@ export const TOPICS: Topic[] = [
       { q: "“time machine screenshots” — what is it really called?", a: "Historical screenshots. A script checks out old commits, builds them and photographs pages, so you can see how the UI changed. In Ascent: scripts/story-shots.mjs for /story/." },
       { q: "“photo pe dheema zoom” — what is it really called?", a: "Ken Burns effect. A slow zoom and pan over a still image to make it feel like film. In Ascent: /story/ scenes." },
       { q: "“link share karne pe photo” — what is it really called?", a: "Open Graph image. The picture chat apps and LinkedIn show for a shared link. In Ascent: /story/og.jpg." },
+      { q: "“focus light” — what is it really called?", a: "Accent lighting (spotlight). Light aimed at one thing so the eye goes there. In Ascent: Chitrashala ceiling spotlights." },
+      { q: "“chhat ke khaane” — what is it really called?", a: "Coffered ceiling. A ceiling of sunken square panels between beams. In Ascent: Chitrashala." },
+      { q: "“light ki kiran” — what is it really called?", a: "Volumetric light. A beam you can see in the air. In Ascent: Chitrashala, drawn with a small shader." },
+      { q: "“Google search mein aana” — what is it really called?", a: "SEO and indexing. Google crawls a page, then adds it to its index so it can show in search. In Ascent: sitemap.xml." },
     ],
   },
 ];

@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-22: Chitrashala ceiling and lights: carved walnut panel in every coffer (gallery/ceiling.webp), modelled brass/black swivel spotlights (side ones aim at the paintings), soft-edged light beams (shader, side beams laptop only), floor light pools baked into the floor lightmap from gallery/lightpool.webp.
 - 2026-12-22: /story/: soft music toggle (off by default, localStorage pref:story-music, follows site volume, fades with play/pause). Track: Inspiring Documentary by AtlasAudio (Pixabay 613503, Pixabay Content License) → public/audio/story.m4a.
 - 2026-12-22: /story/ "The Making of Ascent": cinematic player (Ken Burns, typed titles, day/commit counters, chapter bar, keys + swipe, ?play autostart) + scroll mode. Chapters in src/data/story.json; counts from git + this changelog via src/lib/story.ts at build (deploy now fetch-depth 0); public changelog lines after the last chapter become an auto 'Still climbing' scene. scripts/story-shots.mjs = time machine (builds past commits, Playwright shots of allow-listed PUBLIC pages only, makes og.jpg). .github/workflows/story-shots.yml shoots on '#milestone' commits. Watch buttons on Home hero + Projects/Ascent; Base now takes image/imageAlt for OG. Habit-sheet image has names blurred.
 - 2026-12-22: Timeline: 5 school photos (cropped + colour graded, public/images/school/) on St. Joseph (4) and Sport (1); tl-pics now print-style cards with hover captions.

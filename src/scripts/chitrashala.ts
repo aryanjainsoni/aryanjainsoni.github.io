@@ -38,7 +38,7 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
   const loaded = new Promise<void>((res) => { mgr.onLoad = () => res(); });
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tex = (u: string, rep = false) => { const t = tl.load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-  const tArch = tex(IMG + 'arch.webp'), tDoor = tex(IMG + 'door.webp'), tFloor = tex(IMG + 'floor.webp', true), tWall = tex(IMG + 'wall.webp', true);
+  const tArch = tex(IMG + 'arch.webp'), tDoor = tex(IMG + 'door.webp'), tFloor = tex(IMG + 'floor.webp', true), tWall = tex(IMG + 'wall.webp', true), tCeil = tex(IMG + 'ceiling.webp');
   const lm = (el: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(el); t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; return t; };
   const pic = (el: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(el); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
 
@@ -111,8 +111,10 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
   const zA = T + 12, zB = -L - D, FL = zA - zB, FW = 18;
   const floorLight = lm(canvas(256, 512, (c) => { const X = (x: number) => (x / FW + 0.5) * 256, Z = (z: number) => ((z - zB) / FL) * 512; c.fillStyle = '#17110d'; c.fillRect(0, 0, 256, 512);
     for (let i = 0; i < sides; i++) for (const s of [-1, 1]) glow(c, X(s * 3.7), Z(-(i + 0.5) * B), 34, 22, '255,206,150', 0.7);
-    for (let i = 0; i < sides; i += 2) glow(c, 128, Z(-(i + 1) * B), 46, 32, '255,200,140', 0.55);
     glow(c, 128, Z(-L + 1), 60, 24, '255,206,150', 0.7); glow(c, 128, Z(T + 1.6), 56, 34, '255,196,130', 0.8); }));
+  // a real spotlight's pool of light, laid on the floor right under each centre lamp
+  { mgr.itemStart('pool'); const im = new Image(); im.onload = () => { const c = (floorLight.image as HTMLCanvasElement).getContext('2d')!, w = (3.4 / FW) * 256, h = (3.4 / FL) * 512; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1;
+    for (let k = 0; k < 2; k++) for (let i = 0; i < sides; i++) c.drawImage(im, 128 - w / 2, ((-(i + 0.5) * B - zB) / FL) * 512 - h / 2, w, h); floorLight.needsUpdate = true; mgr.itemEnd('pool'); }; im.onerror = () => mgr.itemEnd('pool'); im.src = IMG + 'lightpool.webp'; }
   const floorMat = new THREE.MeshStandardMaterial({ map: tFloor, roughness: 0.42, metalness: 0.05, lightMap: floorLight, lightMapIntensity: 5, transparent: !small });
   if (!small) floorMat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.5); diffuseColor.a = mix(0.94, 0.58, fr);\n#include <opaque_fragment>'); };
   { const g = uv1(new THREE.PlaneGeometry(FW, FL)); g.rotateX(-Math.PI / 2); g.translate(0, 0, (zA + zB) / 2); const u = g.getAttribute('uv'); for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) * FW) / 2.4, (u.getY(i) * FL) / 2.4);
@@ -123,16 +125,42 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
     const g = new THREE.PlaneGeometry(0.31, L); g.rotateX(-Math.PI / 2); for (const s of [-1, 1]) { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.4, emissive: 0xffe0b8, emissiveMap: t, emissiveIntensity: 0.16, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(s * 3.42, 0.004, -L / 2); m.renderOrder = 2; scene.add(m); } }
 
   // ---------- wooden ceiling ----------
+  const lenses: THREE.Vector3[] = []; // where each spotlight's glass is (for its small glare)
   { const wood = new THREE.MeshStandardMaterial({ map: tFloor, color: 0x8a6650, roughness: 0.7, emissive: 0x3a2014, emissiveIntensity: 1 });
     const top = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2 + 2, L + 2).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b100b, roughness: 1, emissive: 0x0c0604 })); top.position.set(0, H + 0.28, -L / 2); still.add(top);
     const beam = new THREE.BoxGeometry(1, 1, 1); const list: THREE.Matrix4[] = [];
     for (let i = 0; i <= sides; i++) list.push(new THREE.Matrix4().compose(new THREE.Vector3(0, H + 0.08, -i * B), new THREE.Quaternion(), new THREE.Vector3(HW * 2, 0.36, 0.3)));
     for (const x of [-HW, -B / 2, B / 2, HW]) list.push(new THREE.Matrix4().compose(new THREE.Vector3(x, H + 0.1, -L / 2), new THREE.Quaternion(), new THREE.Vector3(0.3, 0.32, L)));
     inst(beam, wood, list);
-    const lamps: THREE.Matrix4[] = [], cones: THREE.Matrix4[] = []; for (let i = 0; i < sides; i++) for (const x of [-B, 0, B]) { lamps.push(new THREE.Matrix4().makeTranslation(x, H + 0.1, -(i + 0.5) * B)); if (!x) cones.push(new THREE.Matrix4().makeTranslation(0, H / 2 + 0.05, -(i + 0.5) * B)); }
-    inst(new THREE.CylinderGeometry(0.05, 0.07, 0.1, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2b8).multiplyScalar(1.6) }), lamps);
-    const fade = pic(canvas(4, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#fff'); g.addColorStop(0.5, '#333'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, 4, 128); }));
-    const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(1.25, H, 28, 1, true), new THREE.MeshBasicMaterial({ map: fade, color: 0xffd9a8, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), cones.length); cones.forEach((m, i) => cone.setMatrixAt(i, m)); cone.frustumCulled = false; scene.add(cone); }
+    // carved panel in every coffer, lit by its own lamp and darker where the beams shade it
+    const cells: [number, number][] = []; for (let i = 0; i < sides; i++) for (const x of [-B, 0, B]) cells.push([x, -(i + 0.5) * B]);
+    const pg = uv1(new THREE.PlaneGeometry(B - 0.28, B - 0.28)); pg.rotateX(Math.PI / 2);
+    const pl = lm(canvas(128, 128, (c) => { c.fillStyle = '#241a13'; c.fillRect(0, 0, 128, 128); glow(c, 64, 64, 58, 58, '255,206,150', 0.75); const e = c.createRadialGradient(64, 64, 40, 64, 64, 90); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,.75)'); c.fillStyle = e; c.fillRect(0, 0, 128, 128); }));
+    inst(pg, new THREE.MeshStandardMaterial({ map: tCeil, bumpMap: small ? null : tCeil, bumpScale: 2, roughness: 0.6, metalness: 0.08, lightMap: pl, lightMapIntensity: 7 }), cells.map(([x, z]) => new THREE.Matrix4().makeTranslation(x, H + 0.2, z)));
+    // brass and black spotlights: ceiling plate, stem and yoke stay upright; the can turns to what it lights
+    const metal = new THREE.MeshStandardMaterial({ color: 0xc08f45, metalness: 1, roughness: 0.32, emissive: 0x2a1804, emissiveIntensity: 0.6 });
+    const black = new THREE.MeshStandardMaterial({ color: 0x1a1614, metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide });
+    const PY = H - 0.04, join = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+    const cyl = (r1: number, r2: number, y1: number, y2: number, open = false, n = 28) => new THREE.CylinderGeometry(r1, r2, y1 - y2, n, 1, open).translate(0, (y1 + y2) / 2, 0);
+    const at = cells.map(([x, z]) => new THREE.Vector3(x, PY, z)), dirs = cells.map(([x]) => new THREE.Vector3(Math.sign(x) * 0.62, -1, 0).normalize());
+    // upright: ceiling plate, knurled collar, stem, the swivel joint and its knob
+    inst(join([cyl(0.1, 0.104, 0.24, 0.205), cyl(0.03, 0.03, 0.205, 0.17, false, 14), cyl(0.017, 0.017, 0.17, 0.01, false, 14), cyl(0.024, 0.024, 0.06, 0.03, false, 16),
+      new THREE.CylinderGeometry(0.032, 0.032, 0.05, 20).rotateX(Math.PI / 2), new THREE.CylinderGeometry(0.024, 0.024, 0.032, 12).rotateX(Math.PI / 2).translate(0, 0, 0.044)]), metal, at.map((v) => new THREE.Matrix4().makeTranslation(v.x, v.y, v.z)));
+    const turned = at.map((v, i) => new THREE.Matrix4().compose(v, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dirs[i]), new THREE.Vector3(1, 1, 1)));
+    // turned: black back, aged brass sleeve, black hood with a ribbed anti-glare baffle inside
+    const ribs = new THREE.LatheGeometry(Array.from({ length: 15 }, (_, k) => new THREE.Vector2(0.05 + (k / 14) * 0.028 + (k % 2 ? 0 : 0.005), -0.25 - (k / 14) * 0.1)), 32);
+    inst(join([cyl(0.086, 0.088, -0.065, -0.14), cyl(0.084, 0.084, -0.28, -0.352, true), ribs]), black, turned);
+    inst(join([cyl(0.02, 0.024, -0.01, -0.07, false, 14), cyl(0.093, 0.093, -0.138, -0.29), new THREE.TorusGeometry(0.081, 0.004, 8, 32).rotateX(Math.PI / 2).translate(0, -0.352, 0)]), metal, turned);
+    // the glass sits deep inside the can: hot centre, warm edge
+    const glass = pic(canvas(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#ffe9c8'); g.addColorStop(0.8, '#e09a50'); g.addColorStop(1, '#5a2c10'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }));
+    inst(new THREE.CircleGeometry(0.054, 24).rotateX(Math.PI / 2).translate(0, -0.292, 0), new THREE.MeshBasicMaterial({ map: glass, color: new THREE.Color(0xffffff).multiplyScalar(2.2) }), turned);
+    at.forEach((v, i) => lenses.push(v.clone().addScaledVector(dirs[i], 0.36)));
+    // light in the air: no hard edge. The beam melts away at its sides (seen edge-on) and along its length
+    const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+      vertexShader: 'varying float vy; varying vec3 vn; varying vec3 vp; void main(){ vy=uv.y; mat4 m=modelViewMatrix*instanceMatrix; vec4 p=m*vec4(position,1.); vn=mat3(m)*normal; vp=p.xyz; gl_Position=projectionMatrix*p; }',
+      fragmentShader: 'varying float vy; varying vec3 vn; varying vec3 vp; void main(){ float e=abs(dot(normalize(vn),normalize(vp))); float a=pow(e,2.)*(pow(vy,2.2)*.17+vy*.05)*smoothstep(0.,.25,vy)*smoothstep(.3,1.6,-vp.z); gl_FragColor=vec4(vec3(1.,.8,.55)*a,1.); }' });
+    const shaft = (len: number, r: number, list: THREE.Matrix4[]) => { const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, r, len, 40, 1, true).translate(0, -len / 2 - 0.35, 0), beamMat, list.length); list.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; m.renderOrder = 3; scene.add(m); };
+    shaft(H - 0.42, 1.2, turned.filter((_, i) => i % 3 === 1)); if (!small) shaft(2.5, 0.6, turned.filter((_, i) => i % 3 !== 1)); }
 
   // ---------- brass, ropes, diyas ----------
   const brass = new THREE.MeshStandardMaterial({ color: 0xc08f45, metalness: 1, roughness: 0.3, emissive: 0x2a1804, emissiveIntensity: 0.7 });
@@ -157,6 +185,7 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
   const points = (list: THREE.Vector3[], size: (i: number) => number, frag: string, vert = '') => { const g = new THREE.BufferGeometry().setFromPoints(list); g.setAttribute('s', new THREE.Float32BufferAttribute(list.map((_, i) => size(i)), 1)); g.setAttribute('k', new THREE.Float32BufferAttribute(list.map((_, i) => (i * 1.7) % 6.28), 1));
     const px = { value: 600 }; const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, px }, vertexShader: `attribute float s; attribute float k; varying float vk; uniform float t; uniform float px; void main(){ vk=k; vec3 p=position; ${vert} vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=s*px/max(.2,-v.z); }`, fragmentShader: `varying float vk; uniform float t; void main(){ vec2 q=gl_PointCoord*2.-1.; ${frag} }` })); m.frustumCulled = false; m.onBeforeRender = () => { px.value = (renderer.domElement.height / 2) * cam.projectionMatrix.elements[5]; }; scene.add(m); return m; };
   points(flames, () => 0.62, `float fl=.82+.12*sin(t*9.+vk*3.)+.06*sin(t*23.+vk); float r=length(q); vec3 c=vec3(1.,.5,.18)*pow(max(0.,1.-r),2.4)*.6*fl; vec2 f=vec2(q.x*9.+sin(t*7.+vk)*.35*(-q.y+.1),(q.y+.02)*4.2); float b=smoothstep(1.,.1,length(vec2(f.x*(1.25-f.y*.55),f.y))); c+=vec3(1.,.82,.45)*b*1.5; gl_FragColor=vec4(c,1.);`);
+  points(lenses, () => 0.5, 'float r=length(q); gl_FragColor=vec4(vec3(1.,.78,.5)*(pow(max(0.,1.-r),3.)*.55),1.);');
   if (!opt.calm) points(Array.from({ length: small ? 120 : 320 }, () => new THREE.Vector3((Math.random() - 0.5) * 8, Math.random() * 4.6 + 0.2, -Math.random() * L)), (i) => 0.012 + (i % 5) * 0.004, 'float r=length(q); gl_FragColor=vec4(vec3(1.,.85,.62)*smoothstep(1.,0.,r)*.4*(.5+.5*sin(t*.7+vk*4.)),1.);', 'p.x+=sin(t*.13+k*3.)*.3; p.y+=sin(t*.17+k*5.)*.25;');
 
   // ---------- paintings: slim black frame, brass line, off-white mat ----------
