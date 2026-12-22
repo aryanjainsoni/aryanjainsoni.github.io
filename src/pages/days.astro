@@ -12,6 +12,7 @@ for (const e of entries) {
   const k = e.data.date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   groups.set(k, [...(groups.get(k) ?? []), e]);
 }
+const days = entries.map((e) => ({ d: e.id, t: e.data.title }));
 const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 ---
 <Base title="Journal" description="Aryan Jain's daily journal: every day of the climb, written down.">
@@ -22,7 +23,35 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
       <p class="lead">{stats.total} days so far · {stats.current}-day streak. Tap a day to read it.</p>
     </div>
   </section>
-  <section class="archive">
+  <section class="tools-bar">
+    <div class="wrap bar">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="list" aria-pressed="true">List</button>
+        <button type="button" data-view="cal" aria-pressed="false">Calendar</button>
+      </div>
+      <div class="seg" role="group" aria-label="Order" data-order-box>
+        <button type="button" data-order="new" aria-pressed="true">Newest first</button>
+        <button type="button" data-order="old" aria-pressed="false">Oldest first</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALENDAR: one month at a time; a day with an entry is a link (it opens as the parchment sheet) -->
+  <section class="cal-wrap" data-cal hidden>
+    <div class="wrap">
+      <div class="cal card">
+        <div class="cal-top">
+          <button type="button" class="cal-nav" data-cal-go="-1" aria-label="Previous month">‹</button>
+          <p class="cal-month" data-cal-title aria-live="polite"></p>
+          <button type="button" class="cal-nav" data-cal-go="1" aria-label="Next month">›</button>
+        </div>
+        <div class="cal-grid" data-cal-grid></div>
+        <p class="cal-note"><span class="cal-key"></span> a written day · tap it to read</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="archive" data-list>
     <div class="wrap" data-more-box>
       <div class="months" data-more="1">
       {[...groups].map(([month, list]) => (
@@ -45,13 +74,92 @@ const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
       {stats.total > 5 && <SeeAll label={`See all ${stats.total} entries`} />}
     </div>
   </section>
+  <script type="application/json" id="days-data" set:html={JSON.stringify(days)} />
+  <script>
+    const days: { d: string; t: string }[] = JSON.parse(document.getElementById('days-data')!.textContent || '[]');
+    const has = new Map(days.map((x) => [x.d, x.t]));
+    const list = document.querySelector('[data-list]') as HTMLElement, cal = document.querySelector('[data-cal]') as HTMLElement, orderBox = document.querySelector('[data-order-box]') as HTMLElement;
+    const press = (sel: string, el: Element) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+
+    // ---- order: newest / oldest (months and the days inside them) ----
+    const months = document.querySelector('.months') as HTMLElement;
+    let order = localStorage.getItem('days:order') === 'old' ? 'old' : 'new';
+    function sort() {
+      const want = order === 'old';
+      const ms = [...months.children] as HTMLElement[];
+      const isRev = months.dataset.rev === '1';
+      if (want !== isRev) { ms.reverse().forEach((m) => { months.append(m); const ul = m.querySelector('ul')!; [...ul.children].reverse().forEach((li) => ul.append(li)); }); months.dataset.rev = want ? '1' : '0'; }
+      press('[data-order]', document.querySelector(`[data-order="${order}"]`)!);
+    }
+    document.querySelectorAll<HTMLButtonElement>('[data-order]').forEach((b) => b.addEventListener('click', () => { order = b.dataset.order!; localStorage.setItem('days:order', order); sort(); }));
+    sort();
+
+    // ---- calendar ----
+    const latest = days[0]?.d || new Date().toISOString().slice(0, 10);
+    let y = +latest.slice(0, 4), m = +latest.slice(5, 7) - 1;
+    const first = days[days.length - 1]?.d || latest;
+    const key = (yy: number, mm: number) => yy * 12 + mm;
+    const minK = key(+first.slice(0, 4), +first.slice(5, 7) - 1), maxK = key(+latest.slice(0, 4), +latest.slice(5, 7) - 1);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const today = new Date(); const todayS = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    function draw() {
+      const title = new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7; // Monday first
+      const count = days.filter((x) => x.d.startsWith(`${y}-${pad(m + 1)}`)).length;
+      (document.querySelector('[data-cal-title]') as HTMLElement).innerHTML = `${title} <small>${count} ${count === 1 ? 'day' : 'days'} written</small>`;
+      let h = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<span class="cal-dow">${d}</span>`).join('');
+      h += '<span class="cal-empty"></span>'.repeat(lead);
+      for (let d = 1; d <= n; d++) {
+        const id = `${y}-${pad(m + 1)}-${pad(d)}`, t = has.get(id), now = id === todayS ? ' today' : '';
+        h += t ? `<a class="cal-day on${now}" href="/journal/${id}/" title="${t.replace(/"/g, '&quot;')}"><b>${d}</b><i></i></a>` : `<span class="cal-day${now}"><b>${d}</b></span>`;
+      }
+      (document.querySelector('[data-cal-grid]') as HTMLElement).innerHTML = h;
+      document.querySelectorAll<HTMLButtonElement>('[data-cal-go]').forEach((b) => { const k = key(y, m) + +b.dataset.calGo!; b.disabled = k < minK || k > maxK; });
+    }
+    document.querySelectorAll<HTMLButtonElement>('[data-cal-go]').forEach((b) => b.addEventListener('click', () => { const k = key(y, m) + +b.dataset.calGo!; y = Math.floor(k / 12); m = k % 12; draw(); }));
+
+    // ---- view: list / calendar (remembered) ----
+    function view(v: string) {
+      const c = v === 'cal'; cal.hidden = !c; list.hidden = c; orderBox.hidden = c;
+      press('[data-view]', document.querySelector(`[data-view="${v}"]`)!); localStorage.setItem('days:view', v);
+      if (c) draw();
+    }
+    document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => view(b.dataset.view!)));
+    view(localStorage.getItem('days:view') === 'cal' ? 'cal' : 'list');
+  </script>
 </Base>
 
 <style>
   .head { padding-block: 64px 10px; }
   h1 { font-size: clamp(2.6rem, 7.5vw, 4.8rem); margin: 12px 0 14px; }
   .lead { color: var(--muted); font-size: 1.1rem; margin: 0; }
-  .archive { padding-block: 30px 70px; }
+  .archive { padding-block: 22px 70px; }
+  .archive[hidden], .cal-wrap[hidden], .seg[hidden] { display: none; }
+  /* toolbar: two small segmented switches */
+  .tools-bar { padding-top: 22px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 80%, transparent); }
+  .seg button { border: 0; background: none; color: var(--muted); font: 500 14px/1 'Inter', system-ui, sans-serif; padding: 9px 16px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+  .seg button[aria-pressed='true'] { background: var(--sun, var(--accent)); color: #1a0d05; font-weight: 600; }
+  .seg button:hover:not([aria-pressed='true']) { color: var(--ink); }
+  /* calendar */
+  .cal-wrap { padding-block: 22px 70px; }
+  .cal { max-width: 500px; padding: 20px; }
+  .cal-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+  .cal-month { margin: 0; text-align: center; font: 600 1.35rem 'Fraunces', serif; }
+  .cal-month :global(small) { display: block; font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); margin-top: 4px; }
+  .cal-nav { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+  .cal-nav:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .cal-nav:disabled { opacity: .3; cursor: default; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal-grid :global(.cal-dow) { text-align: center; font: 500 11px 'JetBrains Mono', monospace; color: var(--muted); padding-bottom: 4px; letter-spacing: .06em; }
+  .cal-grid :global(.cal-day) { position: relative; height: 50px; display: grid; place-items: center; border-radius: 12px; color: color-mix(in srgb, var(--muted) 70%, transparent); font: 500 14px 'Inter', sans-serif; }
+  .cal-grid :global(.cal-day.on) { color: #1a0d05; font-weight: 700; background: var(--sun, var(--accent)); box-shadow: 0 6px 16px -8px rgba(255,110,60,.7); transition: transform .15s; }
+  .cal-grid :global(.cal-day.on:hover) { transform: translateY(-2px) scale(1.06); text-decoration: none; }
+  .cal-grid :global(.cal-day.today) { outline: 1.5px solid var(--accent); outline-offset: -1.5px; }
+  .cal-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .cal-key { width: 14px; height: 14px; border-radius: 4px; background: var(--sun, var(--accent)); }
+  @media (max-width: 560px) { .seg button { padding: 8px 12px; font-size: 13px; } .cal { padding: 16px 12px; } .cal-grid { gap: 4px; } .cal-grid :global(.cal-day) { height: 42px; border-radius: 9px; font-size: 13px; } }
   .month { margin-top: 14px; }
   .month + .month { margin-top: 36px; }
   h2 { font-size: 1.3rem; margin: 0 0 14px; }
