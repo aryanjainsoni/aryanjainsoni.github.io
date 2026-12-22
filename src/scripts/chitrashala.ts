@@ -97,15 +97,9 @@ export async function museum(host: HTMLElement, arts: Art[], hooks: Hooks, opt: 
       c.setTransform(1, 0, 0, 1, 0, 0); t.needsUpdate = true; mgr.itemEnd('wall'); }; im.onerror = () => mgr.itemEnd('wall'); im.src = IMG + 'wall.webp';
     inst(g, new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: small ? 0.8 : 1.6, roughness: 0.95, lightMap: light, lightMapIntensity: 10 }), bays.filter((b) => b.niche).map((b) => b.m)); }
 
-  // ---------- real moulding in every niche: brass panel frame on the wall, walnut skirting where wall meets floor ----------
+  // ---------- real moulding in every niche: walnut skirting where wall meets floor ----------
   { const niches = bays.filter((b) => b.niche), IN = (OPEN_R - OPEN_L) * B, X = IN / 2;
-    const gold = new THREE.MeshStandardMaterial({ color: 0xb98a46, metalness: 1, roughness: 0.32, emissive: 0x2a1804, emissiveIntensity: 0.6 });
-    // the panel: two raised rectangles (outer + inner), each made of four bars that stand off the plaster
-    const bars: THREE.BufferGeometry[] = [];
-    const rect = (u0: number, u1: number, v0: number, v1: number, t: number, d: number) => { const x0 = (u0 - 0.5) * B, x1 = (u1 - 0.5) * B, y0 = (1 - v1) * H, y1 = (1 - v0) * H, w = x1 - x0, h = y1 - y0;
-      for (const [cx, cy, bw, bh] of [[(x0 + x1) / 2, y1, w + t, t], [(x0 + x1) / 2, y0, w + t, t], [x0, (y0 + y1) / 2, t, h], [x1, (y0 + y1) / 2, t, h]]) { const g = new THREE.BoxGeometry(bw, bh, d); g.translate(cx, cy, -D + d / 2); bars.push(g); } };
-    rect(96 / 512, 416 / 512, 640 / 852, 790 / 852, 0.032, 0.028); rect(103 / 512, 409 / 512, 647 / 852, 783 / 852, 0.014, 0.016);
-    const merged = mergeGeometries(bars); if (merged) inst(merged, gold, niches.map((b) => b.m));
+    // (no wall panel: it sat behind the painting and its plaque and poked out past the frame)
     // skirting board: back wall + both side walls of the niche, with a small top lip
     const sk: THREE.BufferGeometry[] = [], SH = 0.16, ST = 0.035;
     const board = (w: number, x: number, z: number, ry: number) => { for (const [h, t, y] of [[SH, ST, SH / 2], [0.025, ST + 0.012, SH]]) { const g = new THREE.BoxGeometry(w, h, t); g.translate(0, y, 0); g.rotateY(ry); g.translate(x, 0, z); sk.push(g); } };
