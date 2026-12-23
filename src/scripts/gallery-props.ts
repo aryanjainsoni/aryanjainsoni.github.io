@@ -1,4 +1,4 @@
-// CHITRASHALA, special pieces made in code: the bronze peacock, the artist's portrait, the plan of the halls.
+// CHITRASHALA, special pieces made in code: the peacock, the artist's portrait, the plan of the halls.
 // Each one gets `add` (puts a mesh into the niche and makes it clickable) and returns the size of its close-up view.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -6,7 +6,7 @@ import type { Gate } from '../data/gallery';
 
 export type Kit = {
   add(geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x?: number, y?: number, z?: number, rx?: number, rz?: number): THREE.Mesh;
-  put(o: THREE.Object3D): void; sign(w: number, h: number, big: string, sub?: string): THREE.Mesh;
+  put(o: THREE.Object3D): void; sign(w: number, h: number, big: string, sub?: string): THREE.Mesh; tex(url: string, colour: boolean): THREE.Texture;
   pic(el: HTMLCanvasElement): THREE.CanvasTexture; env: THREE.Texture | null; brass: THREE.Material; walnut: THREE.Material; small: boolean; depth: number;
 };
 type View = { y: number; w: number; h: number };
@@ -17,43 +17,20 @@ const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; 
 const soft = (k: Kit, w: number, h: number, a: number) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: k.pic(paint(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.55, `rgba(0,0,0,${a * 0.6})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); })) }));
 
 // ---------- the dancing peacock ----------
+// Aryan's picture, split by tools/peacock_layers.py into a tail and a body. Both are pushed out by their height maps:
+// the tail is a shallow bowl of cast bronze with a real edge, the bird stands in front of it, round on both sides.
 export function peacock(k: Kit): View {
-  const metal = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ metalness: 0.85, roughness: 0.36, envMap: k.env, envMapIntensity: 1.5, ...o });
-  // one tail feather: hundreds of fine barbs, a raised quill and the enamel eye
-  const FW = 192, FH = 1024, half = (t: number) => (t > 0.985 ? 0 : (0.26 + 0.6 * Math.pow(t, 2.2)) * Math.min(1, Math.sqrt(Math.max(0, (1 - t) / 0.16))) * (FW / 2) * 1.12);
-  const feather = (bump: boolean) => paint(FW, FH, (c) => { c.lineCap = 'round';
-    for (let i = 0; i < 520; i++) { const t = i / 520, y = FH - t * (FH - 62), r = half(t); for (const s of [-1, 1]) { const j = rnd(i * 2 + s), len = r * (0.9 + j * 0.13), v = 0.45 + 0.55 * rnd(i * 3 + s); c.beginPath(); c.moveTo(FW / 2, y + 8); c.quadraticCurveTo(FW / 2 + s * len * 0.5, y - 6, FW / 2 + s * len, y - 26 - 20 * t); c.lineWidth = 3.6;
-      const g = Math.round(92 + t * 34); c.strokeStyle = bump ? `rgb(${[0, 0, 0].map(() => Math.round(60 + v * 120)).join()})` : `rgb(${Math.round((150 + t * 60) * (0.55 + v * 0.45))},${Math.round((g + 14) * (0.6 + v * 0.42))},${Math.round((44 + t * 14) * (0.6 + v * 0.5))})`; c.stroke(); } }
-    c.strokeStyle = bump ? '#fff' : '#f0c878'; c.lineWidth = 6; c.beginPath(); c.moveTo(FW / 2, FH); c.lineTo(FW / 2, FH * 0.22); c.stroke();
-    const ey = FH * 0.172, ring = (rx: number, ry: number, dy: number, col: string) => { c.fillStyle = col; c.beginPath(); c.ellipse(FW / 2, ey + dy, rx, ry, 0, 0, 7); c.fill(); };
-    if (bump) { ring(66, 88, 0, '#888'); ring(58, 78, 0, '#e8e8e8'); ring(47, 63, 4, '#777'); ring(40, 52, 8, '#d0d0d0'); ring(24, 30, 14, '#555'); }
-    else { ring(66, 88, 0, '#8a7a34'); ring(58, 78, 0, '#e6b659'); ring(50, 67, 3, '#9c4f22'); ring(41, 53, 8, '#1d9aa0'); ring(34, 44, 10, '#2fc0b8'); c.fillStyle = '#10215c'; c.beginPath(); c.moveTo(FW / 2, ey + 46); c.bezierCurveTo(FW / 2 - 40, ey + 24, FW / 2 - 28, ey - 24, FW / 2, ey - 4); c.bezierCurveTo(FW / 2 + 28, ey - 24, FW / 2 + 40, ey + 24, FW / 2, ey + 46); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(FW / 2 - 20, ey - 14, 6, 13, 0.5, 0, 7); c.fill(); } });
-  const plume = metal({ map: k.pic(feather(false)), bumpMap: new THREE.CanvasTexture(feather(true)), bumpScale: 2.4, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, metalness: 0.62, roughness: 0.4, emissive: 0x3a2208, emissiveIntensity: 0.55 });
-  const oy = 1.27, oz = -0.3, tail: THREE.BufferGeometry[] = [], rows: [number, number, number, number, number][] = [[25, 0.99, 0.15, 0, 0.13], [22, 0.83, 0.145, 0.035, 0.12], [19, 0.67, 0.135, 0.065, 0.1], [15, 0.5, 0.12, 0.09, 0.08], [11, 0.34, 0.1, 0.11, 0.05]];
-  rows.forEach(([n, len, wide, z, fwd], row) => { for (let q = 0; q < n; q++) { const u = q / (n - 1), a = (u - 0.5) * (3.52 - row * 0.08) + (rnd(q + row * 40) - 0.5) * 0.025, l = len * (0.975 + rnd(q * 7 + row) * 0.04) * (Math.abs(a) > 1.2 ? 0.965 : 1), g = new THREE.PlaneGeometry(wide, l, 6, 18).translate(0, l / 2, 0), p = g.getAttribute('position'), col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (wide / 2), t = Math.max(0, p.getY(i) / l); p.setZ(i, fwd * Math.pow(t, 1.8) * 1.4 - x * x * 0.024 * (0.3 + t) + (q % 2) * 0.012); // each plume is a shallow gutter that arches forward
-      const sh = Math.min(1, 0.2 + 0.95 * Math.pow(t, 1.1)) * (1 - 0.3 * Math.abs(x)); col.set([sh, sh, sh], i * 3); } // darker towards the root, where the plumes shade each other
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.rotateY((rnd(q * 3 + row) - 0.5) * 0.3); g.rotateZ(a); g.translate(0, oy, oz + z); g.computeVertexNormals(); tail.push(g); } });
-  k.add(join(tail), plume);
-
-  // body and neck: one smooth form with overlapping scale feathers
-  const scales = (bump: boolean) => { const t = new THREE.CanvasTexture(paint(128, 128, (c) => { c.fillStyle = bump ? '#333' : '#8c8c8c'; c.fillRect(0, 0, 128, 128); for (let r = 5; r >= -1; r--) for (let q = -1; q < 5; q++) { const x = q * 32 + (r % 2 ? 16 : 0), y = r * 26 + 10, g = c.createRadialGradient(x + 16, y - 8, 2, x + 16, y, 26); g.addColorStop(0, bump ? '#fff' : '#fff'); g.addColorStop(0.75, bump ? '#aaa' : '#d6d6d6'); g.addColorStop(1, bump ? '#222' : '#5c5c5c'); c.fillStyle = g; c.beginPath(); c.ellipse(x + 16, y, 17, 25, 0, 0, 7); c.fill(); } })); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = bump ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-  const mapS = scales(false), bumpS = scales(true), skin = metal({ map: mapS, bumpMap: bumpS, bumpScale: 2, vertexColors: true, roughness: 0.3, metalness: 0.72, emissive: 0x04181c, emissiveIntensity: 1 });
-  const path = new THREE.CatmullRomCurve3([V(0, 1.12, -0.27), V(0, 1.17, -0.17), V(0, 1.27, -0.05), V(-0.012, 1.4, 0.0), V(-0.05, 1.53, -0.005), V(-0.062, 1.65, 0.0), V(-0.03, 1.755, 0.018), V(0.022, 1.8, 0.03)]), R = [0.02, 0.125, 0.168, 0.128, 0.076, 0.05, 0.041, 0.044], S = 90, N = 30;
-  { const f = path.computeFrenetFrames(S), pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [], stops = [[0, 0x7a5426], [0.2, 0x9b6d30], [0.36, 0x2b8a80], [0.55, 0x1f6fa8], [0.8, 0x2340a0], [1, 0x23349a]].map(([t, h]) => [t, new THREE.Color(h as number)] as [number, THREE.Color]);
-    // steady frame (no twist): "up" is always away from the visitor
-    for (let i = 0; i <= S; i++) { const t = i / S, c = path.getPoint(t), T = f.tangents[i], side = V(1, 0, 0).addScaledVector(T, -T.x).normalize(), up = T.clone().cross(side).normalize(), e = t * (R.length - 1), j = Math.min(R.length - 2, Math.floor(e)), m = e - j, r = R[j] + (R[j + 1] - R[j]) * (m * m * (3 - 2 * m)); let s = 0; while (s < stops.length - 2 && t > stops[s + 1][0]) s++; const cc = stops[s][1].clone().lerp(stops[s + 1][1], Math.min(1, (t - stops[s][0]) / (stops[s + 1][0] - stops[s][0])));
-      for (let n = 0; n <= N; n++) { const a = (n / N) * Math.PI * 2, p = c.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r * 1.06); pos.push(p.x, p.y, p.z); uv.push((n / N) * 5, t * 9); const sh = 0.62 + 0.38 * Math.max(0, Math.min(1, (p.y - 1.1) / 0.25)); col.push(cc.r * sh * 1.5, cc.g * sh * 1.5, cc.b * sh * 1.5); if (i && n < N) { const o = (i - 1) * (N + 1) + n; idx.push(o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1); } } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); skin.side = THREE.DoubleSide; k.add(g, skin); }
-  const gold = metal({ color: 0xc8933f, roughness: 0.34, emissive: 0x2c1804, emissiveIntensity: 0.8 }), blue = metal({ color: 0x23409c, roughness: 0.28, metalness: 0.7, emissive: 0x070f38 }), wing = metal({ map: mapS, bumpMap: bumpS, bumpScale: 2, color: 0xb98240, emissive: 0x241304 });
-  // head in profile, so beak, eye and crest read from the front
-  k.add(new THREE.SphereGeometry(1, 28, 20).scale(0.058, 0.046, 0.043), blue, 0.045, 1.812, 0.032, 0, -0.12); { const up = new THREE.ConeGeometry(0.0165, 0.082, 16).rotateZ(-Math.PI / 2 - 0.2).translate(0.127, 1.798, 0.032), lo = new THREE.ConeGeometry(0.011, 0.058, 12).rotateZ(-Math.PI / 2 - 0.08).translate(0.117, 1.787, 0.032); k.add(join([up, lo]), gold); }
-  const pale = new THREE.MeshStandardMaterial({ color: 0xf1e6cf, roughness: 0.5, emissive: 0x4a4436, emissiveIntensity: 0.5 }), jet = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.08, metalness: 0.2, envMap: k.env, envMapIntensity: 2 });
-  for (const s of [-1, 1]) { k.add(join([new THREE.SphereGeometry(1, 14, 10).scale(0.026, 0.006, 0.004).rotateZ(-0.25).translate(0.064, 1.831, 0.032 + s * 0.036), new THREE.SphereGeometry(1, 14, 10).scale(0.021, 0.008, 0.004).rotateZ(-0.15).translate(0.062, 1.8, 0.032 + s * 0.04)]), pale); k.add(new THREE.SphereGeometry(0.0082, 16, 12), jet, 0.066, 1.817, 0.032 + s * 0.0405); }
-  { const stem: THREE.BufferGeometry[] = [], tip: THREE.BufferGeometry[] = []; for (let q = 0; q < 9; q++) { const a = 0.5 - q * 0.135, l = 0.105 + 0.012 * Math.sin(q * 1.3), x = 0.034 + Math.sin(a) * -l, y = 1.848 + Math.cos(a) * l, z = 0.032 + (q % 2 ? 0.008 : -0.008); stem.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.036, 1.846, 0.032), V(0.036 - Math.sin(a) * l * 0.45, 1.846 + Math.cos(a) * l * 0.52, z), V(x, y, z)]), 6, 0.0018, 5)); tip.push(new THREE.SphereGeometry(1, 10, 8).scale(0.0095, 0.0125, 0.004).rotateZ(a).translate(x, y, z)); } k.add(join(stem), gold); k.add(join(tip), blue); }
-  // folded wings, thighs, legs, claws
-  for (const s of [-1, 1]) { k.add(new THREE.SphereGeometry(1, 28, 20).scale(0.055, 0.15, 0.13), wing, s * 0.135, 1.21, -0.14, 0.45, s * 0.16); k.add(new THREE.CylinderGeometry(0.058, 0.02, 0.15, 18), wing, s * 0.07, 1.06, -0.13, 0, s * -0.05);
-    const toes: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.0125, 0.0115, 0.14, 12).translate(s * 0.075, 0.95, -0.13), new THREE.SphereGeometry(0.016, 12, 8).translate(s * 0.075, 0.99, -0.13)]; for (const t of [-0.55, 0, 0.55, Math.PI]) { const d = V(Math.sin(t), 0, Math.cos(t)), L = t > 3 ? 0.05 : 0.085, o = V(s * 0.075, 0.885, -0.13); toes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([o, o.clone().addScaledVector(d, L * 0.5).setY(0.892), o.clone().addScaledVector(d, L).setY(0.874)]), 8, 0.0075, 7)); } k.add(join(toes), gold); }
+  const px = 0.00206, W = 920 * px, H = 872 * px, Y = 0.864 + (945 - 520) * px, U = '/images/gallery/peacock-', n = k.small ? 0.6 : 1;
+  const layer = (name: string, top: number, o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ map: k.tex(U + name + '.webp', true), normalMap: k.tex(U + name + '-n.webp', false), displacementMap: k.tex(U + name + '-h.webp', false), displacementScale: top * px, alphaTest: 0.5, envMap: k.env, envMapIntensity: 1.1, ...o });
+  const bronze = layer('tail', 40, { metalness: 0.45, roughness: 0.42, emissive: 0xffffff, emissiveIntensity: 0.32 }); bronze.emissiveMap = bronze.map;
+  const bowl = new THREE.PlaneGeometry(W, H, Math.round(110 * n), Math.round(104 * n)), p = bowl.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i) + 120 * px) / (450 * px); p.setZ(i, 0.17 * r * r); } // cups towards the visitor, like a real display
+  const rim = new THREE.MeshBasicMaterial({ map: bronze.map, alphaTest: 0.5, color: 0x4a3a2a, side: THREE.DoubleSide }), z0 = -0.31;
+  for (let i = 1; i <= (k.small ? 3 : 5); i++) k.add(bowl, rim, 0, Y, z0 - i * 0.0045); // thickness of the metal
+  k.add(bowl, bronze, 0, Y, z0);
+  const skin = layer('body', 80, { metalness: 0.3, roughness: 0.34, emissive: 0xffffff, emissiveIntensity: 0.22 }); skin.emissiveMap = skin.map;
+  const flat = new THREE.PlaneGeometry(W, H, Math.round(230 * n), Math.round(218 * n)), far = layer('body', 80, { metalness: 0.2, roughness: 0.6, color: 0x8a8a8a, side: THREE.BackSide }); far.displacementScale *= -0.55;
+  k.add(flat, far, 0, Y, z0 + 0.085); k.add(flat, skin, 0, Y, z0 + 0.085);
 
   // plinth: turned white marble with a ring of lotus petals
   const veins = k.pic(paint(512, 512, (c) => { c.fillStyle = '#e4dccd'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 26; i++) { let x = rnd(i) * 512, y = rnd(i + 50) * 512; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 9; j++) { x += (rnd(i * 9 + j) - 0.35) * 90; y += (rnd(i * 5 + j + 9) - 0.4) * 80; c.lineTo(x, y); } c.strokeStyle = `rgba(110,96,84,${0.08 + rnd(i + 7) * 0.22})`; c.lineWidth = 1 + rnd(i + 3) * 5; c.stroke(); } }));
@@ -63,7 +40,7 @@ export function peacock(k: Kit): View {
     const petals: THREE.BufferGeometry[] = []; for (let q = 0; q < 24; q++) petals.push(new THREE.SphereGeometry(1, 12, 10).scale(0.042, 0.062, 0.016).rotateX(0.5).translate(0, 0.735, 0.338).rotateY((q / 24) * Math.PI * 2)); const m = marble.clone(); m.vertexColors = false; k.add(join(petals), m, 0, 0, -0.1); }
   const tag = k.sign(0.36, 0.1, 'Dancing peacock'); tag.position.set(0, 0.46, 0.2); k.put(tag);
   const floor = soft(k, 1.35, 1.1, 0.75); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.011, -0.1); floor.renderOrder = 2; k.put(floor); const wall = soft(k, 2.3, 1.9, 0.62); wall.position.set(0.05, 1.62, -k.depth + 0.012); k.put(wall);
-  return { y: 1.48, w: 2.3, h: 2.05 };
+  return { y: 1.68, w: 2.2, h: 2.25 };
 }
 
 // ---------- a cusped Rajasthani arch as a list of points ----------
