@@ -16,7 +16,7 @@ import { ART } from '../data/gallery';
     <div class="cs-hud"><button type="button" data-cs-eyes aria-pressed="false" aria-label="My eyes" title="My eyes" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" data-cs-tour aria-pressed="false" aria-label="Guided tour" title="Guided tour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.5-6.5z"/><path class="i-stop" d="M8 6v12M16 6v12"/></svg></button><a href="#all-works" aria-label="All works" title="All works"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></a><button type="button" data-cs-snd aria-pressed="true" aria-label="Sound on" title="Sound on"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="i-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="i-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button type="button" class="cs-exit" data-cs-out aria-label="Go back outside the door" title="Go back outside the door"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h11"/></svg></button></div>
     <button type="button" class="cs-near" data-cs-near hidden></button>
     <div class="cs-stick" data-cs-stick aria-hidden="true"><i></i></div>
-    <aside class="cs-card" data-cs-card hidden aria-live="polite"><p class="cs-n" data-cs-n></p><h2 data-cs-title></h2><p class="cs-meta" data-cs-meta></p><p class="cs-story" data-cs-story></p>
+    <aside class="cs-card" data-cs-card hidden aria-live="polite"><p class="cs-n" data-cs-n></p><h2 data-cs-title></h2><p class="cs-meta" data-cs-meta></p><p class="cs-story" data-cs-story></p><div class="cs-act cs-halls" data-cs-halls hidden></div>
       <div class="cs-act"><button type="button" data-cs-prev aria-label="Previous painting">←</button><button type="button" data-cs-next aria-label="Next painting">→</button><button type="button" data-cs-full>Full size</button><button type="button" class="cs-x" data-cs-close>Step back</button></div></aside>
   </section>
 
@@ -51,6 +51,8 @@ import { ART } from '../data/gallery';
     if (i == null) { if (pushed) { pushed = false; history.back(); } return; }
     cur = i; const a = room.arts[i]; $('[data-cs-full]').hidden = !!a.empty; $('[data-cs-n]').textContent = a.prop ? '' : a.empty ? 'Empty frame' : `${i + 1} / ${count}`; $('[data-cs-title]').textContent = a.title;
     $('[data-cs-meta]').textContent = [a.year, a.medium, a.age].filter(Boolean).join(' · '); $('[data-cs-story]').textContent = a.story || '';
+    const halls = $('[data-cs-halls]'); halls.hidden = a.prop !== 'map'; // the plan of the halls: one button for every open hall
+    halls.replaceChildren(...(a.prop !== 'map' ? [] : [...(room.id ? [{ id: '', plate: 'Entrance hall' }] : []), ...room.map.filter((g) => g.open && g.id !== room.id)].map((g) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = g.plate; b.addEventListener('click', () => jump(g.id)); return b; })));
     if (!pushed) { pushed = true; history.pushState({ art: 1 }, ''); } // the phone's Back button steps away from the painting
   };
   addEventListener('popstate', () => { if (pushed) { pushed = false; m?.close(); } });
@@ -101,13 +103,14 @@ import { ART } from '../data/gallery';
       progress: (p) => ($('[data-cs-bar]').style.width = `${Math.round(p * 100)}%`), ready: () => { if (!start) state('door'); }, entering: () => { state('entering'); snd?.start(); }, // sound only once you walk through the door
       outside: () => { state('door'); snd?.hush(); $('[data-cs-enter]').focus({ preventScroll: true }); }, chose: (w) => pick(w),
       inside: () => { if (cs.dataset.state !== 'in') { state('in'); setTimeout(() => cs.classList.add('tipped'), 9000); } }, label,
-      near: (g) => { nearId = g?.id ?? null; near.hidden = !g; if (g) { near.textContent = g.text; near.disabled = !!room.gates.find((x) => x.id === g.id && !x.open); } }, hall: (id) => { swap(id, id ? 'in' : room.id); },
+      near: (g) => { nearId = g?.id ?? null; near.hidden = !g; if (g) { near.textContent = g.text; near.disabled = !!room.gates.find((x) => x.id === g.id && !x.open); } }, hall: (id) => { jump(id); },
       touring: (on) => { tourB.setAttribute('aria-pressed', String(on)); const t = on ? 'Stop tour' : 'Guided tour'; tourB.setAttribute('aria-label', t); tourB.title = t; },
     }, { calm, who, start });
     eyesB.setAttribute('aria-pressed', 'false');
   }
+  const jump = (id: string) => swap(id, id ? 'in' : room.id);
   async function swap(id: string, start: string) {
-    if (busy) return; busy = true; near.hidden = true; m?.tour(false); $('[data-cs-load] p').textContent = id || 'चित्रशाला'; $('[data-cs-bar]').style.width = '0'; state('loading');
+    if (busy) return; busy = true; near.hidden = true; m?.tour(false); card.hidden = true; cs.classList.remove('viewing'); if (pushed) { pushed = false; history.back(); } $('[data-cs-load] p').textContent = id || 'चित्रशाला'; $('[data-cs-bar]').style.width = '0'; state('loading');
     await new Promise((r) => setTimeout(r, calm ? 0 : 950)); m?.destroy(); m = null; room = hall(id); recount(); cs.setAttribute('aria-label', `Chitrashala, ${room.title}`);
     try { await build(start); } catch (e) { console.error('[chitrashala]', e); flatOnly(); } finally { busy = false; }
   }
@@ -154,6 +157,7 @@ import { ART } from '../data/gallery';
   @keyframes cs-in { from { opacity: 0; translate: 16px 0; } }
   .cs-n { margin: 0 0 8px; font: 500 13px 'Inter', sans-serif; color: #7a5a30; font-variant-numeric: tabular-nums; } .cs-card h2 { margin: 0 0 6px; font: 600 27px/1.15 'Fraunces', serif; color: #2a1d12; } .cs-meta { margin: 0 0 12px; font-size: 14px; color: #6b5338; } .cs-story { margin: 0 0 18px; font-size: 15px; line-height: 1.55; }
   .cs-act { display: flex; gap: 8px; flex-wrap: wrap; } .cs-act button { background: #2a1d12; }
+  .cs-halls { margin-bottom: 10px; } .cs-halls :global(button) { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: #8a2a1c; color: #fff1dc; font: 600 15px 'Inter', sans-serif; cursor: pointer; } .cs-halls :global(button:hover) { background: #6e1f14; }
   .cs-stick { display: none; position: absolute; left: 22px; bottom: 22px; width: 104px; height: 104px; border-radius: 50%; border: 1px solid rgba(227,177,99,.45); background: rgba(14,9,6,.5); touch-action: none; place-items: center; } .cs-stick i { width: 44px; height: 44px; border-radius: 50%; background: #d8a75a; }
   @media (pointer: coarse), (max-width: 900px) { .cs[data-state='in']:not(.viewing) .cs-stick { display: grid; } .cs-tip .lap { display: none; } .cs-tip .pho { display: inline; } }
   @media (max-width: 900px) and (orientation: portrait) {

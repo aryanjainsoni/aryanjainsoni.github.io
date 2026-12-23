@@ -260,6 +260,7 @@ export const TOPICS: Topic[] = [
       { q: "“convert this into icon” — what is it really called?", a: "Icon button. A button that shows a picture instead of text, with a hidden label (aria-label) for screen readers. In Ascent: the buttons at Chitrashala's gate." },
       { q: "“tay tareekh par khulne wali chitthi” — what is it really called?", a: "Time capsule. A message kept closed until a fixed date. In Ascent: the sealed letter at the end of Home, with a countdown timer." },
       { q: "“saal likhte hi gate khud ban jaye” — what is it really called?", a: "Data-driven design. The code reads a list and builds the screen from it. In Ascent: add a year to a drawing and Chitrashala makes that year's gate and hall." },
+      { q: "“code se bani murti” — what is it really called?", a: "Procedural modelling. A 3D shape made by code instead of a downloaded model file. In Ascent: the brass dancing peacock in Chitrashala." },
     ],
   },
 ];
