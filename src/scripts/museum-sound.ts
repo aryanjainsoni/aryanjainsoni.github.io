@@ -11,8 +11,8 @@ export const soundOn = () => localStorage.getItem(KEY) !== 'off';
 export function museumSound(where: Where) {
   let ctx: AudioContext | null = null, master: GainNode, music: GainNode, hall: GainNode, steps: GainNode, stepSrc: AudioBufferSourceNode | null = null;
   let raf = 0, last = 0, px = 0, pz = 0, speed = 0, started = false, stepsMax = 0, ramp = 0;
-  // levels (before the site's master volume): music 3%, hall a soft whisper, steps blended in at a natural level
-  const MUSIC = 0.03, HALL = 0.14, STEPS = 0.28;
+  // levels (before the site's master volume): music 5%, hall a soft whisper, steps blended in at a natural level
+  const MUSIC = 0.05, HALL = 0.14, STEPS = 0.28;
 
   const load = async (c: AudioContext, name: string) => c.decodeAudioData(await (await fetch(`/audio/museum/${name}.m4a`)).arrayBuffer());
   // skip silence at the start/end of a clip so the loop has no gap
