@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-24: DSA Checklist card removed from Yantra (it already opens from two places on Home); /dsa/ itself is unchanged, DSA Revision stays in Yantra.
 - 2026-12-23: Chitrashala 'Plan of the halls' redrawn as a real floor map (old paper, raised walls, golden doors, dotted ways, red pin); `plan()` in src/scripts/gallery-props.ts, grows by itself with new years (4 per row).
 - 2026-12-23: Chitrashala peacock is now Aryan's own image in real relief: `tools/peacock_layers.py` cuts it into tail + body (gallery/peacock-{tail,body}{,-n,-h}.webp: colour, normal, height), `peacock()` in src/scripts/gallery-props.ts pushes them out in 3D on the marble stand.
 - 2026-12-23: Chitrashala walls beside the door filled: 'The artist' (half pencil-sketch effect, half photo; made by tools/artist-sketch.mjs from images/me-full.jpg → gallery/artist.webp; slim black frame, no royal styling) and a modelled bronze + enamel peacock; entrance also has 'How a drawing is made' (4 frames, put 4 photo paths in FRONT.steps) and a clickable 'Plan of the halls' (night palace, one doorway per year) (also in every year hall). All are `prop` entries in src/data/gallery.ts, drawn by src/scripts/gallery-props.ts (peacock, portrait, plan) and `prop()` in chitrashala.ts.
