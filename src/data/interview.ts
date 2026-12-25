@@ -1,10 +1,12 @@
 // SĀDHANA → NOTEBOOK → "INTERVIEW PREP" (components/InterviewNotebook.astro).
 // Aryan's interview questions by topic, each with a short answer he can say in his own words (2–4 lines).
 // Add a question: push { q, a } into a topic. `tip` (optional) = a follow-up an interviewer often asks next.
-export type QA = { q: string; a: string; tip?: string };
-export type Topic = { id: string; icon: string; name: string; line: string; qs: QA[] };
+// `h` = the same answer in simple Hinglish, shown first; `n` = question number. The Top 200 live in interview200.ts.
+import { TOP200 } from './interview200';
+export type QA = { q: string; a: string; tip?: string; h?: string; n?: number };
+export type Topic = { id: string; icon: string; name: string; line: string; qs: QA[]; set?: string };
 
-export const TOPICS: Topic[] = [
+const MINE: Topic[] = [
   {
     id: 'me', icon: '🙋', name: 'About me & HR', line: 'Intro, strengths, why this company', qs: [
       { q: 'Tell me about yourself.', a: 'I’m Aryan, a second-year B.Tech CSE student at ADYPU with a 9.05 CGPA. I like building things people actually use — my biggest project is Ascent, a full-stack web app with 9 free tools that works offline. I also built an ML app that predicts breast cancer with 96.5% accuracy, and I practise DSA daily in C++.', tip: 'Keep it 60–90 seconds: present → proof (projects) → why you’re here.' },
@@ -264,3 +266,5 @@ export const TOPICS: Topic[] = [
     ],
   },
 ];
+
+export const TOPICS: Topic[] = [...MINE, ...TOP200];
