@@ -1,6 +1,6 @@
 ---
 interface Props {
-  items: { value: number | string; label: string; lc?: string; gh?: string }[]; // keys updated live by scripts/lc-live.ts / gh-live.ts
+  items: { value: number | string; label: string; lc?: string; gh?: string; best?: number }[]; // best = highest streak, a small line inside the same card (live key: best) // keys updated live by scripts/lc-live.ts / gh-live.ts
 }
 const { items } = Astro.props;
 ---
@@ -9,6 +9,7 @@ const { items } = Astro.props;
     <div class="card stat" data-reveal style={`--d:${n * 0.07}s`}>
       <b data-lc={i.lc} data-gh={i.gh}>{i.value}</b>
       <span>{i.label}</span>
+      {i.best != null && <small class="best"><i class="lg">Highest</i><i class="sm">Best</i> 🏆 <em data-lc={i.lc && 'best'} data-gh={i.gh && 'best'}>{i.best}</em></small>}
     </div>
   ))}
 </div>
@@ -26,4 +27,8 @@ const { items } = Astro.props;
     margin-bottom: 6px;
   }
   span { font-size: 0.88rem; color: var(--muted); }
+  .best { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+  .best i { font-style: normal; } .best .sm { display: none; }
+  @media (max-width: 560px) { .best { font-size: 10.5px; letter-spacing: -.01em; } .best .lg { display: none; } .best .sm { display: inline; } .best em { font-size: .9rem; margin-left: 0; } } /* three narrow cards on a phone: the short word fits */
+  .best em { font: 700 1.05rem 'Fraunces', serif; color: var(--ink); margin-left: 2px; }
 </style>

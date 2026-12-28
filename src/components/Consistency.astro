@@ -20,6 +20,7 @@ const gh = await getGitHub();
 const ghLevels = new Map([...(gh?.byDay ?? [])].map(([d, n]) => [d, ghLevel(n)]));
 const ghLabels = new Map([...(gh?.byDay ?? [])].map(([d, n]) => [d, `${n} contribution${n > 1 ? 's' : ''}`]));
 const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
+const ghStreak = gh ? streaks(gh.byDay.keys()) : null;
 ---
 {heading && (
   <>
@@ -53,7 +54,7 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
       <div class="mini">
         <Stats items={[
           { value: lc.solved.all, label: 'problems solved ✅', lc: 'all' },
-          { value: lcStreak!.current, label: 'day streak 🔥', lc: 'streak' },
+          { value: lcStreak!.current, label: 'day streak 🔥', lc: 'streak', best: lcStreak!.longest },
           { value: lc.activeDays, label: 'active days 📅', lc: 'days' },
         ]} />
       </div>
@@ -70,7 +71,7 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
       <div class="mini">
         <Stats items={[
           { value: gh.commits, label: 'commits 💻', gh: 'commits' },
-          { value: streaks(gh.byDay.keys()).current, label: 'day streak 🔥', gh: 'streak' },
+          { value: ghStreak!.current, label: 'day streak 🔥', gh: 'streak', best: ghStreak!.longest },
           { value: gh.total, label: 'contributions this year 🌱', gh: 'total' },
         ]} />
       </div>
@@ -114,6 +115,6 @@ const lcStreak = lc ? streaks(lc.byDay.keys()) : null;
   .mini :global(.stats) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .mini :global(.stat) { box-shadow: none; background: color-mix(in srgb, var(--heat) 7%, var(--bg)); padding: 14px 16px; }
   .mini :global(.stat b) { font-size: 1.9rem; }
-  @media (max-width: 560px) { .gh .mini :global(.stat) { padding: 12px 10px; } .gh .mini :global(.stat span) { display: block; font-size: 12px; line-height: 1.35; } }
+  @media (max-width: 560px) { .gh .mini :global(.stat), .leet .mini :global(.stat) { padding: 12px 10px; } .gh .mini :global(.stat span), .leet .mini :global(.stat span) { display: block; font-size: 12px; line-height: 1.35; } }
   .e { color: #00b8a3; } .m { color: #ffa116; } .h { color: #ff375f; }
 </style>

@@ -269,6 +269,7 @@ decisions that are truly mine.
    site.trackerUrl.
 
 ## CHANGELOG (newest first — add one line per change)
+- 2026-12-28: Consistency (Home + Yantra): the LeetCode and GitHub streak cards now show a small 'Highest 🏆 N' line inside the same card (still 3 columns). Stats.astro item `best`; live scripts raise it via data-lc/data-gh="best".
 - 2026-12-28: Chitrashala: Crimson Moon (14 July 2024) and Quiet in Red (10 February 2024) got their dates from Aryan, so both now hang in the 2024 hall, and stay on the two entrance easels (those are never empty now). New optional `date` on a drawing: shown on the plaque instead of the year.
 - 2026-12-26: Interview Prep notebook: added "Top 200 questions" in 9 topics (`src/data/interview200.ts`, one line per question). Each answer shows a Hinglish meaning first (`h`), then the English answer. Contents has two parts (My notes / Top 200 questions); Practice cards come from the part that is open.
 - 2026-12-24: DSA Checklist card removed from Yantra (it already opens from two places on Home); /dsa/ itself is unchanged, DSA Revision stays in Yantra.

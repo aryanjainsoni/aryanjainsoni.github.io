@@ -29,7 +29,7 @@ async function run(tries = 0): Promise<void> {
   let streak = 0; const d = new Date(); const key = (x: Date) => x.toISOString().slice(0, 10);
   if (!all.has(key(d))) d.setUTCDate(d.getUTCDate() - 1);
   while (all.has(key(d))) { streak++; d.setUTCDate(d.getUTCDate() - 1); }
-  vals.streak = streak; vals.days = all.size;
+  vals.streak = streak; vals.best = streak; vals.days = all.size; // best only ever goes up (see the >= below)
   document.querySelectorAll<HTMLElement>('[data-lc]').forEach((el) => {
     const k = el.dataset.lc!;
     if (k === 'when') { el.textContent = r.fetched_at ? `live · updated ${ago(r.fetched_at)}` : 'live'; return; }

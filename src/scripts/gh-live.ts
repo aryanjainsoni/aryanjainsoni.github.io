@@ -32,7 +32,7 @@ async function run() {
     add += n - was; const l = level(n); c.className = c.className.replace(/\bl\d\b/, `l${l}`); c.dataset.l = String(l); c.dataset.t = `${n} contribution${n > 1 ? 's' : ''}`;
   }
   if (add) put('total', num('total') + add);
-  let i = cells.length - 1, s = 0; if (cells[i]?.dataset.l === '0') i--; while (i >= 0 && cells[i].dataset.l !== '0') { s++; i--; } put('streak', s);
+  let i = cells.length - 1, s = 0; if (cells[i]?.dataset.l === '0') i--; while (i >= 0 && cells[i].dataset.l !== '0') { s++; i--; } put('streak', s); if (s > num('best')) put('best', s);
   if (d.list[0]) put('when', `live · last commit ${ago(d.list[0].at)}`);
   card.querySelectorAll<HTMLAnchorElement>('[data-gh-c]').forEach((a, n) => { const c = d.list[n]; if (!c || !c.url.startsWith('https://github.com/')) return; a.href = c.url; a.querySelector('b')!.textContent = c.msg; a.querySelector('small')!.textContent = `${c.repo} · ${ago(c.at)}`; });
 }
