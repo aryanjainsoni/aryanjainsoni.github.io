@@ -24,7 +24,7 @@ import { ART } from '../data/gallery';
     <h2>All works</h2>
     <p class="muted">More drawings are on their way. The empty frames inside are waiting for them.</p>
     <ul>{ART.map((a, i) => (
-      <li><button type="button" data-cs-open={i}><span class="fr"><img src={a.src} alt={`${a.title}, drawing by Aryan Jain`} width={a.w} height={a.h} loading="lazy" decoding="async" /></span><b>{a.title}</b><small>{[a.year, a.medium].filter(Boolean).join(' · ')}</small></button></li>
+      <li><button type="button" data-cs-open={i}><span class="fr"><img src={a.src} alt={`${a.title}, drawing by Aryan Jain`} width={a.w} height={a.h} loading="lazy" decoding="async" /></span><b>{a.title}</b><small>{[a.date ?? a.year, a.medium].filter(Boolean).join(' · ')}</small></button></li>
     ))}</ul>
   </section>
   <dialog class="cs-flat" data-cs-flat aria-label="Artwork"><div class="cs-zoom" data-cs-zoom><img alt="" data-cs-flat-img /></div><div class="cs-bar"><p data-cs-flat-t></p><button type="button" data-cs-flat-z>Zoom in</button><button type="button" data-cs-flat-x>Close</button></div></dialog>
@@ -50,7 +50,7 @@ import { ART } from '../data/gallery';
     cs.classList.toggle('viewing', i != null); card.hidden = i == null;
     if (i == null) { if (pushed) { pushed = false; history.back(); } return; }
     cur = i; const a = room.arts[i]; $('[data-cs-full]').hidden = !!a.empty; $('[data-cs-n]').textContent = a.prop ? '' : a.empty ? 'Empty frame' : `${i + 1} / ${count}`; $('[data-cs-title]').textContent = a.title;
-    $('[data-cs-meta]').textContent = [a.year, a.medium, a.age].filter(Boolean).join(' · '); $('[data-cs-story]').textContent = a.story || '';
+    $('[data-cs-meta]').textContent = [a.date ?? a.year, a.medium, a.age].filter(Boolean).join(' · '); $('[data-cs-story]').textContent = a.story || '';
     const halls = $('[data-cs-halls]'); halls.hidden = a.prop !== 'map'; // the plan of the halls: one button for every open hall
     halls.replaceChildren(...(a.prop !== 'map' ? [] : [...(room.id ? [{ id: '', plate: 'Entrance hall' }] : []), ...room.map.filter((g) => g.open && g.id !== room.id)].map((g) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = g.plate; b.addEventListener('click', () => jump(g.id)); return b; })));
     if (!pushed) { pushed = true; history.pushState({ art: 1 }, ''); } // the phone's Back button steps away from the painting
@@ -64,7 +64,7 @@ import { ART } from '../data/gallery';
   // the drawing alone, as sharp as the original photo; tap it to zoom in and move around
   const zoom = $('[data-cs-zoom]'), im = $<HTMLImageElement>('[data-cs-flat-img]'), zoomB = $('[data-cs-flat-z]');
   function big(on: boolean, fx = 0.5, fy = 0.5) { zoom.classList.toggle('big', on); zoomB.textContent = on ? 'Zoom out' : 'Zoom in'; im.style.width = on ? `${Math.max(im.naturalWidth / Math.min(devicePixelRatio || 1, 2), im.clientWidth * 2.2)}px` : ''; if (on) zoom.scrollTo({ left: im.offsetWidth * fx - zoom.clientWidth / 2, top: im.offsetHeight * fy - zoom.clientHeight / 2 }); }
-  function fullSize(a: Art) { m?.tour(false); big(false); im.src = a.full || a.src; im.width = a.w; im.height = a.h; im.alt = `${a.title}, drawing by Aryan Jain`; $('[data-cs-flat-t]').textContent = [a.title, a.year, a.medium].filter(Boolean).join(' · '); flat.showModal(); }
+  function fullSize(a: Art) { m?.tour(false); big(false); im.src = a.full || a.src; im.width = a.w; im.height = a.h; im.alt = `${a.title}, drawing by Aryan Jain`; $('[data-cs-flat-t]').textContent = [a.title, a.date ?? a.year, a.medium].filter(Boolean).join(' · '); flat.showModal(); }
   im.addEventListener('click', (e) => { const r = im.getBoundingClientRect(); big(!zoom.classList.contains('big'), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
   zoomB.addEventListener('click', () => big(!zoom.classList.contains('big'))); $('[data-cs-full]').addEventListener('click', () => fullSize(room.arts[cur]));
   document.querySelectorAll<HTMLElement>('[data-cs-open]').forEach((b) => b.addEventListener('click', () => open(Number(b.dataset.csOpen))));

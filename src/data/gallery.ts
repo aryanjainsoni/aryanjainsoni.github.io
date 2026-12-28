@@ -2,13 +2,13 @@
 // Add a drawing: master into ~/Documents/Ascent_Gallery/drawings, a line in tools/gallery-art.mjs (makes public/images/gallery/art/<id>.webp),
 // then an entry in ART (w/h = pixel size). With a `year` it hangs in that year's hall (the gate appears by itself);
 // without one it waits in the entrance hall. FRONT below picks the first, latest, best and newspaper pieces. Titles are chosen together with Aryan;
-// year, medium and age come only from him (leave them out until he tells them).
-export type Art = { id: string; title: string; year?: string; medium?: string; age?: string; story?: string; src: string; full?: string; w: number; h: number; empty?: boolean; at?: string; sign?: string; prop?: 'cloth' | 'desk' | 'artist' | 'peacock' | 'steps' | 'map'; plate?: string }; // full = every pixel, loaded for the close-up · at = place in the entrance hall (E easel, L/R side bay, D beside the door) · sign = brass sign above it
+// `date` (optional, e.g. '14 July 2024') is shown on the plaque instead of the year. Year, date, medium and age come only from him (leave them out until he tells them).
+export type Art = { id: string; title: string; year?: string; date?: string; medium?: string; age?: string; story?: string; src: string; full?: string; w: number; h: number; empty?: boolean; at?: string; sign?: string; prop?: 'cloth' | 'desk' | 'artist' | 'peacock' | 'steps' | 'map'; plate?: string }; // full = every pixel, loaded for the close-up · at = place in the entrance hall (E easel, L/R side bay, D beside the door) · sign = brass sign above it
 const pic = (id: string) => `/images/gallery/art/${id}.webp`;
 
 export const ART: Art[] = [
-  { id: 'crimson-moon', title: 'Crimson Moon', story: 'A reindeer leaps across a glowing red sky, caught for a second in front of the moon, while snow settles on a quiet blue hill.', src: pic('crimson-moon'), full: pic('crimson-moon-full'), w: 1161, h: 1800 },
-  { id: 'quiet-in-red', title: 'Quiet in Red', story: 'A woman folds her arms around herself and turns her face away. Only black, white and the red of her saree; the edges drip and splinter around her.', src: pic('quiet-in-red'), full: pic('quiet-in-red-full'), w: 1350, h: 1800 },
+  { id: 'crimson-moon', title: 'Crimson Moon', year: '2024', date: '14 July 2024', story: 'A reindeer leaps across a glowing red sky, caught for a second in front of the moon, while snow settles on a quiet blue hill.', src: pic('crimson-moon'), full: pic('crimson-moon-full'), w: 1161, h: 1800 },
+  { id: 'quiet-in-red', title: 'Quiet in Red', year: '2024', date: '10 February 2024', story: 'A woman folds her arms around herself and turns her face away. Only black, white and the red of her saree; the edges drip and splinter around her.', src: pic('quiet-in-red'), full: pic('quiet-in-red-full'), w: 1350, h: 1800 },
 ];
 
 // Entrance hall: ids from ART, chosen by Aryan. Empty = the frame waits.
@@ -32,10 +32,10 @@ const planOf = (at: string) => empty('map', { at, sign: 'Plan of the halls', tit
 const PEACOCK = empty('peacock', { at: 'D1', title: 'Dancing peacock', story: 'Bronze and enamel, like the two peacocks on the golden door beside it.', prop: 'peacock' });
 
 function entrance(): Hall {
-  const now = new Date().getFullYear(), loose = ART.filter((a) => !yearOf(a));
+  const now = new Date().getFullYear(), loose = ART.filter((a) => !yearOf(a)), easel = [...loose, ...ART.filter(yearOf)]; // the two easels by the door are never empty: drawings without a year first, then the others (which also hang in their year's hall)
   const slot = (a: Art | undefined, at: string, sign: string, story: string): Art => (a ? { ...a, at, sign } : empty(at, { at, sign, title: sign, story }));
   const arts: Art[] = [
-    ...['E0', 'E1'].map((at, i) => (loose[i] ? { ...loose[i], at } : empty(at, { at }))), // a third drawing without a year borrows a "best three" frame until its year is known
+    ...['E0', 'E1'].map((at, i) => (easel[i] ? { ...easel[i], at } : empty(at, { at }))), // a third drawing without a year borrows a "best three" frame until its year is known
     slot(find(FRONT.first), 'R1', 'The first drawing', 'This frame is kept for the very first one.'), slot(find(FRONT.latest), 'R2', 'The latest drawing', 'The newest drawing will always hang here.'),
     ...[0, 1, 2].map((i) => !find(FRONT.best[i]) && loose[i + 2] ? { ...loose[i + 2], at: `R${i + 3}` } : slot(find(FRONT.best[i]), `R${i + 3}`, `Best three: ${['I', 'II', 'III'][i]}`, 'One of my three favourites will hang here.')),
     ...[0, 1, 2].map((i) => (FRONT.news[i] ? { ...FRONT.news[i], at: `L${i + 1}`, sign: 'In the newspaper' } : empty(`L${i + 1}`, { at: `L${i + 1}`, sign: 'In the newspaper', title: 'In the newspaper', story: 'A newspaper page with one of my drawings will hang here.', news: true }))),
